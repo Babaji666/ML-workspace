@@ -1,0 +1,42 @@
+# Use the local dashboard
+
+Start in the directory that contains your workspace. On Windows, run the following in PowerShell. Installation and the optional Wine example are covered in the [quick start](../README.md#quick-start-on-windows).
+
+```powershell
+.\.venv\Scripts\mlw.exe serve --workspace .ml-workspace --port 8000
+```
+
+Open [the dashboard on this computer](http://127.0.0.1:8000/). Keep the server running while using the browser. To reopen a different workspace, pass its directory to `--workspace`. If you choose another port, use that port in the browser and SDK. End users get the compiled interface, fonts and icons with the Python package.
+
+## Find the experiment that produced a model
+
+1. Open **Run explorer** and search by experiment, dataset, logged model name or part of a run ID. Combine the search with a status filter or switch between newest and oldest first. **Experiments** groups attempts by experiment name. **Datasets** lists immutable snapshots and the number of runs linked to each.
+2. Open a run. **Overview** shows its recorded scores, evaluation evidence, snapshot fingerprint and split sizes. **Configuration** shows the algorithm, feature list, preprocessing, estimator settings, seed and environment when the training manifest contains them.
+3. Use **Lineage** to trace the input snapshot, output files, parent and subsequent reruns. Use **Artifacts** to preview a small text file or download a verified copy. Text previews are limited to 256 KiB. A saved model is available as a file. The dashboard never loads it into Python.
+4. Follow **Next step** when evidence is missing or a run needs attention. **Model health** summarizes the recorded run state, evaluation evidence and any verified reproduction result. A completed fit or high validation score alone cannot establish deployment readiness or detect drift.
+
+A tracking-only run can have a score without an algorithm, split or fitted model. You can still browse everything that was recorded. The detail page explains which evidence is missing.
+
+## Compare two runs fairly
+
+Select two runs in the explorer and open **Compare**, or open **Compare runs** and pick each side there. Use **Swap runs** to change the direction. The displayed difference is B minus A. For example, a change in accuracy from 90% to 92% is **+2 percentage points**. A change in macro-F1 from 0.90 to 0.92 is **+0.02**.
+
+The service checks completion, dataset bytes, target, ordered split rows and evaluation definitions. When a pair fails these checks, the browser shows the reason, leaves the individual scores visible when available, and omits the difference. A green comparison describes an observed difference under the recorded evaluation conditions. Changing several training settings at once limits what you can conclude about its cause. [Comparison contract](comparison-and-rerun.md)
+
+## Inspect data quality
+
+Use **Import CSV** to save a named snapshot, then open **Inspect dataset**. Review row and column counts, missing cells, inferred types and the finite range for numeric columns. Filter the column table to **Needs review**, **With blanks**, **With NaN or infinity** or **Constant values**. From the snapshot you can download the saved bytes or find the runs that used them.
+
+Empty and whitespace-only cells count as missing. A column is constant when every observed nonblank value has the same text. An entirely blank column is counted separately. Numeric NaN and infinity count as non-finite even in a mixed text column. The finite range excludes them. These checks identify columns worth investigating. Whether a value is valid for a particular experiment depends on the dataset and task.
+
+The explorer automatically checks the latest snapshot up to 1 MiB. Larger snapshots can be scanned on request. Opening a dataset detail runs a full profile of that version. The import limit is 100 MiB per file. **Check storage integrity** checks file digests and reports unreferenced blobs. It leaves the stored files in place.
+
+## Repeat a supported run
+
+Open the Wine logistic regression or decision tree and choose **Rerun locally**. Keep the page open while the installed Python environment checks the recipe and fits a new model on the same training rows. A successful request opens the new run. Its lineage points back to the original, and its health panel reports whether both validation scores match within an absolute tolerance of `1e-9`. A different score is a recorded outcome.
+
+One browser-triggered fit can run at a time. If the environment differs, use the CLI command shown on the run with the matching environment. If the browser disconnects mid-fit, inspect the original run's **Lineage** before repeating the action. Each accepted rerun can create another child. [Rerun prerequisites](comparison-and-rerun.md#read-a-rerun)
+
+## Get an answer from the saved evidence
+
+**Help center** explains common workflows. **Workspace Q&A** interprets supported questions locally. Open it from a run, dataset or comparison to carry that context into the answer. Try “Which dataset trained this model?”, “Which columns need attention?” or “Can I compare these two runs?”. The answer includes the relevant counts, fingerprint or compatibility reason and a link back to the record. An unsupported question brings up the available topics. This feature uses rules and recorded evidence and works offline.

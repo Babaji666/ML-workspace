@@ -1,0 +1,243 @@
+import { useState } from "react";
+import {
+  ErrorBox,
+  Icon,
+  needsReview,
+  useData,
+  type Column,
+  type Dataset,
+  type Profile,
+} from "./shared";
+
+type Filter = "all" | "flagged" | "missing" | "nonfinite" | "constant";
+
+function matchesFilter(column: Column, filter: Filter) {
+  switch (filter) {
+    case "all":
+      return true;
+    case "flagged":
+      return needsReview(column);
+    case "missing":
+      return column.missing > 0;
+    case "nonfinite":
+      return column.non_finite_count > 0;
+    case "constant":
+      return column.constant_nonblank;
+  }
+}
+
+function ColumnTable({ profile }: { profile: Profile }) {
+  const [filter, setFilter] = useState<Filter>("all");
+  const columns = Object.entries(profile.columns);
+  const flagged = columns.filter(([, col]) => needsReview(col));
+  const visible = columns.filter(([, col]) => matchesFilter(col, filter));
+  const stats = profile.summary;
+  return (
+    <>
+      <div className="quality-stats">
+        {[
+          ["Rows", profile.rows],
+          ["Columns", profile.column_count],
+          ["Blank cells", stats.missing_cells],
+          ["Non-finite values", stats.non_finite_cells],
+        ].map(([name, value]) => (
+          <div className="panel" key={name}>
+            <small>{name}</small>
+            <strong>{value.toLocaleString()}</strong>
+          </div>
+        ))}
+      </div>
+      <section
+        className={"notice " + (flagged.length ? "warning" : "good")}
+        aria-label="Quality findings"
+      >
+        <Icon name={flagged.length ? "alert" : "done"} />
+        <div>
+          <strong>
+            {flagged.length
+              ? `Review ${flagged.length} of ${columns.length} columns`
+              : "No flags in the column checks"}
+          </strong>
+          {stats.missing_cells > 0 && (
+            <p>
+              {stats.missing_cells} blank cells across{" "}
+              {stats.columns_with_missing} columns. Inspect how those values
+              were collected before choosing an imputation strategy.
+            </p>
+          )}
+          {stats.all_blank_columns > 0 && (
+            <p>
+              {stats.all_blank_columns} entirely blank. Check the source export
+              before training.
+            </p>
+          )}
+          {stats.non_finite_cells > 0 && (
+            <p>
+              {stats.non_finite_cells} values parse as NaN or infinity. Inspect
+              the source calculation before fitting an estimator.
+            </p>
+          )}
+          {stats.constant_columns > 0 && (
+            <p>
+              {stats.constant_columns} columns have one distinct nonblank value.
+              Check whether those features can distinguish training examples.
+            </p>
+          )}
+          {!flagged.length && (
+            <p>
+              Each column has multiple observed values. No blanks, NaN or
+              infinity were found. Label leakage and distribution drift require
+              separate evidence.
+            </p>
+          )}
+        </div>
+      </section>
+      <section className="panel column-panel">
+        <div className="panel-head">
+          <h2>Column profile</h2>
+          <label className="select-wrap">
+            <Icon name="filter" size={15} />
+            <select
+              aria-label="Filter columns"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value as Filter)}
+            >
+              <option value="all">All columns ({columns.length})</option>
+              <option value="flagged">Needs review ({flagged.length})</option>
+              <option value="missing">With blanks</option>
+              <option value="nonfinite">With NaN or infinity</option>
+              <option value="constant">Constant values</option>
+            </select>
+          </label>
+        </div>
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Type</th>
+                <th>Finite range</th>
+                <th>Completeness</th>
+                <th>Checks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map(([name, col]) => {
+                const complete =
+                  (100 * (profile.rows - col.missing)) / profile.rows;
+                const range =
+                  col.finite_min !== null && col.finite_max !== null
+                    ? [col.finite_min, col.finite_max]
+                        .map((value) =>
+                          value.toLocaleString(undefined, {
+                            maximumSignificantDigits: 6,
+                          }),
+                        )
+                        .join(" – ")
+                    : "—";
+                return (
+                  <tr key={name}>
+                    <th scope="row">{name}</th>
+                    <td>{col.type}</td>
+                    <td
+                      title={
+                        range === "—"
+                          ? undefined
+                          : col.finite_min + " to " + col.finite_max
+                      }
+                    >
+                      {range}
+                    </td>
+                    <td>
+                      <span className="completeness">
+                        {complete.toFixed(1)}%{" "}
+                        <meter
+                          aria-label={name + " completeness"}
+                          min={0}
+                          max={100}
+                          value={complete}
+                        />
+                      </span>
+                    </td>
+                    <td>
+                      <div className="column-findings">
+                        {col.missing > 0 && <span>{col.missing} blank</span>}
+                        {col.non_finite_count > 0 && (
+                          <span>{col.non_finite_count} non-finite</span>
+                        )}
+                        {col.constant_nonblank && <span>Constant</span>}
+                        {!needsReview(col) && <small>Clear</small>}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {!visible.length && (
+          <p className="empty-state">No columns match this filter.</p>
+        )}
+      </section>
+    </>
+  );
+}
+
+export function DatasetView({
+  id,
+  revision,
+}: {
+  id: string;
+  revision: number;
+}) {
+  const path = "/dataset-versions/" + encodeURIComponent(id);
+  const meta = useData<Dataset>(path, revision),
+    profile = useData<Profile>(path + "/profile", revision);
+  return (
+    <>
+      <div className="page-heading">
+        <a className="back-link" href="#/datasets">
+          <Icon name="left" size={15} /> Dataset library
+        </a>
+        <h1 className="page-title">
+          {meta.data?.dataset_name || "Dataset profile"}
+        </h1>
+        <p className="page-intro">
+          {meta.data?.source_name} · <code>{id}</code>
+        </p>
+      </div>
+      {meta.error && <ErrorBox message={meta.error} />}
+      <div className="action-bar">
+        <a
+          className="button primary"
+          href={"#/runs?dataset_version_id=" + encodeURIComponent(id)}
+        >
+          <Icon name="flask" size={16} />
+          View linked runs
+        </a>
+        <a className="button" href={"/api/v1" + path + "/content"} download>
+          <Icon name="data" size={16} />
+          Download snapshot
+        </a>
+        <a className="button" href={"#/qa?dataset=" + encodeURIComponent(id)}>
+          <Icon name="chat" size={16} />
+          Ask about this data
+        </a>
+      </div>
+      {profile.error ? (
+        <ErrorBox message={profile.error} />
+      ) : profile.data ? (
+        <ColumnTable key={id} profile={profile.data} />
+      ) : (
+        <p role="status">Reading the saved CSV…</p>
+      )}
+      {meta.data && (
+        <section className="panel digest">
+          <h2>Snapshot fingerprint</h2>
+          <p className="muted">SHA-256 of the stored CSV bytes</p>
+          <code>{meta.data.digest}</code>
+        </section>
+      )}
+    </>
+  );
+}

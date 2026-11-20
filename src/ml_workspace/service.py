@@ -207,6 +207,11 @@ class WorkspaceService:
             raise NotFound("Run artifact does not exist.")
         return row["digest"]
 
+    def read_artifact(self, run_id: str, name: str) -> bytes:
+        digest = self.artifact_digest(run_id, name)
+        self.store.verify(digest)
+        return self.store.path(digest).read_bytes()
+
     def check(self) -> dict:
         """Detect corrupt/missing content and unreferenced blobs without deleting files."""
         with self.database.connect() as connection:

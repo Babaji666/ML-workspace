@@ -1,0 +1,398 @@
+import { useState } from "react";
+import {
+  Icon,
+  Pager,
+  Status,
+  comparisonReason,
+  formatDelta,
+  labelModel,
+  type Run as RunRow,
+  type Page,
+} from "../shared";
+import type { RunRecord, Report } from "./types";
+import {
+  Card,
+  Notice,
+  apiRun,
+  cmpHref,
+  date,
+  formatValue,
+  label,
+  runHref,
+  score,
+  shortId,
+  useRecord,
+} from "./presentation";
+
+type PickProps = {
+  side: "Baseline" | "Candidate";
+  value: string;
+  other: string;
+  choose: (id: string) => void;
+};
+function RunPicker({ side, value, other, choose }: PickProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [offset, setOffset] = useState(0);
+  const selected = useRecord<RunRecord>(value ? apiRun(value) + "/detail" : "");
+  const limit = 6;
+  const search = useRecord<Page<RunRow>>(
+    open
+      ? "/runs?" +
+          new URLSearchParams({
+            q: query,
+            offset: String(offset),
+            limit: String(limit),
+          })
+      : "",
+  );
+  const record = selected.data;
+  const heading = value
+    ? record
+      ? labelModel(record, record.manifest)
+      : shortId(value)
+    : "Choose a run";
+  return (
+    <section
+      className={
+        "panel rv-picker " + (side === "Candidate" ? "rv-picker-b" : "")
+      }
+    >
+      <div className="rv-pickhead">
+        <span className="rv-side">{side === "Baseline" ? "A" : "B"}</span>
+        <strong>{side}</strong>
+        {record && <Status value={record.status} />}
+      </div>
+      <div className="rv-pickbody">
+        <h2>{heading}</h2>
+        <p>
+          {record
+            ? record.experiment_name + " · " + date(record.started_at)
+            : value
+              ? "Run " + value
+              : "Select a tracked run from the workspace."}
+        </p>
+        {value && selected.error && (
+          <Notice text={selected.error} retry={selected.retry} />
+        )}
+        <div className="rv-pickactions">
+          <button
+            className="rv-button"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            <Icon name={open ? "x" : "search"} size={15} />
+            {open ? "Close picker" : value ? "Change run" : "Select run"}
+          </button>
+          {record && (
+            <a href={runHref(value)} className="rv-textlink">
+              View run ↗
+            </a>
+          )}
+        </div>
+      </div>
+      {open && (
+        <div className="rv-picklist">
+          <label>
+            <span className="rv-inputlabel">
+              Find a {side.toLowerCase()} run
+            </span>
+            <input
+              autoFocus
+              type="search"
+              value={query}
+              placeholder="Search by ID or experiment"
+              maxLength={200}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setOpen(false);
+              }}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setOffset(0);
+              }}
+            />
+          </label>
+          {search.error ? (
+            <Notice text={search.error} retry={search.retry} />
+          ) : !search.data ? (
+            <p role="status">Loading runs…</p>
+          ) : (
+            <>
+              <ul>
+                {search.data.items.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      disabled={item.id === other}
+                      onClick={() => {
+                        choose(item.id);
+                        setOpen(false);
+                      }}
+                    >
+                      <span>
+                        <strong>{labelModel(item)}</strong>
+                        <small>
+                          {item.experiment_name} · {shortId(item.id)}
+                        </small>
+                      </span>
+                      <span>
+                        {item.id === other
+                          ? "Selected on other side"
+                          : item.id === value
+                            ? "Selected"
+                            : "→"}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {!search.data.total && <p>No matching runs.</p>}
+              {search.data.total > limit && (
+                <Pager
+                  offset={offset}
+                  limit={limit}
+                  total={search.data.total}
+                  onChange={setOffset}
+                />
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ComparisonResult({ report }: { report: Report }) {
+  const differences = Object.entries(report.differences);
+  const metrics = [
+    ...new Set([
+      ...Object.keys(report.left.metrics),
+      ...Object.keys(report.right.metrics),
+    ]),
+  ];
+  return (
+    <>
+      <div
+        role="status"
+        className={
+          "rv-verdict " + (report.comparable ? "rv-agree" : "rv-review")
+        }
+      >
+        <span className="rv-verdict-icon">
+          <Icon name={report.comparable ? "check" : "alert"} size={22} />
+        </span>
+        <div>
+          <h2>
+            {report.comparable
+              ? "Compatible evaluation"
+              : "Comparison unavailable"}
+          </h2>
+          {report.comparable ? (
+            <p>
+              Both runs use the same recorded data, split rows, target and
+              metric definitions.
+            </p>
+          ) : (
+            <>
+              <p>
+                Score differences are hidden. Review the recorded evidence
+                below.
+              </p>
+              <ul>
+                {report.reasons.map((reason, i) => (
+                  <li key={i}>
+                    {comparisonReason(reason, report.left.id, report.right.id)}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <a
+            className="rv-textlink"
+            href={
+              "#/qa?" +
+              new URLSearchParams({
+                left: report.left.id,
+                right: report.right.id,
+              })
+            }
+          >
+            Ask about this comparison →
+          </a>
+        </div>
+      </div>
+      <Card
+        title={
+          report.comparable
+            ? "Evaluation results"
+            : "Individually recorded scores"
+        }
+      >
+        {metrics.length ? (
+          <div className="rv-scroll">
+            <table className="rv-table">
+              <caption className="rv-sr">
+                Metrics for baseline and candidate
+              </caption>
+              <thead>
+                <tr>
+                  <th>Metric</th>
+                  <th>A · Baseline</th>
+                  <th>B · Candidate</th>
+                  {report.comparable && <th>B − A</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {metrics.map((key) => (
+                  <tr key={key}>
+                    <th scope="row">{label(key)}</th>
+                    <td>{score(key, report.left.metrics[key])}</td>
+                    <td>{score(key, report.right.metrics[key])}</td>
+                    {report.comparable && (
+                      <td>
+                        {Object.hasOwn(report.delta_right_minus_left, key) ? (
+                          <span className="rv-delta">
+                            {formatDelta(
+                              key,
+                              report.delta_right_minus_left[key],
+                            )}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="rv-sub">Neither run has recorded metrics.</p>
+        )}
+        {report.comparable && (
+          <p className="rv-foot">
+            Accuracy differences are in percentage points (pp). Macro-F1 uses a
+            0–1 scale. Each difference is the candidate score minus the
+            baseline.
+          </p>
+        )}
+      </Card>
+      <Card
+        title="What changed"
+        extra={
+          <span className="rv-count">
+            {differences.length} recorded differences
+          </span>
+        }
+      >
+        {differences.length ? (
+          <div className="rv-scroll">
+            <table className="rv-table rv-differences">
+              <caption className="rv-sr">
+                Recorded configuration differences
+              </caption>
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>A · Baseline</th>
+                  <th>B · Candidate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {differences.map(([key, value]) => (
+                  <tr key={key}>
+                    <th scope="row">{label(key)}</th>
+                    {typeof value === "string" ? (
+                      <td colSpan={2}>{value}</td>
+                    ) : (
+                      <>
+                        <td>
+                          <pre>{formatValue(value.left)}</pre>
+                        </td>
+                        <td>
+                          <pre>{formatValue(value.right)}</pre>
+                        </td>
+                      </>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="rv-sub">
+            {report.comparable
+              ? "All configuration fields checked by the comparison service agree."
+              : "The available evidence yielded no configuration differences to list."}
+          </p>
+        )}
+      </Card>
+    </>
+  );
+}
+export function Comparison({ left, right }: { left: string; right: string }) {
+  const ready = left && right && left !== right;
+  const state = useRecord<Report>(
+    ready ? "/comparisons?" + new URLSearchParams({ left, right }) : "",
+  );
+  return (
+    <div className="rv-view">
+      <div className="rv-titlebar">
+        <div>
+          <h1 className="page-title">Compare runs</h1>
+          <p className="rv-sub">
+            Choose a baseline and a candidate to inspect their results and
+            training conditions.
+          </p>
+        </div>
+        {ready && (
+          <a className="rv-button" href={cmpHref(right, left)}>
+            <Icon name="sort" size={16} /> Swap runs
+          </a>
+        )}
+      </div>
+      <div className="rv-pair">
+        <RunPicker
+          side="Baseline"
+          value={left}
+          other={right}
+          choose={(id) => {
+            window.location.hash = cmpHref(id, right);
+          }}
+        />
+        <RunPicker
+          side="Candidate"
+          value={right}
+          other={left}
+          choose={(id) => {
+            window.location.hash = cmpHref(left, id);
+          }}
+        />
+      </div>
+      {!ready ? (
+        <div className="rv-empty">
+          <span>
+            <Icon name="compare" size={26} />
+          </span>
+          <h2>
+            {left && left === right
+              ? "Choose two different runs"
+              : "Select a pair to compare"}
+          </h2>
+          <p>
+            {left || right
+              ? "Choose a different run for the other side."
+              : "Select runs from the same evaluation split to see their score differences."}
+          </p>
+        </div>
+      ) : state.error ? (
+        <Notice text={state.error} retry={state.retry} />
+      ) : state.data ? (
+        <ComparisonResult report={state.data} />
+      ) : (
+        <Notice text="Checking comparison evidence…" />
+      )}
+    </div>
+  );
+}

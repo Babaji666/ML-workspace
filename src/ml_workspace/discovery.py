@@ -1,0 +1,228 @@
+"""Read models for the dashboard. Listing a workspace only reads SQLite metadata."""
+
+import json
+from typing import Literal
+
+from pydantic import FiniteFloat
+
+from ml_workspace.comparison import (
+    METRICS,
+    Record,
+    compare,
+    read_manifest,
+    read_record,
+    read_split,
+    source_for_evaluation,
+)
+from ml_workspace.errors import IntegrityFailure, InvalidInput
+from ml_workspace.reproduce import ABS_TOLERANCE
+from ml_workspace.service import WorkspaceService
+
+RUN_TABLES = """
+    FROM runs r
+    JOIN experiments e ON e.id = r.experiment_id
+    JOIN dataset_versions v ON v.id = r.dataset_version_id
+    JOIN datasets d ON d.id = v.dataset_id
+"""
+
+RUN_COLUMNS = """
+    r.*, e.name AS experiment_name, d.name AS dataset_name,
+    (SELECT count(*) FROM artifacts WHERE run_id = r.id) AS artifact_count
+"""
+
+
+class ReproductionReport(Record):
+    run_id: str
+    parent_run_id: str
+    absolute_tolerance: FiniteFloat
+    absolute_errors: dict[str, FiniteFloat]
+    matched: bool
+
+
+def search_pattern(query: str) -> str:
+    """Treat wildcard characters in a file or experiment name as literal text."""
+    escaped = query.strip().replace("!", "!!").replace("%", "!%").replace("_", "!_")
+    return f"%{escaped}%"
+
+
+class WorkspaceExplorer:
+    def __init__(self, service: WorkspaceService):
+        self.service = service
+
+    def _page(self, columns, tables, order, params, limit, offset, *, include_run_values=False):
+        with self.service.database.connect() as conn:
+            # Count and results must describe the same snapshot during concurrent writes.
+            conn.execute("BEGIN")
+            total = conn.execute(f"SELECT count(*) {tables}", params).fetchone()[0]
+            rows = conn.execute(
+                f"SELECT {columns} {tables} ORDER BY {order} LIMIT :limit OFFSET :offset",
+                {**params, "limit": limit, "offset": offset},
+            ).fetchall()
+            items = [dict(row) for row in rows]
+            if include_run_values and items:
+                self._attach_run_values(conn, items)
+        return {
+            "items": items,
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+        }
+
+    @staticmethod
+    def _attach_run_values(conn, items):
+        # Fetch values for one page together and preserve SQLite REAL precision end-to-end.
+        by_id = {row["id"]: row for row in items}
+        ids = tuple(by_id)
+        placeholders = ", ".join("?" for _ in ids)
+        for row in items:
+            row.update(parameters={}, metrics={})
+        for run_id, name, encoded in conn.execute(
+            f"SELECT run_id, name, value_json FROM parameters WHERE run_id IN ({placeholders})", ids
+        ):
+            by_id[run_id]["parameters"][name] = json.loads(encoded)
+        for run_id, name, value in conn.execute(
+            f"SELECT run_id, name, value FROM metrics WHERE run_id IN ({placeholders})", ids
+        ):
+            by_id[run_id]["metrics"][name] = value
+
+    def overview(self):
+        with self.service.database.connect() as conn:
+            row = conn.execute("""
+                SELECT count(*) AS runs, count(*) FILTER (WHERE status='COMPLETED') AS completed,
+                    count(*) FILTER (WHERE status='RUNNING') AS running,
+                    count(*) FILTER (WHERE status='FAILED') AS failed,
+                    (SELECT count(*) FROM experiments) AS experiments,
+                    (SELECT count(*) FROM datasets) AS datasets,
+                    (SELECT count(*) FROM dataset_versions) AS dataset_versions,
+                    (SELECT count(*) FROM artifacts) AS artifacts
+                FROM runs
+            """).fetchone()
+        return dict(row)
+
+    def runs(
+        self,
+        *,
+        q: str,
+        status: str | None,
+        experiment_id: str | None,
+        dataset_version_id: str | None,
+        parent_run_id: str | None,
+        sort: Literal["newest", "oldest"],
+        limit: int,
+        offset: int,
+    ):
+        filters = []
+        params = {}
+        if q.strip():
+            filters.append("""(
+                e.name LIKE :q ESCAPE '!' OR d.name LIKE :q ESCAPE '!' OR r.id LIKE :q ESCAPE '!'
+                OR EXISTS (SELECT 1 FROM parameters p WHERE p.run_id=r.id AND p.name='model'
+                    AND json_extract(p.value_json, '$') LIKE :q ESCAPE '!')
+            )""")
+            params["q"] = search_pattern(q)
+        for field, value in (
+            ("status", status),
+            ("experiment_id", experiment_id),
+            ("dataset_version_id", dataset_version_id),
+            ("parent_run_id", parent_run_id),
+        ):
+            if value is not None:
+                filters.append(f"r.{field} = :{field}")
+                params[field] = value
+        tables = RUN_TABLES + (" WHERE " + " AND ".join(filters) if filters else "")
+        order = "r.started_at DESC, r.id DESC" if sort == "newest" else "r.started_at, r.id"
+        return self._page(
+            RUN_COLUMNS, tables, order, params, limit, offset, include_run_values=True
+        )
+
+    def experiments(self, q: str, limit: int, offset: int):
+        return self._page(
+            "e.*, (SELECT count(*) FROM runs r WHERE r.experiment_id = e.id) AS run_count",
+            "FROM experiments e WHERE e.name LIKE :q ESCAPE '!' OR e.id LIKE :q ESCAPE '!'",
+            "e.name COLLATE NOCASE, e.id",
+            {"q": search_pattern(q)},
+            limit,
+            offset,
+        )
+
+    def versions(self, q: str, limit: int, offset: int):
+        return self._page(
+            """v.*, d.name AS dataset_name, b.size_bytes,
+                (SELECT count(*) FROM runs r WHERE r.dataset_version_id = v.id) AS run_count""",
+            """FROM dataset_versions v JOIN datasets d ON d.id=v.dataset_id
+                JOIN blobs b ON b.digest=v.digest
+                WHERE d.name LIKE :q ESCAPE '!' OR v.source_name LIKE :q ESCAPE '!'
+                   OR v.id LIKE :q ESCAPE '!' OR v.digest LIKE :q ESCAPE '!'""",
+            "v.created_at DESC, v.id DESC",
+            {"q": search_pattern(q)},
+            limit,
+            offset,
+        )
+
+    def _reproduction_report(self, run: dict) -> ReproductionReport:
+        report = read_record(
+            run, self.service.read_artifact, "reproduction.json", ReproductionReport
+        )
+        if (report.run_id, report.parent_run_id) != (run["id"], run["parent_run_id"]):
+            raise InvalidInput("The reproduction report identifies a different run or parent.")
+        parent = self.service.run(run["parent_run_id"])
+        comparison = compare(parent, run, self.service.read_artifact)
+        if not comparison["comparable"]:
+            raise InvalidInput("Parent scores cannot be compared under the recorded conditions.")
+        errors = {key: abs(comparison["delta_right_minus_left"][key]) for key in METRICS}
+        matched = all(error <= ABS_TOLERANCE for error in errors.values())
+        if (
+            report.absolute_tolerance != ABS_TOLERANCE
+            or report.absolute_errors != errors
+            or report.matched != matched
+        ):
+            raise InvalidInput("The reproduction report disagrees with the recorded score check.")
+        return report
+
+    def detail(self, run_id: str):
+        run = self.service.run(run_id)
+        manifest = split_counts = None
+        issues = []
+        try:
+            manifest = read_manifest(run, self.service.read_artifact).model_dump(mode="json")
+        except (InvalidInput, IntegrityFailure) as exc:
+            issues.append(str(exc))
+        try:
+            split = read_split(run, self.service.read_artifact)
+            split_counts = {
+                part: len(getattr(split, part)) for part in ("train", "validation", "test")
+            }
+        except (InvalidInput, IntegrityFailure) as exc:
+            issues.append(str(exc))
+        try:
+            source_for_evaluation(run)
+        except InvalidInput as exc:
+            issues.append(str(exc))
+
+        reproduction = reproduction_issue = None
+        if run["parent_run_id"] and run["status"] == "COMPLETED":
+            try:
+                reproduction = self._reproduction_report(run).model_dump()
+            except (InvalidInput, IntegrityFailure) as exc:
+                reproduction_issue = str(exc)
+
+        with self.service.database.connect() as conn:
+            conn.execute("BEGIN")
+            child_count = conn.execute(
+                "SELECT count(*) FROM runs WHERE parent_run_id=?", (run_id,)
+            ).fetchone()[0]
+            children = conn.execute(
+                """SELECT id, status, started_at FROM runs WHERE parent_run_id=?
+                ORDER BY started_at DESC, id DESC LIMIT 25""",
+                (run_id,),
+            ).fetchall()
+        return {
+            **run,
+            "manifest": manifest,
+            "split_counts": split_counts,
+            "evidence_issue": " ".join(issues) or None,
+            "reproduction": reproduction,
+            "reproduction_issue": reproduction_issue,
+            "child_runs": [dict(row) for row in children],
+            "child_count": child_count,
+        }

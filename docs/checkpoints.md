@@ -2,10 +2,10 @@
 
 ## Current handoff
 
-Stages 1–4 are complete. The CLI and SDK support local tracking, run comparison and verified retraining of the two Wine baselines. Repository documentation is the canonical reference for project handoffs.
+Stages 1–5 are complete. The CLI, SDK and bundled browser dashboard share one local workspace. Start with the [dashboard guide](dashboard.md) to inspect a model, its training data and its evaluation.
 
-- **Next implementation sequence.** Stage 5 starts with paginated run and dataset lists, then a bundled local browser view that opens a run and shows its dataset, artifacts and parent. Reuse the comparison API for the side-by-side view.
-- **Release work.** The dashboard, dedicated run log capture, second-machine installation, publishing, and academic comparison study remain open.
+- **Next checkpoint.** Stage 6 starts with dedicated run log capture. Its first acceptance test should recover messages from a failed training attempt through the SDK, CLI and browser.
+- **Release and evaluation.** Install the package on a second machine, run the documented clean-start workflow and pilot the comparison study. Public distribution and any claims about improved student outcomes depend on that evidence.
 
 See the [development plan](development-plan.md) for stage scope and [contributor guide](../CONTRIBUTING.md) for the update workflow.
 
@@ -26,6 +26,15 @@ Established the local Git baseline at `6f29b48`. Added CLI and SDK comparison, a
 - On a temporary copy of the owner's existing workspace, both original Wine runs reproduced validation accuracy and macro-F1 with absolute error 0. The tree classified three fewer validation rows correctly than logistic regression. The copy passed storage verification with 12 blobs and zero orphans.
 - Ruff lint and formatting checks passed. Local link targets resolved across 14 Markdown files, and all 13 documented HTTP operations matched the generated OpenAPI paths and methods.
 - Verification applies to these two CPU recipes on this setup. The dashboard, release and independent evaluation remain future stages.
+
+### Stage 5 · 2026-11-21
+
+Delivered the local browser dashboard. From the explorer a user can import and profile a CSV, inspect the configuration and files behind a trained model, compare two evaluations, run a supported Wine recipe again and follow the new parent/child relationship. The health panels, next steps and local Q&A use the saved records. See the [usage guide](dashboard.md), [API contract](api.md) and [architecture decision](decisions/003-local-dashboard.md).
+
+- **Automated checks.** The full Python suite passed 30 tests. Four Playwright workflows passed against a real local API, including a deliberate split mismatch, a checked artifact download, an actual fit, CSV quality flags, contextual Q&A and narrow-screen navigation. Ruff, Prettier and the TypeScript production build passed. The test harness emitted upstream Starlette/httpx and Node deprecation warnings.
+- **Distribution check.** Installed the built wheel and ML extra in a separate Python environment on the development laptop. All seven packaged web assets matched the production build byte for byte. The installed dashboard opened a copy of an older three-run workspace, repeated the logistic regression fit, and reported absolute errors of zero for validation accuracy and macro-F1. Chromium recorded zero page errors and zero off-origin HTTP requests during that workflow.
+- **Local readback.** Opened the original workspace after a verified backup. Startup applied the existing metadata migration from version 2 to 3. Read back three completed runs, both dataset versions and eight artifacts. Storage verification found eight intact blobs and zero orphans. The application kept the test reruns in disposable copies.
+- **Documentation and visual review.** Checked method, path and success status for all 19 documented HTTP operations against OpenAPI. Verified 75 local links and heading anchors across 16 Markdown files. Reviewed the desktop and phone layouts. Evidence of cross-machine reproducibility or a workflow advantage over existing tools remains a Stage 6 deliverable.
 
 ## Adding the next entry
 

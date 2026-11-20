@@ -12,7 +12,7 @@ uv sync --locked --extra ml --python 3.12
 .\.venv\Scripts\mlw.exe serve
 ```
 
-In a second PowerShell terminal from the same directory:
+Open [the local dashboard](http://127.0.0.1:8000/) in your browser. To populate a new workspace with two real baseline runs, run the following in a second PowerShell terminal from the same directory.
 
 ```powershell
 .\.venv\Scripts\python.exe examples\classification\train.py
@@ -25,6 +25,7 @@ The example trains two classifiers from one saved Wine CSV snapshot and prints t
 | Find | Read |
 | --- | --- |
 | Verified status, evidence, and next checkpoint | [Project checkpoints](docs/checkpoints.md) |
+| Find a run, inspect data quality and compare models in the browser | [Dashboard guide](docs/dashboard.md) |
 | Compare two runs or repeat a Wine model | [Comparison and rerun guide](docs/comparison-and-rerun.md) |
 | MVP scope and acceptance criteria | [Development plan](docs/development-plan.md) |
 | Components, data flow, and storage constraints | [Architecture](docs/architecture.md) and [decision record](docs/decisions/001-local-foundation.md) |

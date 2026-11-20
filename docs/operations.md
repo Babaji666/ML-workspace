@@ -18,6 +18,11 @@ Stop the API, back up the workspace, install the desired app revision, and start
 | Symptom | Checks and recovery |
 | --- | --- |
 | API unreachable | Check whether the server is running and open `/api/v1/health` on its local port. Verify the SDK base URL or CLI `--url`. |
+| Browser shows 404 at the workspace root | Verify the port and restart the API using the dashboard-enabled project revision. |
+| Dashboard is empty | Check the workspace path used by the server. A new workspace starts with zero runs. Run the Wine example against the same local URL to populate it. |
+| Browser rerun is unavailable | Open a completed supported Wine baseline, install the ML extra and start the server with `mlw serve`. Match the Python and dependency versions shown under Configuration. The run page also gives the CLI command for a separately installed environment. |
+| Browser rerun returns busy, times out or loses its connection | One browser fit can run at a time. Reopen the parent and check its Lineage tab for a new child before retrying. A worker times out after 180 seconds. Inspect interrupted runs before manually marking one failed. |
+| Dashboard rejects a hostname or write | Open the dashboard using `127.0.0.1` or `localhost` on its configured port. Use the same origin for reads and writes. |
 | Windows cannot replace `mlw.exe` | Stop the running API before syncing or reinstalling. |
 | `Run does not exist` | Use the actual returned ID and confirm the API is serving the intended workspace. |
 | Run stays `RUNNING` after interruption | Confirm the trainer is stopped, then use `mlw finish-run ID --status FAILED` with the actual run ID. |

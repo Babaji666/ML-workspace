@@ -76,6 +76,7 @@ def test_training_uses_shared_split_and_stores_fitted_models(tmp_path):
             child = client.get_run(report["run_id"])
             assert child["parent_run_id"] == original["id"]
             assert child["status"] == "COMPLETED"
+            assert client.run_detail(child["id"])["reproduction"] == report
             assert client.compare_runs(original["id"], child["id"])["comparable"]
             assert json.loads(client.artifact_bytes(child["id"], "reproduction.json")) == report
             assert client.get_run(original["id"]) == original
@@ -95,6 +96,7 @@ def test_training_uses_shared_split_and_stores_fitted_models(tmp_path):
         client.finish_run(copied_id)
         mismatch = client.rerun(copied_id)
         assert not mismatch["matched"] and mismatch["absolute_errors"]["validation_accuracy"] > 0
+        assert client.run_detail(mismatch["run_id"])["reproduction"] == mismatch
 
 
 CLI = Path(sys.executable).with_name("mlw.exe" if sys.platform == "win32" else "mlw")

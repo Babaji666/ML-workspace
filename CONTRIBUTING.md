@@ -11,6 +11,24 @@ uv sync --locked --extra dev --extra ml --python 3.12
 
 Install the ML extra for the full suite. The training integration test is skipped without scikit-learn. Tests use temporary workspaces, and the installed CLI tests start their own API on localhost. The current Starlette test client can emit an httpx deprecation warning.
 
+## Dashboard development
+
+Use Node 22.12 or later and the Python environment above. From the project root, run the browser checks against the built interface.
+
+```powershell
+Push-Location frontend
+npm ci
+npx playwright install chromium
+npm run format:check
+npm run build
+npm run test:browser
+Pop-Location
+```
+
+The build type-checks the source and replaces the bundle under `src/ml_workspace/static/`. Commit the source, lockfile and updated bundle together. Keep third-party notices with distributed assets. End users only install the Python package.
+
+Playwright starts an isolated local workspace on port 18546, trains two Wine baselines and adds an intentionally incompatible split. To use another free port, set `$env:MLW_TEST_PORT` first. No user workspace is needed. For distribution checks, build a wheel from a clean checkout with `uv build --wheel`, install the wheel with the ML extra in a fresh environment, and open its dashboard against a temporary workspace.
+
 ## Checks by change
 
 | Change | Evidence to record |
@@ -19,6 +37,7 @@ Install the ML extra for the full suite. The training integration test is skippe
 | Database or storage | Verify the fresh-workspace and upgrade paths using temporary or copied data. Exercise relevant failure and retry cases. |
 | Training or evaluation | Verify the dataset digest, split identity, and metric definition. Keep held-out rows outside model selection. |
 | API contract | Check the generated OpenAPI schema and exercise changed responses. Update the API reference. |
+| Dashboard | Run the TypeScript build and Chromium workflow tests. Check the changed view on a narrow screen, with missing evidence and with a fresh or older workspace. |
 | Documentation only | Check local links and compare changed commands or claims with the current implementation. |
 
 ## Closing a checkpoint
@@ -28,4 +47,4 @@ Install the ML extra for the full suite. The training integration test is skippe
 3. Update the current handoff and append an entry in [the checkpoint log](docs/checkpoints.md). Update [the development plan](docs/development-plan.md) if scope or acceptance criteria changed.
 4. Keep the owner's project memory current with a short pointer to the repository record.
 
-Keep workspaces, virtual environments, build output, test artifacts, and private data outside the source history. Use the project's [Git ignore rules](.gitignore) when setting up version control.
+Keep workspaces, virtual environments, temporary build directories, test artifacts and private data outside source history. The distributed dashboard bundle is versioned. See the project's [Git ignore rules](.gitignore).

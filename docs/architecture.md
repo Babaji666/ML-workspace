@@ -4,9 +4,14 @@ The supported setup runs one API process per workspace on the user's machine. Th
 
 ```mermaid
 flowchart LR
+    BROWSER["Browser dashboard"] --> API
     CLI["mlw CLI"] --> API["FastAPI on localhost"]
     TRAIN["User training process"] --> SDK["Python SDK"]
     SDK --> API
+    API -->|browser rerun| WORKER["Installed local Wine recipe"]
+    WORKER --> SDK
+    API --> READ["Workspace explorer"]
+    READ --> DB
     API --> SERVICE["Workspace service"]
     SERVICE --> DB[("SQLite metadata")]
     SERVICE --> STORE["Filesystem blob store"]
@@ -16,6 +21,9 @@ flowchart LR
 | --- | --- |
 | [CLI](../src/ml_workspace/cli.py) and [SDK](../src/ml_workspace/sdk.py) | Start the application, submit requests, and return results. |
 | [API](../src/ml_workspace/api.py) | Validate requests, translate errors, and serve metadata and verified file downloads. |
+| [Browser dashboard](../frontend/src/main.tsx) | Navigate runs, snapshot quality, comparisons and help through the same API as the SDK. Run and comparison links carry IDs in the URL fragment. FastAPI serves the compiled frontend, fonts and notices from the installed package. |
+| [Workspace explorer](../src/ml_workspace/discovery.py) | Read counts and stable pages, load one run's evidence and verify parent-to-child reproduction reports. A page's count and rows share a SQLite read transaction. |
+| [Local rerun worker](../src/ml_workspace/local_runner.py) | Run the supported recipe in the installed Python environment and write through the SDK. The server can continue serving the UI while the worker fits. |
 | [Workspace service](../src/ml_workspace/service.py) | Apply dataset import, run lifecycle, value logging, and artifact rules. |
 | [Database](../src/ml_workspace/database.py) | Open SQLite connections with foreign keys enabled and apply ordered migrations. |
 | [Storage](../src/ml_workspace/storage.py) and [profiling](../src/ml_workspace/profile.py) | Preserve exact bytes, verify file digests, and scan CSV columns. |
@@ -47,5 +55,7 @@ erDiagram
 - SQLite and the filesystem commit separately. A rejected import or metadata failure can leave an unreferenced blob. The [operations guide](operations.md) covers integrity checks and recovery.
 - The API treats pickle files and archived code as opaque artifacts. Model loading requires trust in the producer.
 - The [comparison rules](../src/ml_workspace/comparison.py) run inside the API. The [Wine rerun](../src/ml_workspace/reproduce.py) runs inside the SDK client. A nullable parent reference links a new attempt to its source run. See the [decision record](decisions/002-supported-reruns.md).
+- Opening the explorer loads one run's evidence and automatically profiles the latest snapshot up to 1 MiB. A full profile streams the CSV with one accumulator per column. The table of all runs reads metadata in pages and never scans a CSV or model per row.
+- The local server accepts loopback hostnames and checks the browser origin on writes. The worker connects to the configured local port. The [dashboard decision](decisions/003-local-dashboard.md) explains the deployment and trust boundary.
 
 See the [foundation decision record](decisions/001-local-foundation.md) for the rationale behind SQLite, one Python package, and storage by content digest.

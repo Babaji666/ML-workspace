@@ -1,0 +1,90 @@
+.workspace-actions,
+.action-heading,
+.action-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.workspace-actions .action-import {
+  white-space: nowrap;
+}
+.workspace-dialog {
+  color: #202638;
+  background: #fff;
+  border: 1px solid #dcdfeb;
+  border-radius: 18px;
+  padding: 26px;
+  width: min(450px, calc(100% - 32px));
+  max-height: 85dvh;
+  overflow: auto;
+  box-shadow: 0 24px 80px #10182d2b;
+  margin: auto;
+}
+.workspace-dialog::backdrop {
+  background: #111c36a6;
+}
+.action-heading {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.action-symbol {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: #6355bb;
+  background: #eeebff;
+}
+.workspace-dialog h2 {
+  font-size: 24px;
+  letter-spacing: -0.04em;
+  margin: 0 0 10px;
+}
+.workspace-dialog p,
+.workspace-dialog small {
+  color: #50586c;
+  line-height: 1.55;
+}
+.workspace-dialog label {
+  display: grid;
+  gap: 7px;
+  margin: 18px 0 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.workspace-dialog input {
+  padding: 10px 12px;
+  border: 1px solid #bec5d2;
+  border-radius: 8px;
+  font: inherit;
+  background: white;
+  color: #1b2539;
+  min-width: 0;
+}
+.workspace-dialog .action-file {
+  font-size: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.action-footer {
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+.action-result {
+  display: grid;
+  gap: 4px;
+  background: #f1f5fa;
+  border-radius: 9px;
+  padding: 14px;
+  font-size: 14px;
+}
+.action-result code {
+  display: block;
+  overflow-wrap: anywhere;
+  margin: 5px 0;
+}
+.workspace-dialog .action-error {
+  color: #9b3146;
+  font-weight: 600;
+}

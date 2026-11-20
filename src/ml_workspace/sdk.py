@@ -100,6 +100,48 @@ class Client:
     def get_run(self, run_id: str) -> dict:
         return self._request("GET", f"/runs/{run_id}")
 
+    def overview(self) -> dict:
+        return self._request("GET", "/overview")
+
+    def list_runs(
+        self,
+        *,
+        q: str = "",
+        status: str | None = None,
+        experiment_id: str | None = None,
+        dataset_version_id: str | None = None,
+        parent_run_id: str | None = None,
+        sort: str = "newest",
+        limit: int = 25,
+        offset: int = 0,
+    ) -> dict:
+        params = {
+            "q": q,
+            "status": status,
+            "experiment_id": experiment_id,
+            "dataset_version_id": dataset_version_id,
+            "parent_run_id": parent_run_id,
+            "sort": sort,
+            "limit": limit,
+            "offset": offset,
+        }
+        return self._request(
+            "GET", "/runs", params={k: v for k, v in params.items() if v is not None}
+        )
+
+    def list_experiments(self, *, q: str = "", limit: int = 25, offset: int = 0) -> dict:
+        return self._request(
+            "GET", "/experiments", params={"q": q, "limit": limit, "offset": offset}
+        )
+
+    def list_dataset_versions(self, *, q: str = "", limit: int = 25, offset: int = 0) -> dict:
+        return self._request(
+            "GET", "/dataset-versions", params={"q": q, "limit": limit, "offset": offset}
+        )
+
+    def run_detail(self, run_id: str) -> dict:
+        return self._request("GET", f"/runs/{run_id}/detail")
+
     def check_storage(self) -> dict:
         return self._request("GET", "/storage/check")
 

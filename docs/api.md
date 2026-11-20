@@ -1,14 +1,20 @@
 # Local API reference
 
-The default base URL is `http://127.0.0.1:8000`. API routes use `/api/v1`. The running server exposes interactive docs at `/docs` and generated OpenAPI at `/openapi.json`. The current API assumes a trusted local client and serves individual records by ID.
+The default base URL is `http://127.0.0.1:8000`. The browser dashboard opens at `/`. API routes use `/api/v1`. The running server exposes interactive docs at `/docs` and generated OpenAPI at `/openapi.json`. The API assumes a trusted local client.
 
 | Method and path relative to `/api/v1` | Input | Successful response |
 | --- | --- | --- |
 | `GET /health` | None | 200 with status and API version |
+| `GET /overview` | None | 200 with workspace totals and run counts by state |
+| `GET /experiments` | Search and pagination | 200 with experiment IDs, names and run counts |
+| `GET /dataset-versions` | Search and pagination | 200 with saved versions, dataset names, sizes, digests and associated run counts |
+| `GET /runs` | Search, pagination, status, experiment ID, dataset version ID, parent run ID and sort order | 200 with run summaries and a filtered total |
+| `GET /runs/{run_id}/detail` | Run ID | 200 with the full run, available manifest, split counts, evidence status and rerun relationships |
+| `POST /runs/{run_id}/rerun` | Existing run ID, empty body | 201 with child and parent IDs, absolute metric errors, tolerance and match result |
 | `POST /dataset-versions` | Multipart `name`, `operation_id` UUID, and CSV `file` | 200 with version and blob metadata |
 | `GET /dataset-versions/{version_id}` | Version ID | 200 with metadata and parsing settings |
 | `GET /dataset-versions/{version_id}/content` | Version ID | 200 with verified CSV bytes |
-| `GET /dataset-versions/{version_id}/profile` | Version ID | 200 with row count, column count, and per-column missing counts and inferred types |
+| `GET /dataset-versions/{version_id}/profile` | Version ID | 200 with row and column counts, missing cells, inferred types, constant-value flags, non-finite counts, finite numeric ranges and a snapshot summary |
 | `POST /runs` | JSON `dataset_version_id`, optional `experiment` and `parent_run_id` | 201 with the new run in `RUNNING` state. A parent must be completed and share the experiment and dataset version. |
 | `GET /comparisons` | Required query parameters `left` and `right` containing run IDs | 200 with metrics, differences, reasons, comparability and permitted right-minus-left deltas |
 | `GET /runs/{run_id}` | Run ID | 200 with metadata, values, artifacts, and dataset version |
@@ -18,7 +24,7 @@ The default base URL is `http://127.0.0.1:8000`. API routes use `/api/v1`. The r
 | `GET /runs/{run_id}/artifacts/{name}` | Run ID and artifact name | 200 with verified binary bytes |
 | `GET /storage/check` | None | 200 with `verified_blobs` and `orphan_blobs` |
 
-Example body for `POST /runs/{run_id}/values`:
+The following body records a seed and a validation score with `POST /runs/{run_id}/values`.
 
 ```json
 {
@@ -33,6 +39,11 @@ A run includes its ID, experiment ID and name, dataset version ID, state, UTC ti
 
 Run responses include a nullable `parent_run_id`. Comparison returns HTTP 200 for two existing records with insufficient evidence and reports the reason in the body. See the [comparison contract](comparison-and-rerun.md). The SDK runs retraining on the client using the existing tracking endpoints.
 
+- All three list endpoints return `items`, `total`, `limit` and `offset`. The default page size is 25, the maximum is 100, and offsets start at zero. The optional `q` parameter accepts up to 200 characters. Search treats SQL wildcard characters as literal text.
+- Run search covers run ID, experiment name, dataset name and the logged `model` parameter. Combine it with `status`, `experiment_id`, `dataset_version_id` or `parent_run_id`. Set `sort` to `newest` (default) or `oldest`. Experiment search covers name and ID. Snapshot search covers dataset name, source filename, version ID and digest.
+- Run detail returns nullable `manifest`, `split_counts`, `evidence_issue`, `reproduction` and `reproduction_issue` fields. It includes `local_runner_available`, the latest 25 `child_runs` and the full `child_count`. Page through further attempts with the run list. A verified reproduction result checks the saved report against the parent, child and actual score differences.
+- A browser rerun waits for the installed local worker. A successful fit can return `matched: false`. Inspect the returned report. Rerun requests create distinct attempts. If a response is lost, check the parent's children before sending another request.
+
 - Uploads accept files up to 100 MiB. The HTTP request body limit is 101 MiB including multipart overhead. Artifact names accept ASCII letters, digits, underscores, dots, and hyphens, with an alphanumeric first character and a maximum length of 128.
 - Retry an import with the original UUID, dataset name, and bytes. A new UUID creates a new logical version. Each run creation request makes a new attempt.
 - Parameters accept JSON scalars and metrics accept finite numbers, with up to 100 entries per map per request. Repeated values and artifact uploads with the same name and bytes are allowed while a run is active. Different values or bytes with the same name cause a conflict. Terminal runs reject value and artifact writes.
@@ -42,10 +53,13 @@ Run responses include a nullable `parent_run_id`. Comparison returns HTTP 200 fo
 | Status | Meaning |
 | --- | --- |
 | 400 | Malformed body or request |
+| 403 | Disallowed hostname on the local server or cross-origin browser write |
 | 404 | Unknown run, version, or artifact |
-| 409 | Retry conflict, immutable value conflict, or invalid run state |
+| 409 | Retry conflict, immutable value conflict, invalid run state, or another browser rerun in progress |
 | 413 | HTTP request size limit exceeded |
-| 422 | Validation error, such as invalid fields or malformed CSV |
+| 422 | Validation error, such as invalid fields, malformed CSV or unmet recipe prerequisites |
 | 500 | Local storage, database, or integrity failure |
+| 503 | Local rerun worker unavailable |
+| 504 | Local rerun exceeded its time limit |
 
 Application errors return a JSON `detail` string. Request validation can return a `detail` list with `loc`, `msg`, and `type` per error. The SDK raises `WorkspaceAPIError` for HTTP errors. Transport failures use httpx exceptions.

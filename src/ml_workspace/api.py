@@ -7,18 +7,25 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ml_workspace.database import Database
+from ml_workspace.discovery import WorkspaceExplorer
 from ml_workspace.errors import WorkspaceError
+from ml_workspace.local_runner import LocalRunner
 from ml_workspace.service import WorkspaceService
 from ml_workspace.storage import MAX_UPLOAD_BYTES, Workspace
 
 logger = logging.getLogger(__name__)
+LOOPBACK_HOSTS = {"localhost", "127.0.0.1"}
 Name = Annotated[str, Field(min_length=1, max_length=200, pattern=r"\S")]
+PageLimit = Annotated[int, Query(ge=1, le=100)]
+PageOffset = Annotated[int, Query(ge=0, le=2**63 - 1)]
+Search = Annotated[str, Query(max_length=200)]
 
 
 class RunInput(BaseModel):
@@ -59,10 +66,12 @@ class FinishInput(BaseModel):
     status: Literal["COMPLETED", "FAILED"] = "COMPLETED"
 
 
-def create_app(workspace_path: Path) -> FastAPI:
+def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAPI:
     workspace = Workspace.open(workspace_path)
     Database(workspace).migrate()
     service = WorkspaceService(workspace)
+    runner = LocalRunner(local_port)
+    explorer = WorkspaceExplorer(service)
     app = FastAPI(
         title="ML Workspace",
         version="0.1.0",
@@ -78,6 +87,19 @@ def create_app(workspace_path: Path) -> FastAPI:
             for item in error.errors()
         ]
         return JSONResponse(status_code=422, content={"detail": details})
+
+    @app.middleware("http")
+    async def check_local_request(request: Request, call_next):
+        if local_port is not None and request.url.hostname not in LOOPBACK_HOSTS:
+            return JSONResponse(status_code=403, content={"detail": "Use the local workspace URL."})
+        origin = request.headers.get("origin")
+        if (
+            request.method not in {"GET", "HEAD", "OPTIONS"}
+            and origin is not None
+            and origin != f"{request.url.scheme}://{request.url.netloc}"
+        ):
+            return JSONResponse(status_code=403, content={"detail": "Cross-origin write refused."})
+        return await call_next(request)
 
     @app.exception_handler(WorkspaceError)
     async def workspace_error(request: Request, error: WorkspaceError):
@@ -103,6 +125,51 @@ def create_app(workspace_path: Path) -> FastAPI:
     ):
         return service.ingest(file.file, name, file.filename or "upload.csv", str(operation_id))
 
+    @app.get("/api/v1/overview")
+    def overview():
+        return explorer.overview()
+
+    @app.get("/api/v1/experiments")
+    def list_experiments(q: Search = "", limit: PageLimit = 25, offset: PageOffset = 0):
+        return explorer.experiments(q, limit, offset)
+
+    @app.get("/api/v1/dataset-versions")
+    def list_versions(q: Search = "", limit: PageLimit = 25, offset: PageOffset = 0):
+        return explorer.versions(q, limit, offset)
+
+    @app.get("/api/v1/runs")
+    def list_runs(
+        q: Search = "",
+        status: Literal["RUNNING", "COMPLETED", "FAILED"] | None = None,
+        experiment_id: str | None = None,
+        dataset_version_id: str | None = None,
+        parent_run_id: str | None = None,
+        sort: Literal["newest", "oldest"] = "newest",
+        limit: PageLimit = 25,
+        offset: PageOffset = 0,
+    ):
+        return explorer.runs(
+            q=q,
+            status=status,
+            experiment_id=experiment_id,
+            dataset_version_id=dataset_version_id,
+            parent_run_id=parent_run_id,
+            sort=sort,
+            limit=limit,
+            offset=offset,
+        )
+
+    @app.get("/api/v1/runs/{run_id}/detail")
+    def run_detail(run_id: str):
+        return {**explorer.detail(run_id), "local_runner_available": bool(local_port)}
+
+    @app.post("/api/v1/runs/{run_id}/rerun", status_code=201)
+    def rerun(run_id: str, request: Request):
+        if request.url.hostname not in LOOPBACK_HOSTS:
+            raise HTTPException(403, "Use the local dashboard address for this action.")
+        service.run(run_id)
+        return runner.repeat(run_id)
+
     @app.get("/api/v1/dataset-versions/{version_id}")
     def dataset_version(version_id: str):
         return service.dataset_version(version_id)
@@ -115,22 +182,21 @@ def create_app(workspace_path: Path) -> FastAPI:
     def comparison(left: str, right: str):
         from ml_workspace.comparison import compare
 
-        def read(run_id, name):
-            digest = service.artifact_digest(run_id, name)
-            service.store.verify(digest)
-            return service.store.path(digest).read_bytes()
+        return compare(service.run(left), service.run(right), service.read_artifact)
 
-        return compare(service.run(left), service.run(right), read)
-
-    def download(digest: str):
+    def download(digest: str, filename: str):
         service.store.verify(digest)
         return FileResponse(
-            service.store.path(digest), media_type="application/octet-stream", filename=digest
+            service.store.path(digest), media_type="application/octet-stream", filename=filename
         )
 
     @app.get("/api/v1/dataset-versions/{version_id}/content")
     def dataset_content(version_id: str):
-        return download(service.dataset_version(version_id)["digest"])
+        version = service.dataset_version(version_id)
+        # Upload metadata may have originated from a different operating system.
+        basename = version["source_name"].replace("\\", "/").rsplit("/", 1)[-1]
+        filename = basename if basename.strip(". ") and basename.isprintable() else "dataset.csv"
+        return download(version["digest"], filename)
 
     @app.get("/api/v1/dataset-versions/{version_id}/profile")
     def dataset_profile(version_id: str):
@@ -150,7 +216,7 @@ def create_app(workspace_path: Path) -> FastAPI:
 
     @app.get("/api/v1/runs/{run_id}/artifacts/{name}")
     def artifact_content(run_id: str, name: str):
-        return download(service.artifact_digest(run_id, name))
+        return download(service.artifact_digest(run_id, name), name)
 
     @app.get("/api/v1/runs/{run_id}")
     def run(run_id: str):
@@ -167,5 +233,22 @@ def create_app(workspace_path: Path) -> FastAPI:
     @app.get("/api/v1/storage/check")
     def check():
         return service.check()
+
+    dashboard = Path(__file__).with_name("static")
+    app.mount("/dashboard-assets", StaticFiles(directory=dashboard), name="dashboard-assets")
+
+    @app.get("/", include_in_schema=False)
+    def dashboard_index():
+        return FileResponse(
+            dashboard / "index.html",
+            headers={
+                "Cache-Control": "no-cache",
+                "Content-Security-Policy": (
+                    "default-src 'self'; connect-src 'self'; script-src 'self'; "
+                    "style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+                    "object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+                ),
+            },
+        )
 
     return app

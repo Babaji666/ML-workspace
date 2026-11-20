@@ -63,7 +63,9 @@ def execute(args) -> dict | None:
 
         from ml_workspace.api import create_app
 
-        uvicorn.run(create_app(args.workspace), host="127.0.0.1", port=args.port)
+        app = create_app(args.workspace, local_port=args.port)
+        print(f"Open the dashboard at http://127.0.0.1:{args.port}/", flush=True)
+        uvicorn.run(app, host="127.0.0.1", port=args.port)
         return None
     with Client(args.url) as client:
         if args.command == "ingest":

@@ -1,0 +1,6 @@
+# Keep the offline assets byte-identical to the frontend build on every platform.
+src/ml_workspace/static/** binary
+frontend/src/** text eol=lf
+frontend/index.html text eol=lf
+frontend/public/*.txt text eol=crlf
+*.png binary

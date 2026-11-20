@@ -1,0 +1,47 @@
+"""Serve real Wine runs and one deliberately inconsistent protocol record for browser tests."""
+
+import json
+import runpy
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import httpx
+import uvicorn
+from fastapi.testclient import TestClient
+
+from ml_workspace import Client
+from ml_workspace.api import create_app
+from ml_workspace.storage import Workspace
+
+EXAMPLE = Path(__file__).resolve().parents[2] / "examples/classification/train.py"
+
+
+def seed(sdk: Client, directory: Path):
+    runpy.run_path(str(EXAMPLE))["train"](sdk, directory)
+    baseline = sdk.list_runs(sort="oldest")["items"][0]
+    # Test a changed partition with real evidence. This synthetic record is confined to this
+    # fixture and is deliberately ineligible for comparison with the original baseline.
+    other = sdk.create_run(baseline["dataset_version_id"], "changed-split-fixture")["id"]
+    sdk.log_values(other, metrics=baseline["metrics"])
+    for name in ("train.py", "manifest.json", "split.json"):
+        path = directory / name
+        content = sdk.artifact_bytes(baseline["id"], name)
+        if name == "split.json":
+            split = json.loads(content)
+            split["validation"][0], split["test"][0] = split["test"][0], split["validation"][0]
+            content = json.dumps(split).encode()
+        path.write_bytes(content)
+        sdk.log_artifact(other, path)
+    sdk.finish_run(other)
+
+
+if __name__ == "__main__":
+    port = int(sys.argv[1])
+    with TemporaryDirectory(prefix="mlw-browser-") as folder:
+        directory = Path(folder)
+        workspace = Workspace.initialize(directory / "workspace")
+        app = create_app(workspace.root, local_port=port)
+        with TestClient(app) as http, Client(transport=httpx.MockTransport(http.send)) as sdk:
+            seed(sdk, directory)
+        uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

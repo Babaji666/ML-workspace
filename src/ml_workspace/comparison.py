@@ -1,5 +1,6 @@
 """Comparison of the recorded validation protocol shared by the two Wine baselines."""
 
+import json
 from collections.abc import Callable
 from typing import Literal
 
@@ -45,40 +46,61 @@ class Split(Record):
     test: list[int] = Field(min_length=1)
 
 
-def evidence(run: dict, read: ReadArtifact) -> tuple[Manifest, Split, dict]:
-    if run["status"] != "COMPLETED":
-        raise InvalidInput("Run must be completed.")
-    artifacts = {entry["name"]: entry for entry in run["artifacts"]}
+def read_record(run: dict, read: ReadArtifact, name: str, schema):
+    artifact = next((entry for entry in run["artifacts"] if entry["name"] == name), None)
+    if artifact is None:
+        raise InvalidInput(f"Missing {name}.")
+    if artifact["size_bytes"] > 1024 * 1024:
+        raise InvalidInput(f"{name} exceeds the 1 MiB evidence limit.")
+    try:
+        return schema.model_validate_json(read(run["id"], name))
+    except ValidationError as error:
+        raise InvalidInput(f"Invalid or unsupported {name}.") from error
 
-    def parse(name, schema):
-        if name not in artifacts:
-            raise InvalidInput(f"Missing {name}.")
-        if artifacts[name]["size_bytes"] > 1024 * 1024:
-            raise InvalidInput(f"{name} exceeds the 1 MiB evidence limit.")
-        try:
-            return schema.model_validate_json(read(run["id"], name))
-        except ValidationError as error:
-            raise InvalidInput(f"Invalid or unsupported {name}.") from error
 
-    manifest = parse("manifest.json", Manifest)
-    split = parse("split.json", Split)
+def read_manifest(run: dict, read: ReadArtifact) -> Manifest:
+    manifest = read_record(run, read, "manifest.json", Manifest)
     if (
         manifest.dataset_version_id != run["dataset_version_id"]
         or manifest.dataset_digest != run["dataset_version"]["digest"]
-        or split.dataset_digest != manifest.dataset_digest
     ):
+        raise InvalidInput("Dataset identity disagrees with the recorded evidence.")
+    if len(set(manifest.evaluation.labels)) != len(manifest.evaluation.labels):
+        raise InvalidInput("Duplicate evaluation labels.")
+    # Uploaded estimator settings can contain nested numbers. The API returns strict JSON.
+    try:
+        json.dumps([manifest.parameters, manifest.preprocessing_parameters], allow_nan=False)
+    except ValueError as error:
+        raise InvalidInput("Non-finite numeric settings in manifest.json.") from error
+    return manifest
+
+
+def read_split(run: dict, read: ReadArtifact) -> Split:
+    split = read_record(run, read, "split.json", Split)
+    if split.dataset_digest != run["dataset_version"]["digest"]:
         raise InvalidInput("Dataset identity disagrees with the recorded evidence.")
     indices = split.train + split.validation + split.test
     if split.index_base != 0 or set(indices) != set(range(len(indices))):
         raise InvalidInput("Split rows must partition consecutive zero-based row positions.")
-    if len(set(manifest.evaluation.labels)) != len(manifest.evaluation.labels):
-        raise InvalidInput("Duplicate evaluation labels.")
+    return split
+
+
+def source_for_evaluation(run: dict) -> dict:
+    if run["status"] != "COMPLETED":
+        raise InvalidInput("Run must be completed.")
     if any(key not in run["metrics"] or not 0 <= run["metrics"][key] <= 1 for key in METRICS):
         raise InvalidInput("Missing or invalid validation accuracy or macro-F1.")
     source = "reproduce.py" if run.get("parent_run_id") else "train.py"
-    if source not in artifacts:
+    artifact = next((entry for entry in run["artifacts"] if entry["name"] == source), None)
+    if artifact is None:
         raise InvalidInput(f"Missing {source}.")
-    return manifest, split, artifacts[source]
+    return artifact
+
+
+def evidence(run: dict, read: ReadArtifact) -> tuple[Manifest, Split, dict]:
+    if run["status"] != "COMPLETED":
+        raise InvalidInput("Run must be completed.")
+    return read_manifest(run, read), read_split(run, read), source_for_evaluation(run)
 
 
 def compare(left: dict, right: dict, read: ReadArtifact) -> dict:

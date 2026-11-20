@@ -1,0 +1,99 @@
+import { useEffect } from "react";
+import { Icon, Overview } from "./shared";
+import { WorkspaceQA } from "./WorkspaceQA";
+
+const topics = [
+  {
+    id: "first-run",
+    title: "How do I track my first experiment?",
+    answer:
+      "With the local API running, open a second terminal in the project checkout. The Wine example trains two CPU models and records their dataset, settings, metrics and fitted pipelines.",
+    code: ".\\.venv\\Scripts\\python.exe examples\\classification\\train.py",
+  },
+  {
+    id: "comparison",
+    title: "Why can a comparison be unavailable?",
+    answer:
+      "Both runs need completed training and recorded evaluation evidence. The comparison checks the dataset bytes, target, exact split rows and metric definitions. Each blocking reason appears beside the selected runs.",
+  },
+  {
+    id: "health",
+    title: "What does model health tell me?",
+    answer:
+      "Execution status describes whether a training attempt finished. Validation accuracy and macro-F1 measure performance on a particular validation split. Inspect the sample count, class labels and preprocessing before interpreting either score. Production drift requires new observations.",
+  },
+  {
+    id: "quality",
+    title: "How is data quality measured?",
+    answer:
+      "A snapshot profile reads every CSV row and flags blanks, columns with one distinct observed string, and values that parse as NaN or infinity. The range includes finite numbers in numeric columns. Review flagged columns before choosing how to prepare your training data.",
+  },
+  {
+    id: "rerun",
+    title: "How do I repeat a supported run?",
+    answer:
+      "Open a Wine run and choose Rerun locally. A Python process on this computer verifies the saved recipe and software versions before training on the original rows. Open the new run to see its parent and whether the scores matched. To use a different environment, copy the CLI command from the original run.",
+  },
+  {
+    id: "artifacts",
+    title: "Where are my models and artifacts?",
+    answer:
+      "Each run detail lists its recorded files, sizes and content digests. The local API serves verified bytes from the workspace. Tracked Wine runs include a fitted pipeline, code, manifest and split.",
+  },
+];
+
+export function Help({
+  qa,
+  params,
+  overview,
+  revision,
+}: {
+  qa: boolean;
+  params: URLSearchParams;
+  overview?: Overview;
+  revision: number;
+}) {
+  const topic = params.get("topic");
+  useEffect(() => {
+    if (topic)
+      document
+        .getElementById("topic-" + topic)
+        ?.scrollIntoView({ block: "nearest" });
+  }, [topic]);
+  if (qa)
+    return (
+      <WorkspaceQA params={params} overview={overview} revision={revision} />
+    );
+  return (
+    <>
+      <div className="page-heading">
+        <h1 className="page-title">Help center</h1>
+        <p className="page-intro">
+          Guides to recording, tracing and comparing local experiments.
+        </p>
+      </div>
+      <section className="panel faq">
+        <div className="panel-head">
+          <h2>Workflow questions</h2>
+          <a href="#/qa" className="text-link">
+            Open workspace Q&amp;A →
+          </a>
+        </div>
+        {topics.map((t) => (
+          <details
+            key={t.id}
+            id={"topic-" + t.id}
+            open={t.id === topic || (!topic && t.id === "first-run")}
+          >
+            <summary>
+              {t.title}
+              <Icon name="down" size={17} />
+            </summary>
+            <p>{t.answer}</p>
+            {t.code && <pre>{t.code}</pre>}
+          </details>
+        ))}
+      </section>
+    </>
+  );
+}

@@ -106,13 +106,13 @@ Completion means the supported example can be repeated with a documented result 
 
 ## Stage 5 — Build the dashboard
 
-Add dataset and run lists, detail pages, provenance, and side-by-side run comparisons. Bundle the built frontend with the local application.
+Delivered a bundled local dashboard for discovering runs, tracing models and datasets, checking column quality, comparing results and rerunning a supported Wine model. The Help center and rule-based Q&A link back to evidence from the current workspace. See the [dashboard guide](dashboard.md) and [checkpoint evidence](checkpoints.md).
 
-Completion means a user can inspect the workflow in the browser through the same local API used by the SDK and CLI.
+Acceptance includes reading older tracking-only runs, displaying reasons for incompatible comparisons, withholding misleading deltas, creating and tracing a real child run, and exercising the installed wheel at desktop and mobile widths.
 
 ## Stage 6 — Release and evaluate
 
-Test installation on a second machine, document setup and limits, publish an installable release, and prepare the academic report and demo.
+Complete dedicated run log capture through the SDK and CLI, including a failed run. The dashboard already previews attached text logs. Then test installation on a second machine, finalize setup and recovery instructions, and prepare an installable release, academic report and demo.
 
 Measure time to first run, correctness and time when tracing model provenance, successful supported reruns, comparison warnings, logging overhead, and storage usage. Pilot the tasks before setting numeric targets. Compare the same tasks with at least one documented existing-tool workflow and report the participant count and limitations.
 
