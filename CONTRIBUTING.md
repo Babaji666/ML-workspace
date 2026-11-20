@@ -1,0 +1,31 @@
+# Contributing
+
+Run commands from the project root. Use Python 3.12, uv, and a local filesystem that supports hard links. On Windows, stop your development API before syncing if it holds the `mlw.exe` launcher open.
+
+```powershell
+uv sync --locked --extra dev --extra ml --python 3.12
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\ruff.exe check src tests examples
+.\.venv\Scripts\ruff.exe format --check src tests examples
+```
+
+Install the ML extra for the full suite. The training integration test is skipped without scikit-learn. Tests use temporary workspaces, and the installed CLI tests start their own API on localhost. The current Starlette test client can emit an httpx deprecation warning.
+
+## Checks by change
+
+| Change | Evidence to record |
+| --- | --- |
+| CLI or SDK | Exercise the changed command or method through the local API. Update the corresponding usage example. |
+| Database or storage | Verify the fresh-workspace and upgrade paths using temporary or copied data. Exercise relevant failure and retry cases. |
+| Training or evaluation | Verify the dataset digest, split identity, and metric definition. Keep held-out rows outside model selection. |
+| API contract | Check the generated OpenAPI schema and exercise changed responses. Update the API reference. |
+| Documentation only | Check local links and compare changed commands or claims with the current implementation. |
+
+## Closing a checkpoint
+
+1. Run the relevant checks and record actual outcomes, including skipped checks and limitations.
+2. Update the reference pages affected by the change. Add an architecture decision record for durable changes to data, interfaces, or deployment and document the reasoning.
+3. Update the current handoff and append an entry in [the checkpoint log](docs/checkpoints.md). Update [the development plan](docs/development-plan.md) if scope or acceptance criteria changed.
+4. Keep the owner's project memory current with a short pointer to the repository record.
+
+Keep workspaces, virtual environments, build output, test artifacts, and private data outside the source history. Use the project's [Git ignore rules](.gitignore) when setting up version control.

@@ -1,0 +1,125 @@
+# Development plan
+
+## Stage 1 — Define the first release
+
+Status: initial planning baseline complete.
+
+### Goal
+
+Help a student answer three questions about a trained model.
+
+- Which exact data and settings produced it?
+- Can its results be compared fairly with another run?
+- Can a supported experiment be repeated successfully?
+
+The academic hypothesis is that a focused local workflow reduces the effort and mistakes involved in answering these questions. This requires evaluation against an existing workflow. Existing tools already support many related capabilities, so feature absence must be verified before claiming a gap.
+
+### First release scope
+
+- Initialize a local workspace.
+- Import a CSV and preserve an immutable snapshot of its bytes.
+- Show basic dataset statistics, with documented parsing options and limits.
+- Record experiments and runs through a Python SDK and CLI.
+- Track parameters, metrics, logs, and output files, including a model.
+- Connect a run to its exact dataset version and its output model.
+- Compare runs and flag different evaluation conditions.
+- Repeat a documented scikit-learn example and report whether results match within declared tolerances.
+- Browse datasets, runs, provenance, and comparisons in a local dashboard.
+
+Later releases may add AI explanations, automated experiments, LLM fine-tuning tracking, shared workspaces, and remote storage. Scheduling those features depends on completing and evaluating the first release.
+
+### Working technical decisions
+
+| Part | Initial choice | Reason |
+| --- | --- | --- |
+| Backend | Python and FastAPI | Keeps the ML integration and application logic in Python. |
+| Metadata | SQLite with migrations | Runs locally without a separate database installation. PostgreSQL compatibility can be evaluated later. |
+| Files | Local filesystem with SHA-256 digests | Preserves exact bytes and allows identical content to share storage. |
+| Frontend | React and TypeScript, built and bundled for users | Provides a browser dashboard without requiring users to run frontend development tools. |
+| Training | User's Python process | Uses the user's environment and hardware. |
+| Write ownership | Local API owns database and managed-file writes | Keeps storage rules in one place. |
+
+Start as one Python application with clear modules for datasets, runs, storage, API, SDK, and CLI. Add the frontend after the core workflow works. Split modules into separate packages only when a concrete need appears.
+
+The local API will bind to 127.0.0.1. Source code, dependency versions, random seeds, and exact split information will form part of the reproduction record. Recording a seed alone does not guarantee identical results across machines.
+
+## Stage 2 — Build the first vertical slice
+
+Status: implemented. Fifteen tests cover the first flow, installed CLI, API restart, logical version history, retry behavior, invalid input, failed writes, concurrent retries, and corrupt content. See the first-run guide for current limits.
+
+A vertical slice is one small user action carried through all the necessary layers. Here it means saving real data and connecting it to a real run record.
+
+### User flow
+
+1. Initialize a workspace.
+2. Start the local API.
+3. Import a small CSV through the CLI.
+4. Copy its bytes into managed storage and calculate SHA-256.
+5. Create a dataset version pointing to that stored content.
+6. Create a run linked to the dataset version.
+7. Record one parameter and one metric through the SDK.
+8. Complete the run and inspect its dataset provenance through the CLI.
+
+### Terms
+
+- A dataset is a named collection, such as a customer churn dataset.
+- A dataset version is a historical record of specific content and parsing settings.
+- A digest is a fingerprint calculated from file bytes. Changed bytes produce a different fingerprint with overwhelming probability.
+- An experiment groups related training attempts.
+- A run is one attempt, with its own settings, results, and status.
+- An artifact is an output file, such as a model or chart.
+- Provenance records where a result came from.
+
+### Acceptance checks
+
+- A restart preserves the completed run and dataset version.
+- Changing or removing the source CSV leaves the stored snapshot intact.
+- Two explicit logical versions with identical bytes can reference one stored blob.
+- Retrying the same import operation does not accidentally create duplicate version records.
+- A run identifies its exact dataset version and digest.
+- Invalid identifiers and invalid status changes produce understandable errors.
+- A failed file copy cannot publish a usable dataset version.
+- A failed metadata commit may leave an unreferenced blob, which is detectable and safe to recover later.
+- Critical storage and run behavior has integration tests using temporary files and SQLite.
+
+### Storage rules
+
+Publish the complete file before committing metadata that references it. Temporary and final files share a filesystem so storage can publish the bytes with an atomic hard link. See the [architecture](architecture.md) for the implementation.
+
+The database and filesystem cannot share one atomic transaction. Recovery behavior is therefore part of this stage's design and tests.
+
+## Stage 3 — Track a real ML experiment
+
+Implemented and tested with the [Wine classification example](classification.md).
+
+Build a small scikit-learn classification example with two baseline models. Record the exact split, preprocessing, parameters, metrics, environment, and fitted model pipeline. Fit preprocessing on training data only.
+
+Completion means a saved model can be traced back to its dataset, split, pipeline configuration, and run. Basic CSV profiling belongs in this stage.
+
+## Stage 4 — Compare and repeat experiments
+
+Add a structured reproduction manifest and a supported local rerun command. Each rerun creates a new linked run. Compare dataset and split identity, metric meaning, code, and environment before interpreting score differences.
+
+Completion means the supported example can be repeated with a documented result tolerance. Missing prerequisites and mismatches must be visible.
+
+## Stage 5 — Build the dashboard
+
+Add dataset and run lists, detail pages, provenance, and side-by-side run comparisons. Bundle the built frontend with the local application.
+
+Completion means a user can inspect the workflow in the browser through the same local API used by the SDK and CLI.
+
+## Stage 6 — Release and evaluate
+
+Test installation on a second machine, document setup and limits, publish an installable release, and prepare the academic report and demo.
+
+Measure time to first run, correctness and time when tracing model provenance, successful supported reruns, comparison warnings, logging overhead, and storage usage. Pilot the tasks before setting numeric targets. Compare the same tasks with at least one documented existing-tool workflow and report the participant count and limitations.
+
+Completion means another student can install, use, and evaluate the documented workflow without access to the developer's machine.
+
+## Time planning
+
+The earlier 100–150 hour estimate is an optimistic planning range for a tightly constrained release. Reserve an additional 30–50% for learning, packaging, debugging, and revision. The calendar depends on available weekly hours. Update the estimate after Stage 2 using actual time spent.
+
+## Stage review
+
+At the end of each stage, use the [contributor checklist](../CONTRIBUTING.md#closing-a-checkpoint) and update the [checkpoint log](checkpoints.md).

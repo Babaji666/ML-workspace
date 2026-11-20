@@ -1,0 +1,121 @@
+"""Exercise installed commands and SDK against a real local server."""
+
+import json
+import socket
+import subprocess
+import sys
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+import httpx
+import pytest
+
+from ml_workspace import Client
+
+
+def test_training_uses_shared_split_and_stores_fitted_models(tmp_path):
+    pytest.importorskip("sklearn")
+    import io
+    import pickle
+
+    import numpy as np
+    from sklearn.metrics import f1_score
+
+    workspace = tmp_path / "workspace"
+    command("init", "--workspace", str(workspace))
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    with server(workspace, port) as url, Client(url) as client:
+        example = Path(__file__).resolve().parents[1] / "examples/classification/train.py"
+        output = subprocess.check_output(
+            [sys.executable, str(example), "--url", url], text=True, timeout=60
+        )
+        runs = [
+            client.get_run(line.split()[-1]) for line in output.splitlines() if ", run " in line
+        ]
+        assert len(runs) == 2
+        first, second = runs
+        version_id = first["dataset_version_id"]
+        assert second["dataset_version_id"] == version_id
+        assert client.dataset_profile(version_id)["rows"] == 178
+        split_bytes = client.artifact_bytes(first["id"], "split.json")
+        assert split_bytes == client.artifact_bytes(second["id"], "split.json")
+        split = json.loads(split_bytes)
+        matrix = np.loadtxt(io.BytesIO(client.dataset_bytes(version_id)), delimiter=",", skiprows=1)
+        assert sorted(split["train"] + split["validation"] + split["test"]) == list(range(178))
+        validation = matrix[split["validation"]]
+        for run in runs:
+            assert run["status"] == "COMPLETED"
+            # Only load fixtures freshly produced by this test's own training process.
+            model = pickle.loads(client.artifact_bytes(run["id"], "model.pkl"))
+            predicted = model.predict(validation[:, :-1])
+            assert run["metrics"]["validation_f1_macro"] == f1_score(
+                validation[:, -1], predicted, average="macro"
+            )
+            manifest = json.loads(client.artifact_bytes(run["id"], "manifest.json"))
+            assert manifest["dataset_digest"] == run["dataset_version"]["digest"]
+            if manifest["preprocessing"] == "StandardScaler":
+                np.testing.assert_allclose(
+                    model.steps[0][1].mean_, matrix[split["train"], :-1].mean(axis=0)
+                )
+        assert client.check_storage()["orphan_blobs"] == []
+        print(output)
+
+
+CLI = Path(sys.executable).with_name("mlw.exe" if sys.platform == "win32" else "mlw")
+
+
+def command(*args):
+    result = subprocess.run([str(CLI), *args], capture_output=True, text=True, timeout=15)
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout)
+
+
+@contextmanager
+def server(workspace, port):
+    process = subprocess.Popen(
+        [str(CLI), "serve", "--workspace", str(workspace), "--port", str(port)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    url = f"http://127.0.0.1:{port}"
+    try:
+        with httpx.Client(timeout=0.3, trust_env=False) as http:
+            deadline = time.monotonic() + 10
+            while True:
+                assert process.poll() is None, "Local server exited before becoming ready"
+                try:
+                    if http.get(url + "/api/v1/health").status_code == 200:
+                        break
+                except httpx.HTTPError:
+                    pass
+                assert time.monotonic() < deadline, "Local server did not become ready"
+                time.sleep(0.1)
+        yield url
+    finally:
+        process.terminate()
+        process.wait(timeout=10)
+
+
+def test_installed_cli_and_sdk_after_restart(tmp_path):
+    workspace = tmp_path / "workspace"
+    command("init", "--workspace", str(workspace))
+    source = tmp_path / "data.csv"
+    source.write_text("feature,target\n1,0\n2,1\n", encoding="utf-8")
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    with server(workspace, port) as url:
+        version = command("--url", url, "ingest", str(source), "--name", "example")
+        with Client(url) as sdk:
+            run = sdk.create_run(version["id"])
+            sdk.log_values(run["id"], parameters={"seed": 42}, metrics={"score": 0.75})
+        command("--url", url, "finish-run", run["id"])
+    source.unlink()
+    with server(workspace, port) as url:
+        result = command("--url", url, "show-run", run["id"])
+        assert result["status"] == "COMPLETED"
+        assert result["parameters"] == {"seed": 42}
+        assert result["dataset_version"]["id"] == version["id"]

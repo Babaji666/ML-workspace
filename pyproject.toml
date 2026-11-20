@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=80,<85"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ml-workspace-local"
+version = "0.1.0"
+description = "Local dataset snapshots and experiment provenance"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165,<0.166",
+    "uvicorn>=0.54,<0.55",
+    "httpx>=0.28,<0.29",
+    "python-multipart>=0.0.34,<0.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9.2,<10", "ruff>=0.17,<0.18"]
+ml = [
+    "scikit-learn>=1.7,<2",
+]
+
+[project.scripts]
+mlw = "ml_workspace.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ml_workspace = ["migrations/*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]

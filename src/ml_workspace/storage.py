@@ -1,0 +1,123 @@
+"""Exact-byte snapshots, CSV validation, and explicit workspace initialization."""
+
+import csv
+import hashlib
+import json
+import os
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import BinaryIO
+
+from ml_workspace.errors import IntegrityFailure, InvalidInput, NotFound
+
+MAX_UPLOAD_BYTES = 100 * 1024 * 1024
+
+
+@dataclass(frozen=True)
+class Workspace:
+    root: Path
+
+    @classmethod
+    def initialize(cls, root: Path) -> "Workspace":
+        root = root.resolve()
+        root.mkdir(parents=True, exist_ok=True)
+        config = root / "workspace.json"
+        try:
+            with config.open("x", encoding="utf-8") as handle:
+                json.dump({"schema_version": 1}, handle)
+        except FileExistsError:
+            pass
+        workspace = cls.open(root)
+        workspace.blobs.mkdir(exist_ok=True)
+        return workspace
+
+    @classmethod
+    def open(cls, root: Path) -> "Workspace":
+        root = root.resolve()
+        try:
+            config = json.loads((root / "workspace.json").read_text(encoding="utf-8"))
+        except FileNotFoundError as error:
+            raise NotFound("Workspace is missing. Run 'mlw init' first.") from error
+        except (ValueError, OSError) as error:
+            raise InvalidInput("Cannot read workspace configuration.") from error
+        if not isinstance(config, dict) or config.get("schema_version") != 1:
+            raise InvalidInput("Unsupported workspace configuration version.")
+        return cls(root)
+
+    @property
+    def blobs(self) -> Path:
+        return self.root / "blobs"
+
+    @property
+    def database(self) -> Path:
+        return self.root / "metadata.sqlite3"
+
+
+class BlobStore:
+    def __init__(self, workspace: Workspace):
+        self.root = workspace.blobs
+
+    def path(self, digest: str) -> Path:
+        if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+            raise InvalidInput("Invalid SHA-256 digest.")
+        return self.root / digest[:2] / digest
+
+    def put(self, source: BinaryIO) -> tuple[str, int]:
+        """Publish complete bytes without replacing an existing content address."""
+        digest = hashlib.sha256()
+        size = 0
+        descriptor, name = tempfile.mkstemp(prefix="upload-", dir=self.root)
+        temporary = Path(name)
+        try:
+            with os.fdopen(descriptor, "wb") as target:
+                while chunk := source.read(1024 * 1024):
+                    size += len(chunk)
+                    if size > MAX_UPLOAD_BYTES:
+                        raise InvalidInput("File exceeds the 100 MiB import limit.")
+                    target.write(chunk)
+                    digest.update(chunk)
+                target.flush()
+                os.fsync(target.fileno())
+            fingerprint = digest.hexdigest()
+            destination = self.path(fingerprint)
+            destination.parent.mkdir(exist_ok=True)
+            try:
+                # A hard link publishes the complete file atomically and never overwrites.
+                os.link(temporary, destination)
+            except FileExistsError:
+                self.verify(fingerprint)
+            return fingerprint, size
+        finally:
+            temporary.unlink(missing_ok=True)
+
+    def verify(self, digest: str) -> None:
+        try:
+            with self.path(digest).open("rb") as handle:
+                actual = hashlib.file_digest(handle, "sha256").hexdigest()
+        except FileNotFoundError as error:
+            raise IntegrityFailure(f"Stored content is missing for {digest}.") from error
+        if actual != digest:
+            raise IntegrityFailure(f"Stored content failed its integrity check for {digest}.")
+
+    def validate_csv(self, digest: str) -> None:
+        """The first slice supports UTF-8, a header, and comma-separated records."""
+        try:
+            with self.path(digest).open(encoding="utf-8-sig", newline="") as handle:
+                reader = csv.reader(handle, strict=True)
+                header = next(reader, None)
+                if not header or any(not column.strip() for column in header):
+                    raise InvalidInput("CSV must have a non-empty header for each column.")
+                if len(set(header)) != len(header):
+                    raise InvalidInput("CSV column names must be unique.")
+                rows = 0
+                for row in reader:
+                    if len(row) != len(header):
+                        raise InvalidInput(
+                            f"CSV record {reader.line_num} has the wrong column count."
+                        )
+                    rows += 1
+                if not rows:
+                    raise InvalidInput("CSV must contain at least one data row.")
+        except (UnicodeError, csv.Error) as error:
+            raise InvalidInput(f"Expected a valid UTF-8 CSV with a header: {error}") from error

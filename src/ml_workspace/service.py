@@ -1,0 +1,203 @@
+"""Application rules shared by API operations."""
+
+import json
+from datetime import UTC, datetime
+from typing import BinaryIO
+from uuid import uuid4
+
+from ml_workspace.database import Database
+from ml_workspace.errors import Conflict, NotFound
+from ml_workspace.storage import BlobStore, Workspace
+
+
+def timestamp() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+class WorkspaceService:
+    def __init__(self, workspace: Workspace):
+        self.database = Database(workspace)
+        self.store = BlobStore(workspace)
+
+    def ingest(self, source: BinaryIO, name: str, source_name: str, operation_id: str) -> dict:
+        digest, size = self.store.put(source)
+        self.store.validate_csv(digest)
+        with self.database.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            existing = connection.execute(
+                """SELECT v.id, v.digest, d.name FROM dataset_versions v
+                JOIN datasets d ON d.id = v.dataset_id WHERE v.operation_id = ?""",
+                (operation_id,),
+            ).fetchone()
+            if existing:
+                if existing["digest"] != digest or existing["name"] != name:
+                    raise Conflict("This operation ID was already used for a different import.")
+                version_id = existing["id"]
+            else:
+                connection.execute(
+                    "INSERT OR IGNORE INTO datasets(id, name) VALUES (?, ?)",
+                    (uuid4().hex, name),
+                )
+                dataset_id = connection.execute(
+                    "SELECT id FROM datasets WHERE name = ?", (name,)
+                ).fetchone()["id"]
+                connection.execute(
+                    "INSERT OR IGNORE INTO blobs(digest, size_bytes) VALUES (?, ?)", (digest, size)
+                )
+                version_id = uuid4().hex
+                connection.execute(
+                    "INSERT INTO dataset_versions VALUES (?, ?, ?, ?, ?, ?)",
+                    (version_id, dataset_id, digest, source_name, timestamp(), operation_id),
+                )
+        return self.dataset_version(version_id)
+
+    def dataset_version(self, version_id: str) -> dict:
+        with self.database.connect() as connection:
+            row = connection.execute(
+                """SELECT v.*, d.name AS dataset_name, b.size_bytes
+                FROM dataset_versions v JOIN datasets d ON d.id = v.dataset_id
+                JOIN blobs b ON b.digest = v.digest WHERE v.id = ?""",
+                (version_id,),
+            ).fetchone()
+        if row is None:
+            raise NotFound("Dataset version does not exist.")
+        return {**dict(row), "format": "csv", "encoding": "utf-8-sig", "delimiter": ","}
+
+    def create_run(self, version_id: str, experiment: str) -> dict:
+        version = self.dataset_version(version_id)
+        self.store.verify(version["digest"])
+        run_id = uuid4().hex
+        with self.database.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                "INSERT OR IGNORE INTO experiments(id, name) VALUES (?, ?)",
+                (uuid4().hex, experiment),
+            )
+            experiment_id = connection.execute(
+                "SELECT id FROM experiments WHERE name = ?", (experiment,)
+            ).fetchone()["id"]
+            connection.execute(
+                "INSERT INTO runs VALUES (?, ?, ?, 'RUNNING', ?, NULL)",
+                (run_id, experiment_id, version_id, timestamp()),
+            )
+        return self.run(run_id)
+
+    def run(self, run_id: str) -> dict:
+        with self.database.connect() as connection:
+            row = connection.execute(
+                """SELECT r.*, e.name AS experiment_name FROM runs r
+                JOIN experiments e ON e.id = r.experiment_id WHERE r.id = ?""",
+                (run_id,),
+            ).fetchone()
+            if row is None:
+                raise NotFound("Run does not exist.")
+            parameters = {
+                item["name"]: json.loads(item["value_json"])
+                for item in connection.execute(
+                    "SELECT * FROM parameters WHERE run_id = ?", (run_id,)
+                )
+            }
+            metrics = {
+                item["name"]: item["value"]
+                for item in connection.execute("SELECT * FROM metrics WHERE run_id = ?", (run_id,))
+            }
+            artifacts = [
+                dict(item)
+                for item in connection.execute(
+                    """SELECT a.name, a.digest, b.size_bytes FROM artifacts a
+                JOIN blobs b ON a.digest = b.digest WHERE run_id = ? ORDER BY a.name""",
+                    (run_id,),
+                )
+            ]
+        return {
+            **dict(row),
+            "parameters": parameters,
+            "metrics": metrics,
+            "artifacts": artifacts,
+            "dataset_version": self.dataset_version(row["dataset_version_id"]),
+        }
+
+    def log_values(self, run_id: str, parameters: dict, metrics: dict) -> dict:
+        with self.database.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            self._require_running(connection, run_id)
+            for name, value in parameters.items():
+                encoded = json.dumps(value, allow_nan=False)
+                existing = connection.execute(
+                    "SELECT value_json FROM parameters WHERE run_id = ? AND name = ?",
+                    (run_id, name),
+                ).fetchone()
+                if existing and existing[0] != encoded:
+                    raise Conflict(f"Parameter '{name}' already has a different value.")
+                connection.execute(
+                    "INSERT OR IGNORE INTO parameters VALUES (?, ?, ?)", (run_id, name, encoded)
+                )
+            for name, value in metrics.items():
+                existing = connection.execute(
+                    "SELECT value FROM metrics WHERE run_id = ? AND name = ?", (run_id, name)
+                ).fetchone()
+                if existing and existing[0] != value:
+                    raise Conflict(f"Metric '{name}' already has a different value.")
+                connection.execute(
+                    "INSERT OR IGNORE INTO metrics VALUES (?, ?, ?)", (run_id, name, value)
+                )
+        return self.run(run_id)
+
+    def finish(self, run_id: str, status: str) -> dict:
+        with self.database.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            row = connection.execute("SELECT status FROM runs WHERE id = ?", (run_id,)).fetchone()
+            if row is None:
+                raise NotFound("Run does not exist.")
+            if row["status"] == status:
+                return self.run(run_id)
+            self._require_running(connection, run_id)
+            connection.execute(
+                "UPDATE runs SET status = ?, ended_at = ? WHERE id = ?",
+                (status, timestamp(), run_id),
+            )
+        return self.run(run_id)
+
+    @staticmethod
+    def _require_running(connection, run_id: str) -> None:
+        row = connection.execute("SELECT status FROM runs WHERE id = ?", (run_id,)).fetchone()
+        if row is None:
+            raise NotFound("Run does not exist.")
+        if row["status"] != "RUNNING":
+            raise Conflict("Run has finished. Create a new run to record new results.")
+
+    def save_artifact(self, run_id: str, name: str, source: BinaryIO) -> dict:
+        with self.database.connect() as connection:
+            self._require_running(connection, run_id)
+        digest, size = self.store.put(source)
+        with self.database.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            self._require_running(connection, run_id)
+            existing = connection.execute(
+                "SELECT digest FROM artifacts WHERE run_id = ? AND name = ?", (run_id, name)
+            ).fetchone()
+            if existing and existing["digest"] != digest:
+                raise Conflict("This artifact name already refers to different content.")
+            connection.execute("INSERT OR IGNORE INTO blobs VALUES (?, ?)", (digest, size))
+            connection.execute(
+                "INSERT OR IGNORE INTO artifacts VALUES (?, ?, ?)", (run_id, name, digest)
+            )
+        return {"name": name, "digest": digest, "size_bytes": size}
+
+    def artifact_digest(self, run_id: str, name: str) -> str:
+        with self.database.connect() as connection:
+            row = connection.execute(
+                "SELECT digest FROM artifacts WHERE run_id = ? AND name = ?", (run_id, name)
+            ).fetchone()
+        if row is None:
+            raise NotFound("Run artifact does not exist.")
+        return row["digest"]
+
+    def check(self) -> dict:
+        """Detect corrupt/missing content and unreferenced blobs without deleting files."""
+        with self.database.connect() as connection:
+            expected = {row[0] for row in connection.execute("SELECT digest FROM blobs")}
+        for digest in expected:
+            self.store.verify(digest)
+        stored = {path.name for path in self.store.root.glob("*/*") if path.is_file()}
+        return {"verified_blobs": len(expected), "orphan_blobs": sorted(stored - expected)}

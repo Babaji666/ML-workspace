@@ -1,0 +1,159 @@
+"""Versioned HTTP interface. Storage writes stay in the local API process."""
+
+import logging
+import math
+import sqlite3
+from pathlib import Path
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from ml_workspace.database import Database
+from ml_workspace.errors import WorkspaceError
+from ml_workspace.service import WorkspaceService
+from ml_workspace.storage import MAX_UPLOAD_BYTES, Workspace
+
+logger = logging.getLogger(__name__)
+Name = Annotated[str, Field(min_length=1, max_length=200, pattern=r"\S")]
+
+
+class RunInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    dataset_version_id: str
+    experiment: Name = "default"
+
+
+class ValuesInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    parameters: dict[Name, Any] = Field(default_factory=dict, max_length=100)
+    metrics: dict[Name, float] = Field(default_factory=dict, max_length=100)
+
+    @field_validator("parameters")
+    @classmethod
+    def scalar_parameters(cls, values):
+        for value in values.values():
+            if value is not None and type(value) not in (str, bool, int, float):
+                raise ValueError("Parameters must be JSON scalar values.")
+            if isinstance(value, float) and not math.isfinite(value):
+                raise ValueError("Parameters must be finite.")
+        return values
+
+    @field_validator("metrics", mode="before")
+    @classmethod
+    def finite_metrics(cls, values):
+        if not isinstance(values, dict):
+            raise ValueError("Metrics must be a mapping.")
+        for value in values.values():
+            if type(value) not in (float, int) or not math.isfinite(value):
+                raise ValueError("Metrics must be finite numbers.")
+        return values
+
+
+class FinishInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["COMPLETED", "FAILED"] = "COMPLETED"
+
+
+def create_app(workspace_path: Path) -> FastAPI:
+    workspace = Workspace.open(workspace_path)
+    Database(workspace).migrate()
+    service = WorkspaceService(workspace)
+    app = FastAPI(
+        title="ML Workspace",
+        version="0.1.0",
+        max_body_size=MAX_UPLOAD_BYTES + 1024 * 1024,
+        form_limits={"max_files": 1, "max_fields": 2, "max_part_size": 4096},
+    )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, error: RequestValidationError):
+        # Do not echo invalid input: it may contain NaN or sensitive parameter values.
+        details = [
+            {"loc": item["loc"], "msg": item["msg"], "type": item["type"]}
+            for item in error.errors()
+        ]
+        return JSONResponse(status_code=422, content={"detail": details})
+
+    @app.exception_handler(WorkspaceError)
+    async def workspace_error(request: Request, error: WorkspaceError):
+        return JSONResponse(status_code=error.status_code, content={"detail": str(error)})
+
+    @app.exception_handler(OSError)
+    @app.exception_handler(sqlite3.Error)
+    async def storage_error(request: Request, error: Exception):
+        logger.exception("Workspace storage operation failed")
+        return JSONResponse(
+            status_code=500, content={"detail": "Workspace storage operation failed."}
+        )
+
+    @app.get("/api/v1/health")
+    def health():
+        return {"status": "ok", "api_version": "1"}
+
+    @app.post("/api/v1/dataset-versions")
+    def ingest(
+        name: Annotated[str, Form(min_length=1, max_length=200, pattern=r"\S")],
+        operation_id: Annotated[UUID, Form()],
+        file: Annotated[UploadFile, File()],
+    ):
+        return service.ingest(file.file, name, file.filename or "upload.csv", str(operation_id))
+
+    @app.get("/api/v1/dataset-versions/{version_id}")
+    def dataset_version(version_id: str):
+        return service.dataset_version(version_id)
+
+    @app.post("/api/v1/runs", status_code=201)
+    def create_run(body: RunInput):
+        return service.create_run(body.dataset_version_id, body.experiment)
+
+    def download(digest: str):
+        service.store.verify(digest)
+        return FileResponse(
+            service.store.path(digest), media_type="application/octet-stream", filename=digest
+        )
+
+    @app.get("/api/v1/dataset-versions/{version_id}/content")
+    def dataset_content(version_id: str):
+        return download(service.dataset_version(version_id)["digest"])
+
+    @app.get("/api/v1/dataset-versions/{version_id}/profile")
+    def dataset_profile(version_id: str):
+        from ml_workspace.profile import profile_csv
+
+        digest = service.dataset_version(version_id)["digest"]
+        service.store.verify(digest)
+        return profile_csv(service.store.path(digest))
+
+    @app.post("/api/v1/runs/{run_id}/artifacts")
+    def upload_artifact(
+        run_id: str,
+        name: Annotated[str, Form(max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")],
+        file: UploadFile,
+    ):
+        return service.save_artifact(run_id, name, file.file)
+
+    @app.get("/api/v1/runs/{run_id}/artifacts/{name}")
+    def artifact_content(run_id: str, name: str):
+        return download(service.artifact_digest(run_id, name))
+
+    @app.get("/api/v1/runs/{run_id}")
+    def run(run_id: str):
+        return service.run(run_id)
+
+    @app.post("/api/v1/runs/{run_id}/values")
+    def log_values(run_id: str, body: ValuesInput):
+        return service.log_values(run_id, body.parameters, body.metrics)
+
+    @app.post("/api/v1/runs/{run_id}/finish")
+    def finish(run_id: str, body: FinishInput):
+        return service.finish(run_id, body.status)
+
+    @app.get("/api/v1/storage/check")
+    def check():
+        return service.check()
+
+    return app
