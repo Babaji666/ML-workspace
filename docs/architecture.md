@@ -46,6 +46,6 @@ erDiagram
 - The app assumes a trusted single user, loopback access, and a local filesystem with hard-link support. The API has no application authentication or rate limiting.
 - SQLite and the filesystem commit separately. A rejected import or metadata failure can leave an unreferenced blob. The [operations guide](operations.md) covers integrity checks and recovery.
 - The API treats pickle files and archived code as opaque artifacts. Model loading requires trust in the producer.
-- Stage 3 verifies the saved model's score. The [next checkpoint](checkpoints.md) will add verified retraining and comparison.
+- The [comparison rules](../src/ml_workspace/comparison.py) run inside the API. The [Wine rerun](../src/ml_workspace/reproduce.py) runs inside the SDK client. A nullable parent reference links a new attempt to its source run. See the [decision record](decisions/002-supported-reruns.md).
 
 See the [foundation decision record](decisions/001-local-foundation.md) for the rationale behind SQLite, one Python package, and storage by content digest.

@@ -27,7 +27,7 @@ class Database:
     def migrate(self) -> None:
         with self.connect() as connection:
             version = connection.execute("PRAGMA user_version").fetchone()[0]
-            migrations = ["001_initial.sql", "002_artifacts.sql"]
+            migrations = ["001_initial.sql", "002_artifacts.sql", "003_reruns.sql"]
             if version > len(migrations):
                 raise InvalidInput("Database was created by a newer application version.")
             for index in range(version, len(migrations)):

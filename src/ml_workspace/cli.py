@@ -36,6 +36,11 @@ def main() -> None:
     show = commands.add_parser("show-run")
     show.add_argument("run_id")
     commands.add_parser("check-storage")
+    compare = commands.add_parser("compare", help="Compare two recorded validation results")
+    compare.add_argument("left")
+    compare.add_argument("right")
+    repeat = commands.add_parser("rerun", help="Retrain a supported Wine run locally")
+    repeat.add_argument("run_id")
     args = parser.parse_args()
     try:
         result = execute(args)
@@ -71,4 +76,8 @@ def execute(args) -> dict | None:
             return client.finish_run(args.run_id, args.status)
         if args.command == "show-run":
             return client.get_run(args.run_id)
+        if args.command == "compare":
+            return client.compare_runs(args.left, args.right)
+        if args.command == "rerun":
+            return client.rerun(args.run_id)
         return client.check_storage()

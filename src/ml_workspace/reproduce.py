@@ -1,0 +1,149 @@
+"""Retrain the supported Wine recipe on the client from verified workspace inputs."""
+
+import csv
+import hashlib
+import io
+import json
+import pickle
+import platform
+from importlib.metadata import version
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from ml_workspace.comparison import METRICS, evidence
+from ml_workspace.errors import InvalidInput
+
+# Normalized source digest of the original Wine example at baseline 6f29b48.
+LEGACY_SOURCE = "959e28cd2c7f73692533b15e9e8a7a54f850cfd63e3c799c1d8dfa2e5ae8ae51"
+ABS_TOLERANCE = 1e-9
+PACKAGES = ("scikit-learn", "numpy", "scipy", "joblib", "threadpoolctl")
+
+
+def source_digest(content: bytes) -> str:
+    return hashlib.sha256(content.replace(b"\r\n", b"\n")).hexdigest()
+
+
+def verify_runtime(manifest):
+    actual = {
+        "python": platform.python_version(),
+        "packages": {name: version(name) for name in PACKAGES},
+    }
+    for key, value in actual.items():
+        if getattr(manifest, key) != value:
+            raise InvalidInput(
+                f"Recorded {key} differs from this environment. "
+                f"Expected {getattr(manifest, key)}. Found {value}."
+            )
+
+
+def rerun(client, run_id: str) -> dict:
+    parent = client.get_run(run_id)
+    manifest, split, source = evidence(parent, client.artifact_bytes)
+    try:
+        import numpy as np
+        from sklearn.linear_model import LogisticRegression
+        from sklearn.metrics import accuracy_score, f1_score
+        from sklearn.pipeline import Pipeline
+        from sklearn.preprocessing import StandardScaler
+        from sklearn.tree import DecisionTreeClassifier
+    except ImportError as error:
+        raise InvalidInput("Install the ml extra to rerun the Wine example.") from error
+
+    verify_runtime(manifest)
+    recipe_path = Path(__file__)
+    allowed_digest = (
+        LEGACY_SOURCE if source["name"] == "train.py" else source_digest(recipe_path.read_bytes())
+    )
+    if (
+        source["size_bytes"] > 1024 * 1024
+        or source_digest(client.artifact_bytes(run_id, source["name"])) != allowed_digest
+    ):
+        raise InvalidInput("Training source differs from the supported Wine recipe.")
+    if manifest.classifier == "LogisticRegression":
+        model = LogisticRegression(max_iter=1000, random_state=manifest.seed)
+        preprocessing = StandardScaler()
+        expected_preprocessing = "StandardScaler"
+        preprocessing_parameters = preprocessing.get_params()
+        name = "logistic"
+    elif manifest.classifier == "DecisionTreeClassifier":
+        model = DecisionTreeClassifier(max_depth=3, random_state=manifest.seed)
+        preprocessing = "passthrough"
+        expected_preprocessing = preprocessing
+        preprocessing_parameters = {}
+        name = "tree"
+    else:
+        raise InvalidInput("Unsupported Wine classifier.")
+    if (
+        model.get_params() != manifest.parameters
+        or manifest.preprocessing != expected_preprocessing
+        or manifest.preprocessing_parameters != preprocessing_parameters
+        or parent["parameters"] != {"model": name, "seed": manifest.seed}
+        or manifest.seed != 42
+    ):
+        raise InvalidInput("Recorded settings disagree with the supported Wine recipe.")
+
+    data = client.dataset_bytes(manifest.dataset_version_id)
+    if hashlib.sha256(data).hexdigest() != manifest.dataset_digest:
+        raise InvalidInput("Downloaded CSV digest differs from the manifest.")
+    rows = csv.reader(io.StringIO(data.decode("utf-8-sig")))
+    if next(rows, None) != [*manifest.features, manifest.target] or manifest.target != "cultivar":
+        raise InvalidInput("CSV columns disagree with the Wine recipe.")
+    try:
+        matrix = np.asarray(list(rows), dtype=float)
+    except ValueError as error:
+        raise InvalidInput("Wine training requires numeric CSV rows.") from error
+    if (
+        matrix.shape != (178, 14)
+        or len(split.train) + len(split.validation) + len(split.test) != len(matrix)
+        or not np.isfinite(matrix).all()
+    ):
+        raise InvalidInput("Unexpected Wine matrix or incomplete split.")
+    features, labels = matrix[:, :-1], matrix[:, -1]
+    if any(
+        np.unique(labels[indices]).tolist() != manifest.evaluation.labels
+        for indices in (split.train, split.validation)
+    ) or manifest.evaluation.labels != [0, 1, 2]:
+        raise InvalidInput("Training or validation labels disagree with the Wine protocol.")
+
+    child = client.create_run(
+        manifest.dataset_version_id, parent["experiment_name"], parent_run_id=run_id
+    )["id"]
+    try:
+        pipeline = Pipeline([("preprocessing", preprocessing), ("classifier", model)])
+        pipeline.fit(features[split.train], labels[split.train].astype(int))
+        predicted = pipeline.predict(features[split.validation])
+        observed = labels[split.validation]
+        metrics = {
+            "validation_accuracy": accuracy_score(observed, predicted),
+            "validation_f1_macro": f1_score(observed, predicted, average="macro"),
+        }
+        errors = {key: abs(metrics[key] - parent["metrics"][key]) for key in METRICS}
+        report = {
+            "parent_run_id": run_id,
+            "run_id": child,
+            "absolute_tolerance": ABS_TOLERANCE,
+            "absolute_errors": errors,
+            "matched": all(v <= ABS_TOLERANCE for v in errors.values()),
+        }
+        client.log_values(child, parameters=parent["parameters"], metrics=metrics)
+        with TemporaryDirectory() as directory:
+            folder = Path(directory)
+            for filename, contents in {
+                "manifest.json": manifest.model_copy(
+                    update={"platform": platform.platform()}
+                ).model_dump(),
+                "split.json": split.model_dump(),
+                "reproduction.json": report,
+            }.items():
+                path = folder / filename
+                path.write_text(json.dumps(contents, indent=2), encoding="utf-8")
+                client.log_artifact(child, path)
+            model_path = folder / "model.pkl"
+            model_path.write_bytes(pickle.dumps(pipeline))
+            client.log_artifact(child, model_path)
+            client.log_artifact(child, recipe_path)
+    except Exception:
+        client.finish_run(child, "FAILED")
+        raise
+    client.finish_run(child)
+    return report

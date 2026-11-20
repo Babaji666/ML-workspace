@@ -69,11 +69,20 @@ class Client:
     def get_dataset_version(self, version_id: str) -> dict:
         return self._request("GET", f"/dataset-versions/{version_id}")
 
-    def create_run(self, dataset_version_id: str, experiment: str = "default") -> dict:
+    def create_run(
+        self,
+        dataset_version_id: str,
+        experiment: str = "default",
+        *,
+        parent_run_id: str | None = None,
+    ) -> dict:
+        body = {"dataset_version_id": dataset_version_id, "experiment": experiment}
+        if parent_run_id is not None:
+            body["parent_run_id"] = parent_run_id
         return self._request(
             "POST",
             "/runs",
-            json={"dataset_version_id": dataset_version_id, "experiment": experiment},
+            json=body,
         )
 
     def log_values(
@@ -93,3 +102,11 @@ class Client:
 
     def check_storage(self) -> dict:
         return self._request("GET", "/storage/check")
+
+    def compare_runs(self, left: str, right: str) -> dict:
+        return self._request("GET", "/comparisons", params={"left": left, "right": right})
+
+    def rerun(self, run_id: str) -> dict:
+        from ml_workspace.reproduce import rerun
+
+        return rerun(self, run_id)

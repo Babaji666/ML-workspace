@@ -23,3 +23,4 @@ def test_stage_two_run_survives_upgrade(tmp_path):
     assert result["dataset_version_id"] == "v"
     assert result["metrics"] == {"example_score": 0.75}
     assert result["artifacts"] == []
+    assert result["parent_run_id"] is None

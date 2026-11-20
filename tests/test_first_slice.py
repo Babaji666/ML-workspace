@@ -72,6 +72,24 @@ def test_import_retry_and_logical_versions(workspace):
         assert api.get("/api/v1/storage/check").json() == {"verified_blobs": 1, "orphan_blobs": []}
 
 
+def test_parent_must_be_completed_and_share_dataset_and_experiment(workspace):
+    with TestClient(create_app(workspace.root)) as api:
+        version = upload(api).json()["id"]
+        parent = start(api, version)
+        body = {"dataset_version_id": version, "parent_run_id": parent}
+        assert api.post("/api/v1/runs", json=body).status_code == 409
+        api.post(f"/api/v1/runs/{parent}/finish", json={}).raise_for_status()
+        assert api.post("/api/v1/runs", json={**body, "experiment": "other"}).status_code == 409
+        other = upload(api).json()["id"]
+        assert (
+            api.post("/api/v1/runs", json={**body, "dataset_version_id": other}).status_code == 409
+        )
+        assert (
+            api.post("/api/v1/runs", json={**body, "parent_run_id": "missing"}).status_code == 404
+        )
+        assert api.post("/api/v1/runs", json=body).json()["parent_run_id"] == parent
+
+
 @pytest.mark.parametrize("content", [b"", b"a,b\n", b"a,a\n1,2\n", b"a,b\n1\n", b"\xff"])
 def test_bad_csv_creates_no_version(workspace, content):
     with TestClient(create_app(workspace.root)) as api:

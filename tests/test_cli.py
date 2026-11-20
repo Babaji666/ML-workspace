@@ -63,6 +63,39 @@ def test_training_uses_shared_split_and_stores_fitted_models(tmp_path):
         assert client.check_storage()["orphan_blobs"] == []
         print(output)
 
+    # The example has exited and its temporary source CSV is gone.
+    with server(workspace, port) as url, Client(url) as client:
+        comparison = command("--url", url, "compare", first["id"], second["id"])
+        assert comparison["comparable"]
+        assert comparison["differences"]["classifier"]["right"] == "DecisionTreeClassifier"
+        for key, delta in comparison["delta_right_minus_left"].items():
+            assert delta == second["metrics"][key] - first["metrics"][key]
+        for original in runs:
+            report = command("--url", url, "rerun", original["id"])
+            assert report["matched"] and all(v == 0 for v in report["absolute_errors"].values())
+            child = client.get_run(report["run_id"])
+            assert child["parent_run_id"] == original["id"]
+            assert child["status"] == "COMPLETED"
+            assert client.compare_runs(original["id"], child["id"])["comparable"]
+            assert json.loads(client.artifact_bytes(child["id"], "reproduction.json")) == report
+            assert client.get_run(original["id"]) == original
+        assert client.check_storage()["orphan_blobs"] == []
+
+        # A completed record may contain an incorrectly reported score.
+        copied_id = client.create_run(version_id, first["experiment_name"])["id"]
+        client.log_values(
+            copied_id,
+            parameters=first["parameters"],
+            metrics={**first["metrics"], "validation_accuracy": 0.0},
+        )
+        for name in ("train.py", "manifest.json", "split.json"):
+            path = tmp_path / name
+            path.write_bytes(client.artifact_bytes(first["id"], name))
+            client.log_artifact(copied_id, path)
+        client.finish_run(copied_id)
+        mismatch = client.rerun(copied_id)
+        assert not mismatch["matched"] and mismatch["absolute_errors"]["validation_accuracy"] > 0
+
 
 CLI = Path(sys.executable).with_name("mlw.exe" if sys.platform == "win32" else "mlw")
 
@@ -119,3 +152,9 @@ def test_installed_cli_and_sdk_after_restart(tmp_path):
         assert result["status"] == "COMPLETED"
         assert result["parameters"] == {"seed": 42}
         assert result["dataset_version"]["id"] == version["id"]
+        comparison = command("--url", url, "compare", run["id"], run["id"])
+        assert not comparison["comparable"] and comparison["delta_right_minus_left"] == {}
+        failure = subprocess.run(
+            [str(CLI), "--url", url, "rerun", run["id"]], capture_output=True, text=True
+        )
+        assert failure.returncode == 1 and "Missing manifest.json" in failure.stderr

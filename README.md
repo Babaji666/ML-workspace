@@ -25,6 +25,7 @@ The example trains two classifiers from one saved Wine CSV snapshot and prints t
 | Find | Read |
 | --- | --- |
 | Verified status, evidence, and next checkpoint | [Project checkpoints](docs/checkpoints.md) |
+| Compare two runs or repeat a Wine model | [Comparison and rerun guide](docs/comparison-and-rerun.md) |
 | MVP scope and acceptance criteria | [Development plan](docs/development-plan.md) |
 | Components, data flow, and storage constraints | [Architecture](docs/architecture.md) and [decision record](docs/decisions/001-local-foundation.md) |
 | REST endpoints, errors, and SDK access | [API reference](docs/api.md) |

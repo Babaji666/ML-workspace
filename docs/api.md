@@ -9,7 +9,8 @@ The default base URL is `http://127.0.0.1:8000`. API routes use `/api/v1`. The r
 | `GET /dataset-versions/{version_id}` | Version ID | 200 with metadata and parsing settings |
 | `GET /dataset-versions/{version_id}/content` | Version ID | 200 with verified CSV bytes |
 | `GET /dataset-versions/{version_id}/profile` | Version ID | 200 with row count, column count, and per-column missing counts and inferred types |
-| `POST /runs` | JSON `dataset_version_id` and optional `experiment` | 201 with the new run in `RUNNING` state |
+| `POST /runs` | JSON `dataset_version_id`, optional `experiment` and `parent_run_id` | 201 with the new run in `RUNNING` state. A parent must be completed and share the experiment and dataset version. |
+| `GET /comparisons` | Required query parameters `left` and `right` containing run IDs | 200 with metrics, differences, reasons, comparability and permitted right-minus-left deltas |
 | `GET /runs/{run_id}` | Run ID | 200 with metadata, values, artifacts, and dataset version |
 | `POST /runs/{run_id}/values` | JSON `parameters` and `metrics` maps | 200 with the updated run |
 | `POST /runs/{run_id}/finish` | JSON `status`, default `COMPLETED` if omitted from the body | 200 with the terminal run |
@@ -29,6 +30,8 @@ Example body for `POST /runs/{run_id}/values`:
 A run includes its ID, experiment ID and name, dataset version ID, state, UTC timestamps, parameter and metric maps, artifact summaries, and nested dataset version. The [first-run guide](first-run.md#python-sdk) shows the full tracking sequence in the SDK.
 
 ## Inputs and retries
+
+Run responses include a nullable `parent_run_id`. Comparison returns HTTP 200 for two existing records with insufficient evidence and reports the reason in the body. See the [comparison contract](comparison-and-rerun.md). The SDK runs retraining on the client using the existing tracking endpoints.
 
 - Uploads accept files up to 100 MiB. The HTTP request body limit is 101 MiB including multipart overhead. Artifact names accept ASCII letters, digits, underscores, dots, and hyphens, with an alphanumeric first character and a maximum length of 128.
 - Retry an import with the original UUID, dataset name, and bytes. A new UUID creates a new logical version. Each run creation request makes a new attempt.

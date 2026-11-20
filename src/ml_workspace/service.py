@@ -63,7 +63,9 @@ class WorkspaceService:
             raise NotFound("Dataset version does not exist.")
         return {**dict(row), "format": "csv", "encoding": "utf-8-sig", "delimiter": ","}
 
-    def create_run(self, version_id: str, experiment: str) -> dict:
+    def create_run(
+        self, version_id: str, experiment: str, parent_run_id: str | None = None
+    ) -> dict:
         version = self.dataset_version(version_id)
         self.store.verify(version["digest"])
         run_id = uuid4().hex
@@ -76,9 +78,21 @@ class WorkspaceService:
             experiment_id = connection.execute(
                 "SELECT id FROM experiments WHERE name = ?", (experiment,)
             ).fetchone()["id"]
+            if parent_run_id is not None:
+                parent = connection.execute(
+                    "SELECT status, experiment_id, dataset_version_id FROM runs WHERE id = ?",
+                    (parent_run_id,),
+                ).fetchone()
+                if parent is None:
+                    raise NotFound("Parent run does not exist.")
+                if tuple(parent) != ("COMPLETED", experiment_id, version_id):
+                    raise Conflict(
+                        "Reruns require a completed parent with the same experiment and data."
+                    )
             connection.execute(
-                "INSERT INTO runs VALUES (?, ?, ?, 'RUNNING', ?, NULL)",
-                (run_id, experiment_id, version_id, timestamp()),
+                """INSERT INTO runs (id, experiment_id, dataset_version_id, status,
+                started_at, parent_run_id) VALUES (?, ?, ?, 'RUNNING', ?, ?)""",
+                (run_id, experiment_id, version_id, timestamp(), parent_run_id),
             )
         return self.run(run_id)
 

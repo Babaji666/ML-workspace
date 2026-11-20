@@ -98,6 +98,8 @@ Completion means a saved model can be traced back to its dataset, split, pipelin
 
 ## Stage 4 — Compare and repeat experiments
 
+Implemented and verified for the two supported Wine pipelines. See the [usage guide](comparison-and-rerun.md) and [checkpoint results](checkpoints.md).
+
 Add a structured reproduction manifest and a supported local rerun command. Each rerun creates a new linked run. Compare dataset and split identity, metric meaning, code, and environment before interpreting score differences.
 
 Completion means the supported example can be repeated with a documented result tolerance. Missing prerequisites and mismatches must be visible.

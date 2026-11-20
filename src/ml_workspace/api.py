@@ -24,6 +24,7 @@ Name = Annotated[str, Field(min_length=1, max_length=200, pattern=r"\S")]
 class RunInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     dataset_version_id: str
+    parent_run_id: str | None = None
     experiment: Name = "default"
 
 
@@ -108,7 +109,18 @@ def create_app(workspace_path: Path) -> FastAPI:
 
     @app.post("/api/v1/runs", status_code=201)
     def create_run(body: RunInput):
-        return service.create_run(body.dataset_version_id, body.experiment)
+        return service.create_run(body.dataset_version_id, body.experiment, body.parent_run_id)
+
+    @app.get("/api/v1/comparisons")
+    def comparison(left: str, right: str):
+        from ml_workspace.comparison import compare
+
+        def read(run_id, name):
+            digest = service.artifact_digest(run_id, name)
+            service.store.verify(digest)
+            return service.store.path(digest).read_bytes()
+
+        return compare(service.run(left), service.run(right), read)
 
     def download(digest: str):
         service.store.verify(digest)
