@@ -101,38 +101,40 @@ function NextSteps({
         </h2>
       </div>
       <div className="action-list">
-        <a
-          href={
-            failed
-              ? "#/runs?status=FAILED"
-              : latestDataset
-                ? "#/datasets?version=" + encodeURIComponent(latestDataset.id)
-                : "#/help?topic=first-run"
-          }
-        >
-          <span className="mini-icon teal">
-            <Icon
-              name={failed ? "alert" : latestDataset ? "microscope" : "flask"}
-            />
-          </span>
-          <span>
-            <b>
-              {failed
-                ? "Review failed runs"
+        {(failed || latestDataset || overview?.runs === 0) && (
+          <a
+            href={
+              failed
+                ? "#/runs?status=FAILED"
                 : latestDataset
-                  ? "Inspect data quality"
-                  : "Track your first run"}
-            </b>
-            <small>
-              {failed
-                ? "Open the failed run records"
-                : latestDataset
-                  ? "Check missing cells and types"
-                  : "Start with the local example"}
-            </small>
-          </span>
-          <Icon name="next" size={15} />
-        </a>
+                  ? "#/datasets?version=" + encodeURIComponent(latestDataset.id)
+                  : "#/help?topic=first-run"
+            }
+          >
+            <span className="mini-icon teal">
+              <Icon
+                name={failed ? "alert" : latestDataset ? "microscope" : "flask"}
+              />
+            </span>
+            <span>
+              <b>
+                {failed
+                  ? "Review failed runs"
+                  : latestDataset
+                    ? "Inspect data quality"
+                    : "Track your first run"}
+              </b>
+              <small>
+                {failed
+                  ? "Open the failed run records"
+                  : latestDataset
+                    ? "Check missing cells and types"
+                    : "Start with the local example"}
+              </small>
+            </span>
+            <Icon name="next" size={15} />
+          </a>
+        )}
         <a
           href={
             (overview?.completed || 0) >= 2
@@ -354,7 +356,7 @@ export function Explorer({
                   </tbody>
                 </table>
               </div>
-              {!data.items.length && (
+              {!data.items.length && overview && (
                 <div className="empty-state">
                   <Icon name="telescope" size={28} />
                   <h3>
@@ -401,7 +403,11 @@ export function Explorer({
           />
         </aside>
       </div>
-      <LatestEvidence latest={latest.data?.items[0]} revision={revision} />
+      <LatestEvidence
+        emptyWorkspace={overview?.runs === 0}
+        latest={latest.data?.items[0]}
+        revision={revision}
+      />
     </>
   );
 }

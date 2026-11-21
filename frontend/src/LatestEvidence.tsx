@@ -13,9 +13,11 @@ import {
 import type { RunRecord } from "./runs/types";
 
 export function LatestEvidence({
+  emptyWorkspace,
   latest,
   revision,
 }: {
+  emptyWorkspace: boolean;
   latest?: Dataset;
   revision: number;
 }) {
@@ -180,7 +182,7 @@ export function LatestEvidence({
               )}
             </>
           ) : (
-            <p>Import a CSV to inspect column quality.</p>
+            emptyWorkspace && <p>Import a CSV to inspect column quality.</p>
           )}
         </div>
       </section>
