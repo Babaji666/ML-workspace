@@ -9,15 +9,14 @@
   </head>
   <body>
     <div id="root"></div>
-    <main id="file-help" hidden>
+    <!-- source-file-help -->
+    <main>
       <h1>Open your local dashboard</h1>
-      <p>From the project folder, start the workspace in PowerShell and keep the terminal open.</p>
+      <p>From the project folder, run the following command in PowerShell.</p>
       <pre>.\.venv\Scripts\mlw.exe serve</pre>
-      <p><a href="http://127.0.0.1:8000/">Open ML Workspace in your browser</a></p>
+      <p>Keep the terminal running and open the address it prints in your browser.</p>
     </main>
-    <script>
-      if (location.protocol === "file:") document.getElementById("file-help").hidden = false;
-    </script>
+    <!-- /source-file-help -->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
