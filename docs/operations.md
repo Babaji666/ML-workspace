@@ -17,7 +17,9 @@ Stop the API, back up the workspace, install the desired app revision, and start
 
 | Symptom | Checks and recovery |
 | --- | --- |
-| API unreachable | Check whether the server is running and open `/api/v1/health` on its local port. Verify the SDK base URL or CLI `--url`. |
+| Browser reports `ERR_CONNECTION_REFUSED` | Start `mlw serve` from a PowerShell window you control and keep it running. Use the workspace path and port from the [dashboard guide](dashboard.md). Startup errors appear in that terminal. |
+| Opening `frontend/index.html` shows a blank page | Open the dashboard at its local HTTP address. FastAPI serves the built interface and answers its data requests. |
+| API unreachable from the SDK or CLI | Open `/api/v1/health` on the server's local port. Verify the SDK base URL or CLI `--url`. |
 | Browser shows 404 at the workspace root | Verify the port and restart the API using the dashboard-enabled project revision. |
 | Dashboard is empty | Check the workspace path used by the server. A new workspace starts with zero runs. Run the Wine example against the same local URL to populate it. |
 | Browser rerun is unavailable | Open a completed supported Wine baseline, install the ML extra and start the server with `mlw serve`. Match the Python and dependency versions shown under Configuration. The run page also gives the CLI command for a separately installed environment. |

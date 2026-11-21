@@ -8,6 +8,8 @@ Start in the directory that contains your workspace. On Windows, run the followi
 
 Open [the dashboard on this computer](http://127.0.0.1:8000/). Keep the server running while using the browser. To reopen a different workspace, pass its directory to `--workspace`. If you choose another port, use that port in the browser and SDK. End users get the compiled interface, fonts and icons with the Python package.
 
+If the browser shows `ERR_CONNECTION_REFUSED`, start the server again in PowerShell, wait for the startup message, and reload the page. The `frontend/index.html` file is source for the build. Use the local HTTP address so FastAPI can serve the built dashboard and its data.
+
 ## Find the experiment that produced a model
 
 1. Open **Run explorer** and search by experiment, dataset, logged model name or part of a run ID. Combine the search with a status filter or switch between newest and oldest first. **Experiments** groups attempts by experiment name. **Datasets** lists immutable snapshots and the number of runs linked to each.

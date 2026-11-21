@@ -36,6 +36,10 @@ Delivered the local browser dashboard. From the explorer a user can import and p
 - **Local readback.** Opened the original workspace after a verified backup. Startup applied the existing metadata migration from version 2 to 3. Read back three completed runs, both dataset versions and eight artifacts. Storage verification found eight intact blobs and zero orphans. The application kept the test reruns in disposable copies.
 - **Documentation and visual review.** Checked method, path and success status for all 19 documented HTTP operations against OpenAPI. Verified 75 local links and heading anchors across 16 Markdown files. Reviewed the desktop and phone layouts. Evidence of cross-machine reproducibility or a workflow advantage over existing tools remains a Stage 6 deliverable.
 
+### Dashboard startup recovery · 2026-11-21
+
+Reproduced connection refusal on port 8000 after the earlier background server exited. The earlier startup log showed a successful bind. The reason for the exit remains unknown. Started a detached, loopback-only process against the existing workspace and opened the dashboard in the browser. The run explorer displayed all three completed runs and reported a connected API. Documented how to restart from a user-controlled PowerShell window and why the source HTML appears blank when opened directly. [Dashboard guide](dashboard.md)
+
 ## Adding the next entry
 
 Add a dated entry with the checkpoint name, delivered behavior, links to affected references, verification commands and results, open limitations, and the next action. Include a commit or release reference when available. Keep private run IDs and datasets out of this log.
