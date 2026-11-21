@@ -8,7 +8,11 @@ import { Comparison } from "./runs/Comparison";
 import { RunDetail } from "./runs/RunDetail";
 import WorkspaceActions from "./WorkspaceActions";
 import { ErrorBox, Icon, Overview, useData } from "./shared";
+import { PanelLeftClose, PanelLeftOpen, Moon, Sun } from "lucide-react";
+import { CommandPalette } from "./CommandPalette";
+import { useShellPreferences } from "./preferences";
 import "./style.css";
+import "./workbench.css";
 
 const sections = [
   { id: "runs", label: "Run explorer", icon: "telescope" },
@@ -28,6 +32,24 @@ function Brand() {
   );
 }
 function Dashboard() {
+  const preferences = useShellPreferences();
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === "k" &&
+        !event.altKey &&
+        !event.isComposing
+      ) {
+        if (document.querySelector("dialog[open]") && !searchOpen) return;
+        event.preventDefault();
+        setSearchOpen(!searchOpen);
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [searchOpen]);
   const [hash, setHash] = useState(location.hash),
     [revision, setRevision] = useState(0),
     [mobile, setMobile] = useState(false);
@@ -37,6 +59,7 @@ function Dashboard() {
     const change = () => {
       setHash(location.hash);
       setMobile(false);
+      setSearchOpen(false);
       window.scrollTo(0, 0);
       main.current?.focus({ preventScroll: true });
     };
@@ -45,14 +68,26 @@ function Dashboard() {
   }, []);
   useEffect(() => {
     if (!mobile) return;
+    const activeNav =
+      document.querySelector<HTMLElement>("#dashboard-nav a[aria-current]") ??
+      document.querySelector<HTMLElement>("#dashboard-nav a");
+    activeNav?.focus();
+    const viewport = window.matchMedia("(min-width: 801px)");
+    const wide = () => {
+      if (viewport.matches) setMobile(false);
+    };
+    viewport.addEventListener("change", wide);
     const close = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setMobile(false);
-        navToggle.current?.focus();
+        requestAnimationFrame(() => navToggle.current?.focus());
       }
     };
     window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("keydown", close);
+      viewport.removeEventListener("change", wide);
+    };
   }, [mobile]);
   const [path, qs = ""] = hash.replace(/^#\/?/, "").split("?"),
     [section = "runs", encodedId] = path.split("/").filter(Boolean);
@@ -76,6 +111,8 @@ function Dashboard() {
   const nav = (item: (typeof sections)[number]) => (
     <a
       key={item.id}
+      aria-label={item.label}
+      title={item.label}
       aria-current={section === item.id ? "page" : undefined}
       className={"nav-link " + (section === item.id ? "active" : "")}
       href={"#/" + item.id}
@@ -86,7 +123,11 @@ function Dashboard() {
     </a>
   );
   return (
-    <div className="app-frame">
+    <div
+      className={
+        "app-frame" + (preferences.collapsed ? " sidebar-collapsed" : "")
+      }
+    >
       <a
         className="skip-link"
         href="#main-content"
@@ -101,19 +142,39 @@ function Dashboard() {
         <button
           className="scrim"
           aria-label="Close menu"
-          onClick={() => setMobile(false)}
+          tabIndex={-1}
+          onClick={() => {
+            setMobile(false);
+            requestAnimationFrame(() => navToggle.current?.focus());
+          }}
         />
       )}
       <aside
         className={"sidebar " + (mobile ? "mobile-open" : "")}
         id="dashboard-nav"
       >
-        <a className="brand" href="#/runs">
+        <a
+          className="brand"
+          href="#/runs"
+          aria-label="ML Workspace home"
+          title="ML Workspace"
+        >
           <Brand />
           <div>
             ML Workspace<small>Experiment console</small>
           </div>
         </a>
+        {mobile && (
+          <button
+            className="mobile-nav-close"
+            onClick={() => {
+              setMobile(false);
+              requestAnimationFrame(() => navToggle.current?.focus());
+            }}
+          >
+            Close menu <Icon name="x" size={15} />
+          </button>
+        )}
         <nav aria-label="Main navigation">
           <div className="nav-group">Workspace</div>
           {sections.slice(0, 4).map(nav)}
@@ -137,7 +198,7 @@ function Dashboard() {
           </div>
         </div>
       </aside>
-      <div className="main-shell">
+      <div className="main-shell" inert={mobile || undefined}>
         <header className="topbar">
           <div className="crumbs">
             <button
@@ -150,6 +211,24 @@ function Dashboard() {
             >
               <Icon name="menu" />
             </button>
+            <button
+              className="icon-button desktop-menu"
+              aria-label={
+                preferences.collapsed ? "Expand sidebar" : "Collapse sidebar"
+              }
+              title={
+                preferences.collapsed ? "Expand sidebar" : "Collapse sidebar"
+              }
+              aria-controls="dashboard-nav"
+              aria-expanded={!preferences.collapsed}
+              onClick={preferences.toggleSidebar}
+            >
+              {preferences.collapsed ? (
+                <PanelLeftOpen size={17} />
+              ) : (
+                <PanelLeftClose size={17} />
+              )}
+            </button>
             <span className="crumb-root">
               <Icon name="grid" size={15} /> Workspace
             </span>
@@ -157,6 +236,38 @@ function Dashboard() {
             <strong>{title}</strong>
           </div>
           <div className="header-actions">
+            <button
+              className="jump-launch"
+              aria-label="Search workspace"
+              aria-keyshortcuts="Control+K Meta+K"
+              onClick={() => setSearchOpen(true)}
+            >
+              <Icon name="search" size={16} />
+              <span>Search workspace</span>
+              <kbd>
+                {/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}
+              </kbd>
+            </button>
+            <button
+              className="icon-button"
+              aria-label={
+                "Switch to " +
+                (preferences.theme === "light" ? "dark" : "light") +
+                " theme"
+              }
+              title={
+                "Switch to " +
+                (preferences.theme === "light" ? "dark" : "light") +
+                " theme"
+              }
+              onClick={preferences.toggleTheme}
+            >
+              {preferences.theme === "light" ? (
+                <Moon size={16} />
+              ) : (
+                <Sun size={16} />
+              )}
+            </button>
             <button
               className="icon-button refresh-button"
               aria-label="Refresh workspace"
@@ -223,6 +334,7 @@ function Dashboard() {
           )}
         </main>
       </div>
+      {searchOpen && <CommandPalette close={() => setSearchOpen(false)} />}
     </div>
   );
 }

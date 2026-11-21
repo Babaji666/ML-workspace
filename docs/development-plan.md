@@ -108,6 +108,8 @@ Completion means the supported example can be repeated with a documented result 
 
 Delivered a bundled local dashboard for discovering runs, tracing models and datasets, checking column quality, comparing results and rerunning a supported Wine model. The Help center and rule-based Q&A link back to evidence from the current workspace. See the [dashboard guide](dashboard.md) and [checkpoint evidence](checkpoints.md).
 
+The dashboard extension adds optional score comparisons, measured training history, CSV histograms, a selectable lineage map, keyboard search and saved display preferences. [Scientific charts](scientific-charts.md)
+
 Acceptance includes reading older tracking-only runs, displaying reasons for incompatible comparisons, withholding misleading deltas, creating and tracing a real child run, and exercising the installed wheel at desktop and mobile widths.
 
 ## Stage 6 — Release and evaluate

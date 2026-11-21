@@ -2,8 +2,11 @@
 
 import csv
 import math
+from bisect import bisect_right
 from dataclasses import dataclass
 from pathlib import Path
+
+from ml_workspace.errors import InvalidInput
 
 
 @dataclass
@@ -73,4 +76,58 @@ def profile_csv(path: Path) -> dict:
             "all_blank_columns": sum(column["type"] == "empty" for column in columns.values()),
             "non_finite_cells": sum(column["non_finite_count"] for column in columns.values()),
         },
+    }
+
+
+def histogram_csv(path: Path, column: str, bins: int) -> dict:
+    """Count finite observations with bounded memory. The final bin includes its upper edge."""
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.reader(handle)
+        header = next(reader)
+        if column not in header:
+            raise InvalidInput("The selected column does not exist in this snapshot.")
+        index = header.index(column)
+        profile = ColumnProfile()
+        rows = 0
+        for row in reader:
+            profile.observe(row[index])
+            rows += 1
+        if profile.kind == "text":
+            raise InvalidInput("Choose a numeric column to plot its distribution.")
+        low, high = profile.finite_min, profile.finite_max
+        count = rows - profile.missing - profile.non_finite_count
+        edges, counts = [], []
+        if low is not None and high is not None:
+            if low == high:
+                edges, counts = [low, high], [count]
+            else:
+                # Opposite-sign extremes can overflow high - low. Adjacent floats can
+                # also produce duplicate edges, which would imply zero-width bins.
+                edges = [low]
+                for step in range(1, bins):
+                    fraction = step / bins
+                    boundary = (
+                        low * (1 - fraction) + high * fraction
+                        if low < 0 < high
+                        else low + (high - low) * fraction
+                    )
+                    if edges[-1] < boundary < high:
+                        edges.append(boundary)
+                edges.append(high)
+                counts = [0] * (len(edges) - 1)
+                handle.seek(0)
+                reader = csv.reader(handle)
+                next(reader)
+                for row in reader:
+                    raw = row[index].strip()
+                    if raw and math.isfinite(number := float(raw)):
+                        bucket = min(bisect_right(edges, number) - 1, len(counts) - 1)
+                        counts[bucket] += 1
+    return {
+        "column": column,
+        "edges": edges,
+        "counts": counts,
+        "finite": count,
+        "missing": profile.missing,
+        "non_finite": profile.non_finite_count,
     }

@@ -109,6 +109,41 @@ def test_snapshot_quality_counts_are_valid_json_for_nonfinite_and_mixed_columns(
     assert columns["b"]["finite_min"] == columns["b"]["finite_max"] == 5.0
 
 
+def test_histogram_uses_real_counts_and_includes_final_edge(client, tmp_path):
+    path = tmp_path / "values.csv"
+    path.write_text(
+        "value,label,constant,absent\n0,a,7,NaN\n1,b,7,inf\n2,c,7,\n2,d,7,\n ,e,7,\nNaN,f,7,\n",
+        encoding="utf-8",
+    )
+    version = client.ingest_csv(path, "values")["id"]
+    assert client.dataset_histogram(version, "value", 2) == {
+        "column": "value",
+        "edges": [0.0, 1.0, 2.0],
+        "counts": [1, 3],
+        "finite": 4,
+        "missing": 1,
+        "non_finite": 1,
+    }
+    assert client.dataset_histogram(version, "constant")["counts"] == [6]
+    assert client.dataset_histogram(version, "absent")["edges"] == []
+    for col, bins in (("unknown", 10), ("label", 10), ("value", 1), ("value", 65)):
+        with pytest.raises(WorkspaceAPIError) as exc:
+            client.dataset_histogram(version, col, bins)
+        assert exc.value.status_code == 422
+
+
+def test_histogram_extreme_and_adjacent_values_keep_valid_bin_edges(client, tmp_path):
+    path = tmp_path / "limits.csv"
+    path.write_text(
+        "wide,narrow\n-1.79e308,1\n0,1.0000000000000002\n1.79e308,1\n", encoding="utf-8"
+    )
+    version = client.ingest_csv(path, "limits")["id"]
+    wide = client.dataset_histogram(version, "wide", 2)
+    assert wide["edges"] == [-1.79e308, 0, 1.79e308] and wide["counts"] == [1, 2]
+    narrow = client.dataset_histogram(version, "narrow", 64)
+    assert narrow["edges"] == [1.0, 1.0000000000000002] and narrow["counts"] == [3]
+
+
 def test_detail_preserves_partial_evidence_lineage_and_raw_scores(client, tmp_path):
     data = snapshot(client, tmp_path)
     run = client.create_run(data["id"])

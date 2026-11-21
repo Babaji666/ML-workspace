@@ -43,6 +43,13 @@ class Client:
     def dataset_profile(self, version_id: str) -> dict:
         return self._request("GET", f"/dataset-versions/{version_id}/profile")
 
+    def dataset_histogram(self, version_id: str, column: str, bins: int = 12) -> dict:
+        return self._request(
+            "GET",
+            f"/dataset-versions/{version_id}/histogram",
+            params={"column": column, "bins": bins},
+        )
+
     def log_artifact(self, run_id: str, path: Path) -> dict:
         with path.open("rb") as handle:
             return self._request(

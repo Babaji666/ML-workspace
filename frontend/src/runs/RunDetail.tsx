@@ -1,3 +1,5 @@
+import { RunCharts } from "../charts/RunCharts";
+import { LineageMap } from "./LineageMap";
 import { Artifacts } from "./Artifacts";
 import { useState } from "react";
 import {
@@ -404,38 +406,9 @@ function Configuration({ run }: { run: RunRecord }) {
 }
 function Lineage({ run }: { run: RunRecord }) {
   return (
-    <div className="rv-panels">
-      <Card title="Input and output">
-        <ol className="rv-lineage">
-          <li>
-            <span>Dataset version</span>
-            <a
-              href={
-                "#/datasets?version=" +
-                encodeURIComponent(run.dataset_version_id)
-              }
-            >
-              {run.dataset_version.dataset_name} ·{" "}
-              {shortId(run.dataset_version_id)}
-            </a>
-          </li>
-          <li>
-            <span>Experiment</span>
-            <strong>{run.experiment_name}</strong>
-          </li>
-          <li>
-            <span>Run</span>
-            <strong>
-              {shortId(run.id)} · {labelModel(run, run.manifest)}
-            </strong>
-          </li>
-          <li>
-            <span>Saved outputs</span>
-            <strong>{run.artifacts.length} artifacts</strong>
-          </li>
-        </ol>
-      </Card>
-      <div className="rv-stack">
+    <div className="rv-stack">
+      <LineageMap run={run} />
+      <div className="rv-panels">
         <Card title="Parent run">
           {run.parent_run_id ? (
             <>
@@ -460,7 +433,13 @@ function Lineage({ run }: { run: RunRecord }) {
     </div>
   );
 }
-const sections = ["Overview", "Configuration", "Lineage", "Artifacts"] as const;
+const sections = [
+  "Overview",
+  "Configuration",
+  "Lineage",
+  "Charts",
+  "Artifacts",
+] as const;
 type RunActions = {
   tab: string | null;
   onCompare: (id: string) => void;
@@ -525,6 +504,7 @@ function LoadedRun({
       {section === "Overview" && <Overview run={run} onCreated={onCreated} />}
       {section === "Configuration" && <Configuration run={run} />}
       {section === "Lineage" && <Lineage run={run} />}
+      {section === "Charts" && <RunCharts run={run} />}
       {section === "Artifacts" && <Artifacts run={run} />}
     </div>
   );

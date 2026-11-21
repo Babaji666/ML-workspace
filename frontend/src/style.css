@@ -350,23 +350,11 @@ main {
   padding: 25px 30px;
   z-index: 1;
 }
-.hero-kicker,
 .section-kicker {
   font-size: 10px;
   font-weight: 740;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-}
-.hero-kicker {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: #d5c5f2;
-}
-.hero-kicker span {
-  width: 18px;
-  height: 2px;
-  background: #ba9bfb;
 }
 .hero h1 {
   font-size: clamp(32px, 3.1vw, 56px);
@@ -378,19 +366,6 @@ main {
 .hero p {
   color: #dcd8e7;
   font-size: 14px;
-}
-.surface-field {
-  position: absolute;
-  inset: 0 0 0 55%;
-  opacity: 0.95;
-  background-image: radial-gradient(#ded2ff42 0.8px, transparent 0.85px);
-  background-size: 17px 17px;
-  mask-image: linear-gradient(90deg, transparent, #000 18%);
-}
-.surface {
-  width: 100%;
-  height: 100%;
-  display: block;
 }
 .summary-grid {
   display: grid;
@@ -576,7 +551,7 @@ th {
 }
 td {
   padding: 12px;
-  border-bottom: 1px solid #efedf4;
+  border-bottom: 1px solid var(--line);
 }
 .runs-table th,
 .runs-table td {
@@ -715,32 +690,6 @@ td {
   align-items: center;
   padding: 1px 16px 14px;
 }
-.donut {
-  border-radius: 50%;
-  width: 74px;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-.donut > div {
-  width: 76%;
-  aspect-ratio: 1;
-  background: #fff;
-  border-radius: 50%;
-  display: grid;
-  place-content: center;
-  text-align: center;
-}
-.donut strong {
-  font-size: 21px;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
-}
-.donut span {
-  font-size: 10px;
-  color: var(--muted);
-}
 .legend {
   flex: 1;
   display: grid;
@@ -784,7 +733,7 @@ td {
   gap: 9px;
   color: var(--ink);
   padding: 10px 0;
-  border-top: 1px solid #efedf3;
+  border-top: 1px solid var(--line);
 }
 .action-list a > svg {
   margin-left: auto;
@@ -1046,9 +995,6 @@ td {
   .pulse-body {
     gap: 11px;
   }
-  .donut {
-    width: 64px;
-  }
   .filters {
     padding-left: 13px;
     padding-right: 13px;
@@ -1135,13 +1081,6 @@ td {
   .hero p {
     max-width: 225px;
     font-size: 12px;
-  }
-  .hero-kicker {
-    font-size: 9px;
-  }
-  .surface-field {
-    inset: 0 -21% 0 55%;
-    opacity: 0.48;
   }
   .insight-rail {
     grid-template-columns: 1fr;

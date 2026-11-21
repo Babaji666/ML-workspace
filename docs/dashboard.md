@@ -10,6 +10,10 @@ Open [the dashboard on this computer](http://127.0.0.1:8000/). Keep the server r
 
 If the browser shows `ERR_CONNECTION_REFUSED`, start the server again in PowerShell, wait for the startup message, and reload the page. The `frontend/index.html` file is source for the build. Use the local HTTP address so FastAPI can serve the built dashboard and its data.
 
+## Navigate the dashboard
+
+Use **Search workspace** or **Ctrl+K** (**Cmd+K** on Mac) to find a run, dataset, experiment or page. Arrow keys move through results, Enter opens the selection, and Escape closes search. The sidebar can collapse to icons on desktop. The sun or moon button switches theme. The browser remembers theme and sidebar width on this device. Scientific charts and the lineage map open from the relevant record. [Chart and lineage walkthrough](scientific-charts.md)
+
 ## Find the experiment that produced a model
 
 1. Open **Run explorer** and search by experiment, dataset, logged model name or part of a run ID. Combine the search with a status filter or switch between newest and oldest first. **Experiments** groups attempts by experiment name. **Datasets** lists immutable snapshots and the number of runs linked to each.

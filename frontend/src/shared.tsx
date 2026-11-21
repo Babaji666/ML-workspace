@@ -214,6 +214,7 @@ export function labelModel(
     return "Logistic regression";
   if (model === "tree" || model === "DecisionTreeClassifier")
     return "Decision tree";
+  if (model === "SGDClassifier") return "Stochastic gradient classifier";
   return typeof model === "string" && model ? model : "Tracked run";
 }
 export function dateLabel(value: string) {

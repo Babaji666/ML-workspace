@@ -4,6 +4,8 @@ The academic question is whether the workspace helps students trace, compare, an
 
 Stage 4 measures a rerun by absolute validation accuracy and macro-F1 error against its parent, with a tolerance of `1e-9` for each. See [recorded results](checkpoints.md). This is a correctness check on one machine. The student workflow study measures a separate outcome.
 
+The chart workflow uses an offline Iris training loop. Check the last validation accuracy against the saved scalar, inspect a shared epoch across two plots, change the metric and range, hide a series, and export a PNG. A scalar-only run shows the missing-history explanation. An incompatible pair withholds the comparison chart. The automated budget allows 120 KiB of gzipped entry JavaScript and zero chart-renderer requests on the opening route. This measures bundle size independently of machine speed.
+
 The Stage 5 browser tests exercise two matched baselines and a deliberately different validation split. The expected result for the different split is a visible reason and zero displayed delta columns. Other tasks verify a downloadable artifact against its digest, trace an actual rerun to its parent, and locate known missing, constant and non-finite values in an imported CSV. The suite checks for browser errors and off-origin requests. The [dashboard walkthrough](dashboard.md) is the participant-facing reference.
 
 1. Record tool versions, hardware, operating system, dataset digest, code revision, split, metric definitions, and setup instructions. Use the same dataset and evaluation conditions in each workflow.

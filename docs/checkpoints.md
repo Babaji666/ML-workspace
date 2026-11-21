@@ -2,7 +2,7 @@
 
 ## Current handoff
 
-Stages 1–5 are complete. The CLI, SDK and bundled browser dashboard share one local workspace. Start with the [dashboard guide](dashboard.md) to inspect a model, its training data and its evaluation.
+Stages 1–5 are complete. The CLI, SDK and bundled browser dashboard share one local workspace. Start with the [dashboard guide](dashboard.md) to inspect a model, its training data and its evaluation. The [scientific charts guide](scientific-charts.md) covers the Stage 5 extension and its separately runnable Iris example.
 
 - **Next checkpoint.** Stage 6 starts with dedicated run log capture. Its first acceptance test should recover messages from a failed training attempt through the SDK, CLI and browser.
 - **Release and evaluation.** Install the package on a second machine, run the documented clean-start workflow and pilot the comparison study. Public distribution and any claims about improved student outcomes depend on that evidence.
@@ -43,3 +43,10 @@ Reproduced connection refusal on port 8000 after the earlier background server e
 ## Adding the next entry
 
 Add a dated entry with the checkpoint name, delivered behavior, links to affected references, verification commands and results, open limitations, and the next action. Include a commit or release reference when available. Keep private run IDs and datasets out of this log.
+
+## 2026-11-21 · Optional scientific views and dashboard navigation
+
+- **Delivered.** The home screen shows activity, health and next actions. Charts open on request. Keyboard search, persistent themes and a collapsible sidebar work throughout the dashboard. A selectable lineage map and reproducibility record connect input snapshots, settings, model files and reruns. Compatible pairs offer fixed-scale score bars. Numeric snapshots offer exact histogram counts. Runs with a measured history offer synchronized plots, zoom and pan, series and metric controls, keyboard inspection and PNG export.
+- **Verification.** 32 Python tests and 11 Playwright tests passed, including 9 browser workflows and 2 history-format tests. The production TypeScript/Vite build, Ruff and Prettier passed. The entry JavaScript measured 96.81 kB gzipped. The chart renderer loaded only on demand. A 360-pixel browser check covered the history view and its controls.
+- **Installed package.** A wheel built from a clean source distribution contained all 11 current static files with identical hashes. A fresh Python environment served the dashboard and a dedicated Iris example recorded 20 measured epochs from 90 training rows and 30 validation rows, reserving 30 test rows. Final validation accuracy was 0.80. The installed dashboard displayed linked loss and accuracy at the same epoch and exported a PNG in browser verification.
+- **Boundaries and next work.** Older records display their saved scalar scores. Training traces require the documented history artifact. A compatible comparison describes a measured difference under the recorded protocol. Machine-to-machine installation, participant evaluation and live training telemetry remain separate work. The next planned checkpoint is Stage 6 failed-training log capture. [Chart guide](scientific-charts.md) and [decision record](decisions/004-optional-scientific-views.md)

@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { ChartPanel } from "../charts/ChartPanel";
+import { ScoreBars } from "../charts/RunCharts";
+import { useMemo, useState } from "react";
 import {
   Icon,
   Pager,
@@ -29,12 +31,12 @@ type PickProps = {
   value: string;
   other: string;
   choose: (id: string) => void;
+  selected: ReturnType<typeof useRecord<RunRecord>>;
 };
-function RunPicker({ side, value, other, choose }: PickProps) {
+function RunPicker({ side, value, other, choose, selected }: PickProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [offset, setOffset] = useState(0);
-  const selected = useRecord<RunRecord>(value ? apiRun(value) + "/detail" : "");
   const limit = 6;
   const search = useRecord<Page<RunRow>>(
     open
@@ -162,7 +164,26 @@ function RunPicker({ side, value, other, choose }: PickProps) {
   );
 }
 
-function ComparisonResult({ report }: { report: Report }) {
+function ComparisonResult({
+  report,
+  baseline,
+  candidate,
+}: {
+  report: Report;
+  baseline: string;
+  candidate: string;
+}) {
+  const [chart, setChart] = useState(false);
+  const chartKeys = Object.keys(report.delta_right_minus_left).filter((k) =>
+    ["validation_accuracy", "validation_f1_macro"].includes(k),
+  );
+  const entries = useMemo(
+    () => [
+      { ...report.left, name: "A · " + baseline },
+      { ...report.right, name: "B · " + candidate },
+    ],
+    [report, baseline, candidate],
+  );
   const differences = Object.entries(report.differences);
   const metrics = [
     ...new Set([
@@ -278,6 +299,25 @@ function ComparisonResult({ report }: { report: Report }) {
           </p>
         )}
       </Card>
+      {report.comparable && chartKeys.length > 0 && (
+        <section className="panel optional-chart">
+          <button
+            className="chart-disclosure"
+            aria-expanded={chart}
+            onClick={() => setChart(!chart)}
+          >
+            <span>
+              <Icon name="chart" size={18} /> Compare scores visually
+            </span>
+            <Icon name={chart ? "down" : "next"} size={16} />
+          </button>
+          {chart && (
+            <ChartPanel>
+              <ScoreBars entries={entries} keys={chartKeys} />
+            </ChartPanel>
+          )}
+        </section>
+      )}
       <Card
         title="What changed"
         extra={
@@ -332,6 +372,10 @@ function ComparisonResult({ report }: { report: Report }) {
   );
 }
 export function Comparison({ left, right }: { left: string; right: string }) {
+  const baseline = useRecord<RunRecord>(left ? apiRun(left) + "/detail" : "");
+  const candidate = useRecord<RunRecord>(
+    right ? apiRun(right) + "/detail" : "",
+  );
   const ready = left && right && left !== right;
   const state = useRecord<Report>(
     ready ? "/comparisons?" + new URLSearchParams({ left, right }) : "",
@@ -355,6 +399,7 @@ export function Comparison({ left, right }: { left: string; right: string }) {
       <div className="rv-pair">
         <RunPicker
           side="Baseline"
+          selected={baseline}
           value={left}
           other={right}
           choose={(id) => {
@@ -363,6 +408,7 @@ export function Comparison({ left, right }: { left: string; right: string }) {
         />
         <RunPicker
           side="Candidate"
+          selected={candidate}
           value={right}
           other={left}
           choose={(id) => {
@@ -389,7 +435,20 @@ export function Comparison({ left, right }: { left: string; right: string }) {
       ) : state.error ? (
         <Notice text={state.error} retry={state.retry} />
       ) : state.data ? (
-        <ComparisonResult report={state.data} />
+        <ComparisonResult
+          key={left + "-" + right}
+          report={state.data}
+          baseline={
+            baseline.data
+              ? labelModel(baseline.data, baseline.data.manifest)
+              : shortId(left)
+          }
+          candidate={
+            candidate.data
+              ? labelModel(candidate.data, candidate.data.manifest)
+              : shortId(right)
+          }
+        />
       ) : (
         <Notice text="Checking comparison evidence…" />
       )}

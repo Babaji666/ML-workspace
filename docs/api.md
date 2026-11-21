@@ -15,6 +15,7 @@ The default base URL is `http://127.0.0.1:8000`. The browser dashboard opens at 
 | `GET /dataset-versions/{version_id}` | Version ID | 200 with metadata and parsing settings |
 | `GET /dataset-versions/{version_id}/content` | Version ID | 200 with verified CSV bytes |
 | `GET /dataset-versions/{version_id}/profile` | Version ID | 200 with row and column counts, missing cells, inferred types, constant-value flags, non-finite counts, finite numeric ranges and a snapshot summary |
+| `GET /dataset-versions/{version_id}/histogram` | Required `column`, optional integer `bins` from 2 to 64 (default 12) | 200 with numeric `edges`, per-bin `counts`, and `finite`, `missing`, `non_finite` totals. Unknown and mixed-text columns return 422. An all-blank or entirely non-finite column returns empty bins. |
 | `POST /runs` | JSON `dataset_version_id`, optional `experiment` and `parent_run_id` | 201 with the new run in `RUNNING` state. A parent must be completed and share the experiment and dataset version. |
 | `GET /comparisons` | Required query parameters `left` and `right` containing run IDs | 200 with metrics, differences, reasons, comparability and permitted right-minus-left deltas |
 | `GET /runs/{run_id}` | Run ID | 200 with metadata, values, artifacts, and dataset version |
@@ -23,6 +24,8 @@ The default base URL is `http://127.0.0.1:8000`. The browser dashboard opens at 
 | `POST /runs/{run_id}/artifacts` | Multipart `name` and `file` | 200 with name, digest, and byte count |
 | `GET /runs/{run_id}/artifacts/{name}` | Run ID and artifact name | 200 with verified binary bytes |
 | `GET /storage/check` | None | 200 with `verified_blobs` and `orphan_blobs` |
+
+Read distributions with `client.dataset_histogram(version_id, column, bins=12)`. The final bin includes the maximum value. The optional training history is an ordinary verified run artifact. Its producer contract and limits are in the [chart guide](scientific-charts.md#record-history-from-another-training-script).
 
 The following body records a seed and a validation score with `POST /runs/{run_id}/values`.
 

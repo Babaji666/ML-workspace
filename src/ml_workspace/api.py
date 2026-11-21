@@ -198,13 +198,24 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
         filename = basename if basename.strip(". ") and basename.isprintable() else "dataset.csv"
         return download(version["digest"], filename)
 
+    def verified_dataset_path(version_id: str) -> Path:
+        digest = service.dataset_version(version_id)["digest"]
+        service.store.verify(digest)
+        return service.store.path(digest)
+
     @app.get("/api/v1/dataset-versions/{version_id}/profile")
     def dataset_profile(version_id: str):
         from ml_workspace.profile import profile_csv
 
-        digest = service.dataset_version(version_id)["digest"]
-        service.store.verify(digest)
-        return profile_csv(service.store.path(digest))
+        return profile_csv(verified_dataset_path(version_id))
+
+    @app.get("/api/v1/dataset-versions/{version_id}/histogram")
+    def dataset_histogram(
+        version_id: str, column: str, bins: Annotated[int, Query(ge=2, le=64)] = 12
+    ):
+        from ml_workspace.profile import histogram_csv
+
+        return histogram_csv(verified_dataset_path(version_id), column, bins)
 
     @app.post("/api/v1/runs/{run_id}/artifacts")
     def upload_artifact(

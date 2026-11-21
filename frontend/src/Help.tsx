@@ -11,6 +11,13 @@ const topics = [
     code: ".\\.venv\\Scripts\\python.exe examples\\classification\\train.py",
   },
   {
+    id: "charts",
+    title: "How do I read the charts and lineage map?",
+    answer:
+      "Open a run and select Charts. Final validation scores use their full scale. Training history needs recorded measurements for each step. Hover or move the step slider to read the same step across series. Export PNG saves the current figure. Under Lineage, select an input, run or output to inspect its saved evidence. In Compare runs, open Compare scores visually after the evaluation checks pass.",
+    code: ".\\\\.venv\\\\Scripts\\\\python.exe examples\\\\learning_curve\\\\train.py",
+  },
+  {
     id: "comparison",
     title: "Why can a comparison be unavailable?",
     answer:

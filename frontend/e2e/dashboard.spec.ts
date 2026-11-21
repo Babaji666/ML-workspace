@@ -5,6 +5,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { readFile } from "node:fs/promises";
 
 type Run = {
@@ -67,6 +68,19 @@ test("search, compare, swap, and withhold deltas for changed validation rows", a
   await expect(
     page.getByRole("row", { name: /Validation accuracy/ }),
   ).toContainText("-8.3333 pp");
+  await expect(page.locator("canvas")).toHaveCount(0);
+  await page.getByRole("button", { name: "Compare scores visually" }).click();
+  await expect(
+    page.getByRole("img", {
+      name: /Validation accuracy.*Logistic regression.*Decision tree/,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("combobox", { name: "Score", exact: true })
+    .selectOption("validation_f1_macro");
+  await expect(
+    page.getByRole("img", { name: /Validation macro-F1/ }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Swap runs" }).click();
   await expect(
     page.getByRole("row", { name: /Validation accuracy/ }),
@@ -85,6 +99,10 @@ test("search, compare, swap, and withhold deltas for changed validation rows", a
   await expect(page.getByRole("columnheader", { name: "B − A" })).toHaveCount(
     0,
   );
+  await expect(
+    page.getByRole("button", { name: "Compare scores visually" }),
+  ).toHaveCount(0);
+  await expect(page.locator("canvas")).toHaveCount(0);
   await page.getByRole("link", { name: "Ask about this comparison" }).click();
   await page
     .getByRole("button", { name: "Can I compare these two runs?" })
@@ -146,6 +164,14 @@ test("trace a fitted model, download its manifest, rerun and follow the parent",
   );
   await page.goto("/#/runs/" + child);
   await page.getByRole("button", { name: "Lineage", exact: true }).click();
+  await page.getByRole("button", { name: /Input dataset wine/ }).click();
+  await expect(page.locator(".node-detail")).toContainText(
+    run.dataset_version.digest,
+  );
+  await page.getByText("Reproducibility record", { exact: true }).click();
+  await expect(page.locator(".passport")).toContainText(
+    "Matched within tolerance",
+  );
   await page.getByRole("link", { name: /Open parent/ }).click();
   await page.getByRole("button", { name: "Lineage", exact: true }).click();
   await expect(page.locator('a[href="#/runs/' + child + '"]')).toBeVisible();
@@ -222,4 +248,235 @@ test("a narrow screen can reach the explorer, help and a grounded workspace answ
   await expect(page.locator(".answer")).toContainText(
     summary.completed + " of " + summary.runs + " recorded runs completed",
   );
+});
+
+test("the shell remembers theme and width, and keyboard search opens a real record", async ({
+  page,
+  request,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  const sidebar = page.locator("#dashboard-nav");
+  const originalWidth = (await sidebar.boundingBox())!.width;
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  expect((await sidebar.boundingBox())!.width).toBeLessThan(originalWidth);
+  await expect(
+    sidebar.getByRole("link", { name: "Datasets" }),
+  ).toHaveAccessibleName("Datasets");
+  const search = page.getByRole("button", {
+    name: "Search workspace",
+    exact: true,
+  });
+  await search.focus();
+  await page.keyboard.press("Control+k");
+  const field = page.getByRole("combobox", { name: "Search workspace" });
+  await expect(field).toBeFocused();
+  await field.fill("zzzz-unrecorded");
+  await expect(page.getByText("No matching results")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(search).toBeFocused();
+  const { tree } = await baselines(request);
+  await page.keyboard.press("Control+k");
+  await field.fill(tree.slice(0, 14));
+  await expect(
+    page.getByRole("option", { name: /Decision tree/ }),
+  ).toBeVisible();
+  await field.press("ArrowDown");
+  await field.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Decision tree", exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(tree));
+  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
+test("opening screens stay light and a scalar-only run never displays a training curve", async ({
+  page,
+  request,
+}) => {
+  const resources: string[] = [];
+  page.on("request", (r) => resources.push(r.url()));
+  const { logistic } = await baselines(request);
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Experiment explorer", exact: true }),
+  ).toBeVisible();
+  await page.goto("/#/runs/" + logistic);
+  await expect(
+    page.getByRole("heading", { name: "Evaluation metrics" }),
+  ).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCount(0);
+  expect(
+    resources.some((u) =>
+      /assets\/(?:Figure|HistoryChart|ScoreBars|Distribution)-/.test(u),
+    ),
+  ).toBe(false);
+  const entry = resources.find((u) => /\/assets\/index-[\w-]+\.js$/.test(u));
+  expect(entry).toBeTruthy();
+  expect(
+    gzipSync(await (await request.get(entry!)).body()).length,
+  ).toBeLessThan(120 * 1024);
+  await page.getByRole("button", { name: "Charts", exact: true }).click();
+  await expect(
+    page.getByText("No step-by-step measurements recorded"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: /Validation accuracy/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("slider", { name: "Inspect a recorded step" }),
+  ).toHaveCount(0);
+  expect(resources.some((u) => u.includes("metric-history.json"))).toBe(false);
+});
+
+test("recorded history supports shared inspection, zoom, pan, series selection and PNG", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (
+    await request.get("/api/v1/runs?q=iris-learning-curve")
+  ).json();
+  const run = items[0];
+  const source = await (
+    await request.get(
+      "/api/v1/runs/" + run.id + "/artifacts/metric-history.json",
+    )
+  ).json();
+  expect(source.steps).toHaveLength(20);
+  await page.goto("/#/runs/" + run.id + "?tab=charts");
+  const plot = page.getByRole("img", { name: /Log loss by Epoch/ });
+  await expect(plot).toBeVisible();
+  const slider = page.getByRole("slider", { name: "Inspect a recorded step" });
+  await slider.focus();
+  await slider.press("End");
+  await expect(page.locator(".step-readout caption")).toHaveText("Epoch 20");
+  const lastLoss = source.metrics[0].series[1].values.at(-1);
+  await expect(
+    page.locator(".step-readout").getByRole("row", { name: /Validation/ }),
+  ).toContainText(
+    new Intl.NumberFormat("en-US", { maximumSignificantDigits: 6 }).format(
+      lastLoss,
+    ),
+  );
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect(page.getByText("Epoch 11–20 · 10 recorded steps")).toBeVisible();
+  await page.getByRole("button", { name: "Pan left" }).click();
+  await expect(page.getByText("Epoch 6–15 · 10 recorded steps")).toBeVisible();
+  await plot.hover({ position: { x: 140, y: 100 } });
+  await expect(page.locator(".chart-tooltip")).toContainText("Training");
+  await expect(page.locator(".chart-tooltip")).toContainText("Validation");
+  await page
+    .getByRole("combobox", { name: "Linked measurement" })
+    .selectOption({ label: "Accuracy" });
+  const linked = page.getByRole("img", { name: /Accuracy by Epoch/ });
+  await linked.hover({ position: { x: 140, y: 120 } });
+  await expect(page.locator(".chart-tooltip")).toHaveCount(2);
+  const stepLabels = await page
+    .locator(".chart-tooltip strong")
+    .allTextContents();
+  expect(stepLabels[0]).toBe(stepLabels[1]);
+  await page
+    .getByRole("combobox", { name: "Linked measurement" })
+    .selectOption("");
+  await page.getByRole("button", { name: "Reset view" }).click();
+  await page.getByRole("checkbox", { name: "Log scale" }).check();
+  await page.getByRole("checkbox", { name: "Training", exact: true }).uncheck();
+  await expect(
+    page.locator(".step-readout").getByRole("row", { name: /Training/ }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("combobox", { name: "Measurement", exact: true })
+    .selectOption({ label: "Accuracy" });
+  await expect(
+    page.getByRole("img", { name: /Accuracy by Epoch/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Log scale" })).toHaveCount(
+    0,
+  );
+  await slider.focus();
+  await slider.press("End");
+  expect(source.metrics[1].series[1].values.at(-1)).toBe(
+    run.metrics.validation_accuracy,
+  );
+  const downloadEvent = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export PNG" }).first().click();
+  const download = await downloadEvent;
+  const bytes = await readFile((await download.path())!);
+  expect(download.suggestedFilename()).toMatch(/Accuracy\.png$/);
+  expect(bytes.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+  expect(bytes.length).toBeGreaterThan(1000);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    )
+    .toBe(true);
+});
+
+test("a numeric distribution opens on demand and reports the stored row counts", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (
+    await request.get("/api/v1/dataset-versions?q=iris")
+  ).json();
+  const version = items[0],
+    histRequests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/histogram?")) histRequests.push(r.url());
+  });
+  await page.goto("/#/datasets?version=" + version.id);
+  const show = page.getByRole("button", { name: "Explore value distribution" });
+  await expect(show).toBeVisible();
+  expect(histRequests).toHaveLength(0);
+  await show.click();
+  await page
+    .getByRole("combobox", { name: "Column", exact: true })
+    .selectOption("species");
+  await page
+    .getByRole("combobox", { name: "Value ranges", exact: true })
+    .selectOption("6");
+  await expect(
+    page.getByRole("img", { name: /Value distribution of species/ }),
+  ).toBeVisible();
+  await page.getByText("Exact ranges and counts").click();
+  const counts = await page.locator(".chart-data tbody td").allTextContents();
+  expect(counts.map(Number)).toEqual([50, 0, 0, 50, 0, 50]);
+  await show.click();
+  await expect(page.locator("canvas")).toHaveCount(0);
+});
+
+test("a failed history request can retry and malformed evidence leaves final scores available", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (
+    await request.get("/api/v1/runs?q=iris-learning-curve")
+  ).json();
+  let attempts = 0;
+  await page.route("**/artifacts/metric-history.json", (route) =>
+    ++attempts === 1
+      ? route.fulfill({
+          status: 503,
+          json: { detail: "Temporary read failure." },
+        })
+      : route.fulfill({
+          json: { version: 1, step_label: "Epoch", steps: [2, 1], metrics: [] },
+        }),
+  );
+  await page.goto("/#/runs/" + items[0].id + "?tab=charts");
+  await expect(page.getByText(/Temporary read failure/)).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(
+    page.getByText(/Recorded steps must be increasing/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: /Validation accuracy/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("slider")).toHaveCount(0);
 });

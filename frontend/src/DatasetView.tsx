@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { ChartPanel } from "./charts/ChartPanel";
+import { lazy, useState } from "react";
 import {
   ErrorBox,
   Icon,
@@ -8,6 +9,8 @@ import {
   type Dataset,
   type Profile,
 } from "./shared";
+
+const Distribution = lazy(() => import("./charts/Distribution"));
 
 type Filter = "all" | "flagged" | "missing" | "nonfinite" | "constant";
 
@@ -26,7 +29,11 @@ function matchesFilter(column: Column, filter: Filter) {
   }
 }
 
-function ColumnTable({ profile }: { profile: Profile }) {
+function ColumnTable({ profile, id }: { profile: Profile; id: string }) {
+  const [showDistribution, setShowDistribution] = useState(false);
+  const numeric = Object.entries(profile.columns)
+    .filter(([, v]) => v.type === "numeric")
+    .map(([key]) => key);
   const [filter, setFilter] = useState<Filter>("all");
   const columns = Object.entries(profile.columns);
   const flagged = columns.filter(([, col]) => needsReview(col));
@@ -92,6 +99,25 @@ function ColumnTable({ profile }: { profile: Profile }) {
           )}
         </div>
       </section>
+      {numeric.length > 0 && (
+        <section className="panel optional-chart">
+          <button
+            className="chart-disclosure"
+            aria-expanded={showDistribution}
+            onClick={() => setShowDistribution(!showDistribution)}
+          >
+            <span>
+              <Icon name="chart" size={18} /> Explore value distribution
+            </span>
+            <Icon name={showDistribution ? "down" : "next"} size={16} />
+          </button>
+          {showDistribution && (
+            <ChartPanel>
+              <Distribution id={id} columns={numeric} />
+            </ChartPanel>
+          )}
+        </section>
+      )}
       <section className="panel column-panel">
         <div className="panel-head">
           <h2>Column profile</h2>
@@ -227,7 +253,7 @@ export function DatasetView({
       {profile.error ? (
         <ErrorBox message={profile.error} />
       ) : profile.data ? (
-        <ColumnTable key={id} profile={profile.data} />
+        <ColumnTable key={id} id={id} profile={profile.data} />
       ) : (
         <p role="status">Reading the saved CSV…</p>
       )}

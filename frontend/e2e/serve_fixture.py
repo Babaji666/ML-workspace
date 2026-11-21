@@ -1,4 +1,4 @@
-"""Serve real Wine runs and one deliberately inconsistent protocol record for browser tests."""
+"""Serve real Wine and Iris runs plus an incompatible split for browser tests."""
 
 import json
 import runpy
@@ -34,6 +34,8 @@ def seed(sdk: Client, directory: Path):
         path.write_bytes(content)
         sdk.log_artifact(other, path)
     sdk.finish_run(other)
+    history_example = EXAMPLE.parents[1] / "learning_curve" / "train.py"
+    runpy.run_path(str(history_example))["train"](sdk, directory)
 
 
 if __name__ == "__main__":

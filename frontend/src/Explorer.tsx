@@ -13,7 +13,6 @@ import {
   labelModel,
   useData,
 } from "./shared";
-import { Surface } from "./Surface";
 import { LatestEvidence } from "./LatestEvidence";
 
 export function Summary({ overview }: { overview?: Overview }) {
@@ -64,16 +63,6 @@ export function Summary({ overview }: { overview?: Overview }) {
   );
 }
 function Pulse({ overview }: { overview?: Overview }) {
-  const n = overview?.runs || 0,
-    c = overview?.completed || 0,
-    r = overview?.running || 0;
-  const stops = n
-    ? "conic-gradient(#7b67d9 0 " +
-      (c / n) * 100 +
-      "%, #e0af62 0 " +
-      ((c + r) / n) * 100 +
-      "%, #d77882 0 100%)"
-    : "#e9e8ec";
   return (
     <section className="panel rail-card">
       <div className="panel-head">
@@ -82,17 +71,6 @@ function Pulse({ overview }: { overview?: Overview }) {
         </h2>
       </div>
       <div className="pulse-body">
-        <div
-          className="donut"
-          style={{ background: stops }}
-          role="img"
-          aria-label={n + " total runs; " + c + " completed, " + r + " running"}
-        >
-          <div>
-            <strong>{overview ? n : "—"}</strong>
-            <span>runs</span>
-          </div>
-        </div>
         <div className="legend">
           {(["completed", "running", "failed"] as const).map((v) => (
             <a key={v} href={"#/runs?status=" + v.toUpperCase()}>
@@ -234,14 +212,8 @@ export function Explorer({
     <>
       <section className="hero">
         <div className="hero-copy">
-          <div className="hero-kicker">
-            <span /> Experiment workspace
-          </div>
           <h1>Experiment explorer</h1>
           <p>Find a run, trace its data, and compare results.</p>
-        </div>
-        <div className="surface-field">
-          <Surface />
         </div>
       </section>
       <Summary overview={overview} />

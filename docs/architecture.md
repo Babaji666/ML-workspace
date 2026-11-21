@@ -55,6 +55,7 @@ erDiagram
 - SQLite and the filesystem commit separately. A rejected import or metadata failure can leave an unreferenced blob. The [operations guide](operations.md) covers integrity checks and recovery.
 - The API treats pickle files and archived code as opaque artifacts. Model loading requires trust in the producer.
 - The [comparison rules](../src/ml_workspace/comparison.py) run inside the API. The [Wine rerun](../src/ml_workspace/reproduce.py) runs inside the SDK client. A nullable parent reference links a new attempt to its source run. See the [decision record](decisions/002-supported-reruns.md).
+- Charts, PNG exports and human-readable lineage are local browser views. The versioned training-history artifact and streaming per-column histogram have separate data contracts. [Scientific views decision](decisions/004-optional-scientific-views.md)
 - Opening the explorer loads one run's evidence and automatically profiles the latest snapshot up to 1 MiB. A full profile streams the CSV with one accumulator per column. The table of all runs reads metadata in pages and never scans a CSV or model per row.
 - The local server accepts loopback hostnames and checks the browser origin on writes. The worker connects to the configured local port. The [dashboard decision](decisions/003-local-dashboard.md) explains the deployment and trust boundary.
 
