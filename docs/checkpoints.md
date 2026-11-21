@@ -70,3 +70,11 @@ A failed fit now retains its training exception and final status together. The b
 The import path validates the closed temporary file before linking its exact bytes into storage. All nine malformed CSV fixtures retained their audited HTTP 422 messages, created zero versions and left zero unreferenced or temporary files. The regression run before implementation had ten failures (nine rejections and a parser exception) and three passing safeguards. The tests also cover the streaming limit at 100 MiB plus one byte, continued access to an existing shared blob and detection of the exact orphan after an actual deferred SQLite commit failure. [Data flow](architecture.md#data-and-request-flow)
 
 Verification: 42 pytest tests passed with one upstream warning. Repository-wide Ruff lint passed. The three changed Python files passed the formatter check. Repository-wide formatting reported one existing blank-line issue in the Python example in `docs/run-logs.md`. Existing orphaned files remain available for inspection through the storage integrity check.
+
+## 2026-11-22 · Release candidate 0.2.0rc2
+
+The pending CSV validation fix and run-log documentation formatting are included. The wheel installation example points to rc2. A clean production build normalized line endings in the packaged HTML and third-party notices. All 11 wheel assets matched the production build by relative path and SHA-256.
+
+On Windows with Python 3.12.14, 42 Python tests passed with one Starlette test-client deprecation warning. Ruff lint and formatting passed, 17 Playwright tests passed, and the production TypeScript/Vite build and Prettier passed. The wheel and source archive were built from a clean checkout. A fresh environment installed the wheel with the ML extra, initialized and served an isolated workspace, and trained both Wine classifiers. Using **Rerun locally** on logistic regression produced absolute errors of 0 for validation accuracy and 0 for macro-F1 on the original 36 validation rows (tolerance 1e-9). The personal workspace integrity check verified eight stored files with zero unreferenced files after backup.
+
+This is a same-machine release check. The next checkpoint is an independent installation and student workflow pilot using the [evaluation protocol](evaluation.md).
