@@ -45,8 +45,8 @@ def train(client: Client, folder: Path) -> str:
     training, validation = train_test_split(
         development, stratify=target[development], test_size=0.25, random_state=SEED
     )
-    run = client.create_run(dataset["id"], "iris-learning-curve")["id"]
-    try:
+    with client.tracked_run(dataset["id"], "iris-learning-curve") as run:
+        client.log_message(run, f"Starting {EPOCHS} epochs on {len(training)} training rows.")
         scaler = StandardScaler().fit(features[training])
         classifier = SGDClassifier(
             loss="log_loss", learning_rate="constant", eta0=0.02, shuffle=False, random_state=SEED
@@ -140,10 +140,7 @@ def train(client: Client, folder: Path) -> str:
             pickle.dump(pipeline, handle)
         client.log_artifact(run, model_path)
         client.log_artifact(run, Path(__file__))
-    except Exception:
-        client.finish_run(run, "FAILED")
-        raise
-    client.finish_run(run)
+        client.log_message(run, "Saved the fitted pipeline and measured training history.")
     return run
 
 

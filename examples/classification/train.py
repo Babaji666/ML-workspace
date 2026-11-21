@@ -64,8 +64,10 @@ def train(client, folder):
         f"held-out test {len(test)}."
     )
     for name, preprocessing, estimator in estimators:
-        run_id = client.create_run(dataset["id"], "wine-classification")["id"]
-        try:
+        with client.tracked_run(dataset["id"], "wine-classification") as run_id:
+            client.log_message(
+                run_id, f"Fitting {type(estimator).__name__} on {len(training)} rows."
+            )
             pipeline = Pipeline([("preprocessing", preprocessing), ("classifier", estimator)])
             pipeline.fit(features[training], labels[training])
             predicted = pipeline.predict(features[validation])
@@ -108,10 +110,6 @@ def train(client, folder):
                 Path(__file__),
             ):
                 client.log_artifact(run_id, path)
-        except Exception:
-            client.finish_run(run_id, "FAILED")
-            raise
-        client.finish_run(run_id)
         print(f"{name}: validation macro-F1 {metrics['validation_f1_macro']:.3f}, run {run_id}")
 
 

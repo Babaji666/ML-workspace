@@ -1,0 +1,9 @@
+include CONTRIBUTING.md uv.lock
+recursive-include docs *.md
+include examples/first_run/track.py examples/first_run/data.csv
+include examples/classification/train.py examples/learning_curve/train.py
+include frontend/index.html frontend/package.json frontend/package-lock.json
+include frontend/tsconfig.json frontend/playwright.config.ts frontend/vite.config.js
+recursive-include frontend/src *.ts *.tsx *.css
+recursive-include frontend/e2e *.ts *.py
+include frontend/public/lab-mark.png frontend/public/third-party-notices.txt

@@ -6,6 +6,8 @@ import {
 } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
+import { pathToFileURL } from "node:url";
+import { resolve } from "node:path";
 import { readFile } from "node:fs/promises";
 
 type Run = {
@@ -479,4 +481,37 @@ test("a failed history request can retry and malformed evidence leaves final sco
     page.getByRole("img", { name: /Validation accuracy/ }),
   ).toBeVisible();
   await expect(page.getByRole("slider")).toHaveCount(0);
+});
+
+test("failed training messages are recoverable from the run overview", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (
+    await request.get("/api/v1/runs?q=failed-fit-fixture&status=FAILED")
+  ).json();
+  await page.goto("/#/runs/" + items[0].id);
+  await page.getByRole("link", { name: "Read failure logs" }).click();
+  await expect(page.getByRole("heading", { name: "Run logs" })).toBeVisible();
+  await expect(page.locator(".run-log-list li")).toHaveCount(2);
+  await expect(page.locator(".run-log-list li").first()).toContainText(
+    "Preparing the classifier.",
+  );
+  await expect(page.locator(".run-log-list li").last()).toContainText(
+    "ValueError:",
+  );
+  await page.reload();
+  await expect(page.locator(".run-log-list li").last()).toContainText("ERROR");
+});
+
+test("opening the source HTML directly explains how to reach the dashboard", async ({
+  page,
+}) => {
+  await page.goto(pathToFileURL(resolve("index.html")).href);
+  await expect(
+    page.getByRole("heading", { name: "Open your local dashboard" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open ML Workspace in your browser" }),
+  ).toHaveAttribute("href", "http://127.0.0.1:8000/");
 });

@@ -114,7 +114,7 @@ Acceptance includes reading older tracking-only runs, displaying reasons for inc
 
 ## Stage 6 — Release and evaluate
 
-Complete dedicated run log capture through the SDK and CLI, including a failed run. The dashboard already previews attached text logs. Then test installation on a second machine, finalize setup and recovery instructions, and prepare an installable release, academic report and demo.
+The first Stage 6 checkpoint delivers dedicated run logs through the SDK, CLI and browser, including recovery of a real failed fit. A local release candidate is available for installation testing. Next, test on a second machine and run the participant pilot before finalizing the release and academic report. [Run log guide](run-logs.md)
 
 Measure time to first run, correctness and time when tracing model provenance, successful supported reruns, comparison warnings, logging overhead, and storage usage. Pilot the tasks before setting numeric targets. Compare the same tasks with at least one documented existing-tool workflow and report the participant count and limitations.
 

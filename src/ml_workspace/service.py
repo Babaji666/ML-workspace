@@ -6,7 +6,7 @@ from typing import BinaryIO
 from uuid import uuid4
 
 from ml_workspace.database import Database
-from ml_workspace.errors import Conflict, NotFound
+from ml_workspace.errors import Conflict, InvalidInput, NotFound
 from ml_workspace.storage import BlobStore, Workspace
 
 
@@ -157,15 +157,64 @@ class WorkspaceService:
                 )
         return self.run(run_id)
 
-    def finish(self, run_id: str, status: str) -> dict:
+    def append_log(self, run_id: str, event_id: str, level: str, message: str) -> dict:
+        with self.database.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            prior = connection.execute(
+                "SELECT * FROM run_logs WHERE run_id=? AND event_id=?", (run_id, event_id)
+            ).fetchone()
+            if prior:
+                if (prior["level"], prior["message"]) != (level, message):
+                    raise Conflict("This event ID already identifies a different message.")
+                return dict(prior)
+            self._require_running(connection, run_id)
+            return dict(
+                connection.execute(
+                    """INSERT INTO run_logs(run_id,event_id,recorded_at,level,message)
+                    VALUES(?,?,?,?,?) RETURNING *""",
+                    (run_id, event_id, timestamp(), level, message),
+                ).fetchone()
+            )
+
+    def list_logs(self, run_id: str, after: int, limit: int) -> dict:
+        with self.database.connect() as connection:
+            if connection.execute("SELECT 1 FROM runs WHERE id=?", (run_id,)).fetchone() is None:
+                raise NotFound("Run does not exist.")
+            rows = connection.execute(
+                "SELECT * FROM run_logs WHERE run_id=? AND sequence>? ORDER BY sequence LIMIT ?",
+                (run_id, after, limit + 1),
+            ).fetchall()
+        items = [dict(row) for row in rows[:limit]]
+        return {
+            "items": items,
+            "has_more": len(rows) > limit,
+            "next_after": items[-1]["sequence"] if items else after,
+        }
+
+    def finish(self, run_id: str, status: str, error_message: str | None = None) -> dict:
+        if error_message is not None and status != "FAILED":
+            raise InvalidInput("An error message requires FAILED status.")
         with self.database.connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute("SELECT status FROM runs WHERE id = ?", (run_id,)).fetchone()
             if row is None:
                 raise NotFound("Run does not exist.")
             if row["status"] == status:
+                if error_message is not None:
+                    previous = connection.execute(
+                        "SELECT message FROM run_logs WHERE run_id=? AND event_id='failure'",
+                        (run_id,),
+                    ).fetchone()
+                    if previous is None or previous["message"] != error_message:
+                        raise Conflict("Run already finished with a different failure record.")
                 return self.run(run_id)
             self._require_running(connection, run_id)
+            if error_message is not None:
+                connection.execute(
+                    """INSERT INTO run_logs(run_id,event_id,recorded_at,level,message)
+                    VALUES(?, 'failure', ?, 'ERROR', ?)""",
+                    (run_id, timestamp(), error_message),
+                )
             connection.execute(
                 "UPDATE runs SET status = ?, ended_at = ? WHERE id = ?",
                 (status, timestamp(), run_id),

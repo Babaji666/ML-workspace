@@ -7,5 +7,17 @@
     <link rel="icon" href="%BASE_URL%lab-mark.png" type="image/png" />
     <title>ML Workspace</title>
   </head>
-  <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+  <body>
+    <div id="root"></div>
+    <main id="file-help" hidden>
+      <h1>Open your local dashboard</h1>
+      <p>From the project folder, start the workspace in PowerShell and keep the terminal open.</p>
+      <pre>.\.venv\Scripts\mlw.exe serve</pre>
+      <p><a href="http://127.0.0.1:8000/">Open ML Workspace in your browser</a></p>
+    </main>
+    <script>
+      if (location.protocol === "file:") document.getElementById("file-help").hidden = false;
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

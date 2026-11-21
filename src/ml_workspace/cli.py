@@ -30,9 +30,21 @@ def main() -> None:
     values.add_argument("run_id")
     values.add_argument("--parameters", type=json.loads, default={})
     values.add_argument("--metrics", type=json.loads, default={})
+    message = commands.add_parser(
+        "log-message", help="Append a timestamped message to a running experiment"
+    )
+    message.add_argument("run_id")
+    message.add_argument("message")
+    message.add_argument("--level", choices=["DEBUG", "INFO", "WARNING", "ERROR"], default="INFO")
+    message.add_argument("--event-id", help="Reuse this UUID on retry")
+    logs = commands.add_parser("show-logs", help="Read one chronological page of saved messages")
+    logs.add_argument("run_id")
+    logs.add_argument("--after", type=int, default=0)
+    logs.add_argument("--limit", type=int, default=50)
     finish = commands.add_parser("finish-run")
     finish.add_argument("run_id")
     finish.add_argument("--status", choices=["COMPLETED", "FAILED"], default="COMPLETED")
+    finish.add_argument("--error-message", help="Save the cause together with FAILED status")
     show = commands.add_parser("show-run")
     show.add_argument("run_id")
     commands.add_parser("check-storage")
@@ -74,8 +86,14 @@ def execute(args) -> dict | None:
             return client.create_run(args.dataset_version, args.experiment)
         if args.command == "log":
             return client.log_values(args.run_id, parameters=args.parameters, metrics=args.metrics)
+        if args.command == "log-message":
+            return client.log_message(
+                args.run_id, args.message, level=args.level, event_id=args.event_id
+            )
+        if args.command == "show-logs":
+            return client.run_logs(args.run_id, after=args.after, limit=args.limit)
         if args.command == "finish-run":
-            return client.finish_run(args.run_id, args.status)
+            return client.finish_run(args.run_id, args.status, error_message=args.error_message)
         if args.command == "show-run":
             return client.get_run(args.run_id)
         if args.command == "compare":

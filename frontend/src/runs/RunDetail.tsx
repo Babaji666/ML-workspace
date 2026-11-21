@@ -1,4 +1,5 @@
 import { RunCharts } from "../charts/RunCharts";
+import { RunLogs } from "./RunLogs";
 import { LineageMap } from "./LineageMap";
 import { Artifacts } from "./Artifacts";
 import { useState } from "react";
@@ -321,6 +322,13 @@ function Overview({
         </span>
         <div>
           <h2>Next step</h2>
+          {run.status === "FAILED" && (
+            <p>
+              <a className="rv-textlink" href={runHref(run.id) + "?tab=logs"}>
+                Read failure logs →
+              </a>
+            </p>
+          )}
           {run.parent_run_id && (
             <p>
               <a
@@ -439,6 +447,7 @@ const sections = [
   "Lineage",
   "Charts",
   "Artifacts",
+  "Logs",
 ] as const;
 type RunActions = {
   tab: string | null;
@@ -505,6 +514,7 @@ function LoadedRun({
       {section === "Configuration" && <Configuration run={run} />}
       {section === "Lineage" && <Lineage run={run} />}
       {section === "Charts" && <RunCharts run={run} />}
+      {section === "Logs" && <RunLogs id={run.id} />}
       {section === "Artifacts" && <Artifacts run={run} />}
     </div>
   );

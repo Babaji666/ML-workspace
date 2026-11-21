@@ -743,3 +743,24 @@ kbd {
 .history-plot .step-readout table {
   width: 100%;
 }
+
+.run-log-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.run-log-list li {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.run-log-list time {
+  font-size: 12px;
+  color: var(--muted);
+}
+.run-log-list pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 4px 0;
+  color: var(--ink);
+}

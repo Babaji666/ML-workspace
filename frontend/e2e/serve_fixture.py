@@ -36,6 +36,16 @@ def seed(sdk: Client, directory: Path):
     sdk.finish_run(other)
     history_example = EXAMPLE.parents[1] / "learning_curve" / "train.py"
     runpy.run_path(str(history_example))["train"](sdk, directory)
+    from sklearn.tree import DecisionTreeClassifier
+
+    try:
+        with sdk.tracked_run(baseline["dataset_version_id"], "failed-fit-fixture") as run_id:
+            sdk.log_message(run_id, "Preparing the classifier.")
+            DecisionTreeClassifier().fit([[1], [2]], [0])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("The fixture must exercise a real scikit-learn fit failure.")
 
 
 if __name__ == "__main__":

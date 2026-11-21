@@ -23,3 +23,18 @@ The Stage 5 browser tests exercise two matched baselines and a deliberately diff
 | Tracking cost | Repeated timing and bytes stored when identical content is imported more than once |
 
 Keep validation scores separate from usability and platform reproducibility results. Reserve held-out rows for final evaluation. Declare the match tolerance before measuring rerun outcomes. Document what existing tools support and use observations to substantiate workflow claims.
+
+## Second-machine installation and pilot handoff
+
+Give the tester the release-candidate wheel, the matching source archive (or checkout) for the examples, and a fresh folder. In that folder, place the wheel and create a Python 3.12 environment. The initial dependency installation needs an internet connection or a prepared local package cache.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install ".\ml_workspace_local-0.2.0rc1-py3-none-any.whl[ml]"
+.\.venv\Scripts\mlw.exe init
+.\.venv\Scripts\mlw.exe serve
+```
+
+Open the dashboard at `http://127.0.0.1:8000/`. In a second terminal in the same folder, run the checkout's `examples/classification/train.py` with this environment's Python. The tester can now trace a model, compare the two Wine runs and use **Rerun locally**. Restart the server in the original folder and confirm that the same IDs, scores and log messages are still available. A successful same-machine rehearsal is recorded separately from a second-machine observation.
+
+For each pilot task, record an anonymous participant code, tool and version, task order, success, seconds, incorrect conclusions, and help requested. Record installation or dependency failures as outcomes. Keep machine details and raw timings alongside the summary so the study can be repeated.

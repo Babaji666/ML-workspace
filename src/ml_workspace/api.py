@@ -3,6 +3,7 @@
 import logging
 import math
 import sqlite3
+from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -61,9 +62,22 @@ class ValuesInput(BaseModel):
         return values
 
 
+LogText = Annotated[
+    str, Field(min_length=1, max_length=4096, pattern=r"^[^\x00]*[^\s\x00][^\x00]*$")
+]
+
+
+class LogInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    event_id: UUID
+    level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    message: LogText
+
+
 class FinishInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     status: Literal["COMPLETED", "FAILED"] = "COMPLETED"
+    error_message: LogText | None = None
 
 
 def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAPI:
@@ -74,7 +88,7 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     explorer = WorkspaceExplorer(service)
     app = FastAPI(
         title="ML Workspace",
-        version="0.1.0",
+        version=version("ml-workspace-local"),
         max_body_size=MAX_UPLOAD_BYTES + 1024 * 1024,
         form_limits={"max_files": 1, "max_fields": 2, "max_part_size": 4096},
     )
@@ -237,9 +251,17 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     def log_values(run_id: str, body: ValuesInput):
         return service.log_values(run_id, body.parameters, body.metrics)
 
+    @app.post("/api/v1/runs/{run_id}/logs")
+    def append_log(run_id: str, body: LogInput):
+        return service.append_log(run_id, str(body.event_id), body.level, body.message)
+
+    @app.get("/api/v1/runs/{run_id}/logs")
+    def list_logs(run_id: str, after: PageOffset = 0, limit: PageLimit = 50):
+        return service.list_logs(run_id, after, limit)
+
     @app.post("/api/v1/runs/{run_id}/finish")
     def finish(run_id: str, body: FinishInput):
-        return service.finish(run_id, body.status)
+        return service.finish(run_id, body.status, body.error_message)
 
     @app.get("/api/v1/storage/check")
     def check():

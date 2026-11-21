@@ -1,5 +1,7 @@
 """Python HTTP client. Use one context-managed client per training script."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
@@ -101,8 +103,48 @@ class Client:
             json={"parameters": parameters or {}, "metrics": metrics or {}},
         )
 
-    def finish_run(self, run_id: str, status: str = "COMPLETED") -> dict:
-        return self._request("POST", f"/runs/{run_id}/finish", json={"status": status})
+    def log_message(
+        self, run_id: str, message: str, *, level: str = "INFO", event_id: str | None = None
+    ) -> dict:
+        """Pass the same UUID when retrying a message whose response was lost."""
+        return self._request(
+            "POST",
+            f"/runs/{run_id}/logs",
+            json={"event_id": event_id or str(uuid4()), "level": level, "message": message},
+        )
+
+    def run_logs(self, run_id: str, *, after: int = 0, limit: int = 50) -> dict:
+        return self._request("GET", f"/runs/{run_id}/logs", params={"after": after, "limit": limit})
+
+    def finish_run(
+        self, run_id: str, status: str = "COMPLETED", *, error_message: str | None = None
+    ) -> dict:
+        body = {"status": status}
+        if error_message is not None:
+            body["error_message"] = error_message
+        return self._request("POST", f"/runs/{run_id}/finish", json=body)
+
+    @contextmanager
+    def tracked_run(
+        self,
+        dataset_version_id: str,
+        experiment: str = "default",
+        *,
+        parent_run_id: str | None = None,
+    ) -> Iterator[str]:
+        """Close a run on success, or atomically record a training exception and failed status."""
+        run_id = self.create_run(dataset_version_id, experiment, parent_run_id=parent_run_id)["id"]
+        try:
+            yield run_id
+        except BaseException as error:
+            try:
+                message = f"{type(error).__name__}: {error}".replace("\0", " ")[:4096]
+                self.finish_run(run_id, "FAILED", error_message=message)
+            except Exception as recording_error:
+                error.add_note(f"Could not confirm FAILED for run {run_id}: {recording_error}")
+            raise
+        else:
+            self.finish_run(run_id)
 
     def get_run(self, run_id: str) -> dict:
         return self._request("GET", f"/runs/{run_id}")

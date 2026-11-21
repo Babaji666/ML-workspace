@@ -13,12 +13,14 @@ Use this runbook for the single-user workspace. The [first-run guide](first-run.
 
 Stop the API, back up the workspace, install the desired app revision, and start it. Startup applies pending SQLite migrations. Verify integrity and read back a run created before the upgrade. If the upgrade fails, keep the affected directory for diagnosis, restore the backup into a fresh directory, and start the previous app revision against it. The backup reflects the workspace as of the time it was copied.
 
+Version `0.2.0rc1` upgrades the database from schema 3 to 4. Older runs can have an empty Logs tab. For a release check, open a restored copy, read an existing run and compare its scores and artifact fingerprints with the original. A failed run recorded through `Client.tracked_run` should retain its final error when the server restarts.
+
 ## Troubleshooting
 
 | Symptom | Checks and recovery |
 | --- | --- |
 | Browser reports `ERR_CONNECTION_REFUSED` | Start `mlw serve` from a PowerShell window you control and keep it running. Use the workspace path and port from the [dashboard guide](dashboard.md). Startup errors appear in that terminal. |
-| Opening `frontend/index.html` shows a blank page | Open the dashboard at its local HTTP address. FastAPI serves the built interface and answers its data requests. |
+| Opening `frontend/index.html` shows startup instructions | Follow the local dashboard link and keep `mlw serve` running. FastAPI serves the built interface and its data from the same address. |
 | API unreachable from the SDK or CLI | Open `/api/v1/health` on the server's local port. Verify the SDK base URL or CLI `--url`. |
 | Browser shows 404 at the workspace root | Verify the port and restart the API using the dashboard-enabled project revision. |
 | Dashboard is empty | Check the workspace path used by the server. A new workspace starts with zero runs. Run the Wine example against the same local URL to populate it. |
@@ -27,7 +29,7 @@ Stop the API, back up the workspace, install the desired app revision, and start
 | Dashboard rejects a hostname or write | Open the dashboard using `127.0.0.1` or `localhost` on its configured port. Use the same origin for reads and writes. |
 | Windows cannot replace `mlw.exe` | Stop the running API before syncing or reinstalling. |
 | `Run does not exist` | Use the actual returned ID and confirm the API is serving the intended workspace. |
-| Run stays `RUNNING` after interruption | Confirm the trainer is stopped, then use `mlw finish-run ID --status FAILED` with the actual run ID. |
+| Run stays `RUNNING` after interruption | Confirm the trainer has stopped. Read `mlw show-logs ID`, then use `mlw finish-run ID --status FAILED --error-message "Trainer stopped before completion"` with the actual run ID and observed reason. See [run log recovery](run-logs.md). |
 | Unreferenced blobs | Run `mlw check-storage` after imports finish. Record the report and inspect with the API stopped. The check leaves files in place. |
 | Missing or corrupt blob | Stop the API and verify a backup before switching to it. Record the affected digest and failed operation. |
 

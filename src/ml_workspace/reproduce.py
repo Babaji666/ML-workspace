@@ -13,8 +13,12 @@ from tempfile import TemporaryDirectory
 from ml_workspace.comparison import METRICS, evidence
 from ml_workspace.errors import InvalidInput
 
-# Normalized source digest of the original Wine example at baseline 6f29b48.
-LEGACY_SOURCE = "959e28cd2c7f73692533b15e9e8a7a54f850cfd63e3c799c1d8dfa2e5ae8ae51"
+# Only reviewed versions of the same Wine training protocol are eligible for a rerun.
+WINE_TRAINING_SOURCES = {
+    "959e28cd2c7f73692533b15e9e8a7a54f850cfd63e3c799c1d8dfa2e5ae8ae51",  # original
+    "a1033cf46fedd833e518828bd5cfc87a229151b04be37c5c85e59ee763aaf094",  # with run logs
+}
+PRE_LOGS_RERUN_SOURCE = "7efe006e10292bc0284c87f47651a42eef49b14d97ba6ed2e87f85be40526ebb"
 ABS_TOLERANCE = 1e-9
 PACKAGES = ("scikit-learn", "numpy", "scipy", "joblib", "threadpoolctl")
 
@@ -51,12 +55,14 @@ def rerun(client, run_id: str) -> dict:
 
     verify_runtime(manifest)
     recipe_path = Path(__file__)
-    allowed_digest = (
-        LEGACY_SOURCE if source["name"] == "train.py" else source_digest(recipe_path.read_bytes())
+    allowed_digests = (
+        WINE_TRAINING_SOURCES
+        if source["name"] == "train.py"
+        else {PRE_LOGS_RERUN_SOURCE, source_digest(recipe_path.read_bytes())}
     )
     if (
         source["size_bytes"] > 1024 * 1024
-        or source_digest(client.artifact_bytes(run_id, source["name"])) != allowed_digest
+        or source_digest(client.artifact_bytes(run_id, source["name"])) not in allowed_digests
     ):
         raise InvalidInput("Training source differs from the supported Wine recipe.")
     if manifest.classifier == "LogisticRegression":
@@ -105,10 +111,12 @@ def rerun(client, run_id: str) -> dict:
     ) or manifest.evaluation.labels != [0, 1, 2]:
         raise InvalidInput("Training or validation labels disagree with the Wine protocol.")
 
-    child = client.create_run(
+    with client.tracked_run(
         manifest.dataset_version_id, parent["experiment_name"], parent_run_id=run_id
-    )["id"]
-    try:
+    ) as child:
+        client.log_message(
+            child, f"Repeating {manifest.classifier} on {len(split.train)} training rows."
+        )
         pipeline = Pipeline([("preprocessing", preprocessing), ("classifier", model)])
         pipeline.fit(features[split.train], labels[split.train].astype(int))
         predicted = pipeline.predict(features[split.validation])
@@ -142,8 +150,4 @@ def rerun(client, run_id: str) -> dict:
             model_path.write_bytes(pickle.dumps(pipeline))
             client.log_artifact(child, model_path)
             client.log_artifact(child, recipe_path)
-    except Exception:
-        client.finish_run(child, "FAILED")
-        raise
-    client.finish_run(child)
     return report

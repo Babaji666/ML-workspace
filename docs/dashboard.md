@@ -37,6 +37,10 @@ Empty and whitespace-only cells count as missing. A column is constant when ever
 
 The explorer automatically checks the latest snapshot up to 1 MiB. Larger snapshots can be scanned on request. Opening a dataset detail runs a full profile of that version. The import limit is 100 MiB per file. **Check storage integrity** checks file digests and reports unreferenced blobs. It leaves the stored files in place.
 
+## Inspect training logs
+
+Open **Logs** on a run to see saved messages in chronological order. The overview of a failed run also links directly to the failure. Refresh or page through long histories. The API preserves these records after the trainer exits. [Run log guide](run-logs.md)
+
 ## Repeat a supported run
 
 Open the Wine logistic regression or decision tree and choose **Rerun locally**. Keep the page open while the installed Python environment checks the recipe and fits a new model on the same training rows. A successful request opens the new run. Its lineage points back to the original, and its health panel reports whether both validation scores match within an absolute tolerance of `1e-9`. A different score is a recorded outcome.

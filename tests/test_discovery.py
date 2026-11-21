@@ -206,3 +206,70 @@ def test_detail_preserves_partial_evidence_lineage_and_raw_scores(client, tmp_pa
     with pytest.raises(WorkspaceAPIError) as exc:
         client.run_detail("missing")
     assert exc.value.status_code == 404
+
+
+def test_run_messages_survive_failure_and_retries(client, tmp_path):
+    from uuid import uuid4
+
+    version = snapshot(client, tmp_path)["id"]
+    token = str(uuid4())
+    with pytest.raises(ValueError, match="Target column is missing"):
+        with client.tracked_run(version, "failed-fit") as run_id:
+            original = client.log_message(run_id, "Starting training.", event_id=token)
+            assert client.log_message(run_id, "Starting training.", event_id=token) == original
+            with pytest.raises(WorkspaceAPIError) as exc:
+                client.log_message(run_id, "Different message.", event_id=token)
+            assert exc.value.status_code == 409
+            raise ValueError("Target column is missing")
+    assert client.get_run(run_id)["status"] == "FAILED"
+    assert client.log_message(run_id, "Starting training.", event_id=token) == original
+    first = client.run_logs(run_id, limit=1)
+    last = client.run_logs(run_id, after=first["next_after"], limit=1)
+    assert first["has_more"] and not last["has_more"]
+    error = last["items"][0]
+    assert error["level"] == "ERROR" and error["message"] == "ValueError: Target column is missing"
+    client.finish_run(run_id, "FAILED", error_message=error["message"])
+    with pytest.raises(WorkspaceAPIError):
+        client.finish_run(run_id, "FAILED", error_message="Different failure")
+    assert len(client.run_logs(run_id)["items"]) == 2
+    with pytest.raises(WorkspaceAPIError):
+        client.log_message(run_id, "Late")
+    with client.tracked_run(version, "successful") as second:
+        assert client.run_logs(second)["items"] == []
+        for msg in ("", "   ", "a\0b", "x" * 4097):
+            with pytest.raises(WorkspaceAPIError):
+                client.log_message(second, msg)
+        with pytest.raises(WorkspaceAPIError):
+            client.finish_run(second, "COMPLETED", error_message="contradiction")
+    assert client.get_run(second)["status"] == "COMPLETED"
+
+
+def test_failed_wine_fit_records_root_and_child_errors(client, tmp_path, monkeypatch):
+    import runpy
+    from pathlib import Path
+
+    pytest.importorskip("sklearn")
+    from sklearn.pipeline import Pipeline
+
+    recipe = Path(__file__).resolve().parents[1] / "examples/classification/train.py"
+    train = runpy.run_path(str(recipe))["train"]
+    train(client, tmp_path)
+    parent = client.list_runs()["items"][0]
+    original_fit = Pipeline.fit
+
+    def fit_with_missing_label(pipeline, features, labels):
+        return original_fit(pipeline, features, labels[:-1])
+
+    monkeypatch.setattr(Pipeline, "fit", fit_with_missing_label)
+    with pytest.raises(ValueError):
+        client.rerun(parent["id"])
+    with pytest.raises(ValueError):
+        train(client, tmp_path)
+
+    failed = client.list_runs(status="FAILED")["items"]
+    assert len(failed) == 2
+    assert {run["parent_run_id"] for run in failed} == {parent["id"], None}
+    for run in failed:
+        messages = client.run_logs(run["id"])["items"]
+        assert [event["level"] for event in messages] == ["INFO", "ERROR"]
+        assert messages[-1]["message"].startswith("ValueError:")

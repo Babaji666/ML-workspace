@@ -15,8 +15,10 @@ class AssetLinks(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
-        if tag == "script" or (tag == "link" and attributes.get("rel") == "stylesheet"):
-            self.links.append(attributes.get("src") or attributes["href"])
+        if tag == "script" and "src" in attributes:
+            self.links.append(attributes["src"])
+        elif tag == "link" and attributes.get("rel") == "stylesheet":
+            self.links.append(attributes["href"])
 
 
 def test_dashboard_serves_bundled_assets_separately_from_api(tmp_path):

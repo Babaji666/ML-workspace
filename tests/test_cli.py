@@ -48,6 +48,7 @@ def test_training_uses_shared_split_and_stores_fitted_models(tmp_path):
         validation = matrix[split["validation"]]
         for run in runs:
             assert run["status"] == "COMPLETED"
+            assert "Fitting" in client.run_logs(run["id"])["items"][0]["message"]
             # Only load fixtures freshly produced by this test's own training process.
             model = pickle.loads(client.artifact_bytes(run["id"], "model.pkl"))
             predicted = model.predict(validation[:, :-1])
@@ -74,6 +75,7 @@ def test_training_uses_shared_split_and_stores_fitted_models(tmp_path):
             report = command("--url", url, "rerun", original["id"])
             assert report["matched"] and all(v == 0 for v in report["absolute_errors"].values())
             child = client.get_run(report["run_id"])
+            assert "Repeating" in client.run_logs(child["id"])["items"][0]["message"]
             assert child["parent_run_id"] == original["id"]
             assert child["status"] == "COMPLETED"
             assert client.run_detail(child["id"])["reproduction"] == report
@@ -147,9 +149,23 @@ def test_installed_cli_and_sdk_after_restart(tmp_path):
         with Client(url) as sdk:
             run = sdk.create_run(version["id"])
             sdk.log_values(run["id"], parameters={"seed": 42}, metrics={"score": 0.75})
+        failed = command("--url", url, "start-run", "--dataset-version", version["id"])["id"]
+        command("--url", url, "log-message", failed, "Preparing features")
+        command(
+            "--url",
+            url,
+            "finish-run",
+            failed,
+            "--status",
+            "FAILED",
+            "--error-message",
+            "Training stopped",
+        )
         command("--url", url, "finish-run", run["id"])
     source.unlink()
     with server(workspace, port) as url:
+        events = command("--url", url, "show-logs", failed)["items"]
+        assert [e["message"] for e in events] == ["Preparing features", "Training stopped"]
         result = command("--url", url, "show-run", run["id"])
         assert result["status"] == "COMPLETED"
         assert result["parameters"] == {"seed": 42}

@@ -20,10 +20,14 @@ The default base URL is `http://127.0.0.1:8000`. The browser dashboard opens at 
 | `GET /comparisons` | Required query parameters `left` and `right` containing run IDs | 200 with metrics, differences, reasons, comparability and permitted right-minus-left deltas |
 | `GET /runs/{run_id}` | Run ID | 200 with metadata, values, artifacts, and dataset version |
 | `POST /runs/{run_id}/values` | JSON `parameters` and `metrics` maps | 200 with the updated run |
-| `POST /runs/{run_id}/finish` | JSON `status`, default `COMPLETED` if omitted from the body | 200 with the terminal run |
+| `POST /runs/{run_id}/logs` | JSON `event_id` (UUID), `level` (default `INFO`) and `message` | 200 with the durable event. An exact retry reuses it. A conflicting event ID or a new event on a terminal run returns 409. |
+| `GET /runs/{run_id}/logs` | Optional `after` (exclusive sequence cursor, default 0) and `limit` (default 50, maximum 100) | 200 with chronological `items`, `next_after`, and `has_more`. Older runs return an empty page. |
+| `POST /runs/{run_id}/finish` | JSON `status`, default `COMPLETED`, and optional `error_message` for `FAILED` | 200 with the terminal run |
 | `POST /runs/{run_id}/artifacts` | Multipart `name` and `file` | 200 with name, digest, and byte count |
 | `GET /runs/{run_id}/artifacts/{name}` | Run ID and artifact name | 200 with verified binary bytes |
 | `GET /storage/check` | None | 200 with `verified_blobs` and `orphan_blobs` |
+
+Use `Client.tracked_run` to preserve training exceptions and their terminal status together. [Run log guide](run-logs.md)
 
 Read distributions with `client.dataset_histogram(version_id, column, bins=12)`. The final bin includes the maximum value. The optional training history is an ordinary verified run artifact. Its producer contract and limits are in the [chart guide](scientific-charts.md#record-history-from-another-training-script).
 
