@@ -30,7 +30,7 @@ Give the tester the release-candidate wheel, the matching source archive (or che
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".\ml_workspace_local-0.2.0rc1-py3-none-any.whl[ml]"
+.\.venv\Scripts\python.exe -m pip install ".\ml_workspace_local-0.2.0rc2-py3-none-any.whl[ml]"
 .\.venv\Scripts\mlw.exe init
 .\.venv\Scripts\mlw.exe serve
 ```
