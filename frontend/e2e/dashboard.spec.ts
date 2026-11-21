@@ -511,7 +511,119 @@ test("opening the source HTML directly explains how to reach the dashboard", asy
   await expect(
     page.getByRole("heading", { name: "Open your local dashboard" }),
   ).toBeVisible();
+  await expect(page.getByText(/open the address.*prints/i)).toBeVisible();
+});
+
+test("first-use suggestions require a confirmed empty overview", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let mode = "pending";
+  await page.route("**/api/v1/dataset-versions?limit=1", (route) =>
+    route.fulfill({ json: { items: [], total: 0 } }),
+  );
+  await page.route("**/api/v1/overview", async (route) => {
+    if (mode === "pending") await held;
+    if (mode === "failed")
+      return route.fulfill({
+        status: 503,
+        json: { detail: "Overview unavailable" },
+      });
+    return route.fulfill({
+      json: {
+        runs: mode === "populated" ? 3 : 0,
+        completed: 0,
+        failed: 0,
+        running: 0,
+        experiments: 0,
+        dataset_versions: 0,
+        artifacts: 0,
+      },
+    });
+  });
+  await page.goto("/");
+  const suggestions = page.getByText(
+    /^(Track your first run|Import a CSV to inspect column quality\.)$/,
+  );
+  await expect(page.getByRole("heading", { name: "Next steps" })).toBeVisible();
+  try {
+    await expect(suggestions).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(suggestions).toHaveCount(2);
+  mode = "failed";
+  await page.getByRole("button", { name: "Refresh workspace" }).click();
   await expect(
-    page.getByRole("link", { name: "Open ML Workspace in your browser" }),
-  ).toHaveAttribute("href", "http://127.0.0.1:8000/");
+    page.getByText(/Workspace overview: Overview unavailable/),
+  ).toBeVisible();
+  await expect(suggestions).toHaveCount(0);
+  mode = "populated";
+  await page.getByRole("button", { name: "Refresh workspace" }).click();
+  await expect(
+    page.getByRole("link", { name: "Tracked runs 3" }),
+  ).toBeVisible();
+  await expect(suggestions).toHaveCount(0);
+});
+
+test("missing snapshot has a single recovery path", async ({ page }) => {
+  await page.goto("/#/datasets?version=invalid");
+  await expect(
+    page.getByText("Dataset version does not exist.", { exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole("link", {
+      name: /Download snapshot|View linked runs|Ask about this data/,
+    }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("link", { name: "Dataset library", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Dataset library" }),
+  ).toBeVisible();
+});
+test("missing comparison side has one working retry", async ({
+  page,
+  request,
+}) => {
+  const { logistic } = await baselines(request);
+  for (const [left, right] of [
+    ["invalid", logistic],
+    [logistic, "invalid"],
+  ]) {
+    await page.goto("/#/compare?left=" + left + "&right=" + right);
+    await expect(
+      page.getByText("Run does not exist.", { exact: true }),
+    ).toHaveCount(1);
+    const retry = page.getByRole("button", { name: "Try again" });
+    await expect(retry).toHaveCount(1);
+    const response = page.waitForResponse((r) =>
+      r.url().endsWith("/runs/invalid/detail"),
+    );
+    await retry.click();
+    expect((await response).status()).toBe(404);
+    await expect(retry).toHaveCount(1);
+    await expect(
+      page.getByRole("columnheader", { name: /difference|delta/i }),
+    ).toHaveCount(0);
+  }
+});
+test("HTTP startup has zero console errors or file-opening instructions", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  const response = await page.goto("/");
+  expect(await response!.text()).not.toContain("Open your local dashboard");
+  await expect(
+    page.getByRole("heading", { name: "Experiment explorer" }),
+  ).toBeVisible();
+  await expect(page.getByText("Open your local dashboard")).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
