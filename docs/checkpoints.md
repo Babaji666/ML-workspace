@@ -1,5 +1,11 @@
 # Project checkpoints
 
+## 2026-11-22 · Dashboard audit fixes
+
+First-use guidance requires a successful zero-run overview. Missing snapshots offer one error and a link to the library. Missing comparison inputs offer one retry at the affected side and withhold score differences. Direct-file help uses the address printed by the server. Vite strips the help before serving HTML, including before React mounts.
+
+Regression specification: `93629a1`. Fix commits: `d7aeb53` (overview), `7c7e6c2` (missing records), `44362c4` (startup). Five targeted checks failed on the original behavior. Final verification passed 17 Playwright tests, the TypeScript production build, 42 Python tests with one test-client deprecation warning, and Prettier. All 11 wheel assets matched the production build by relative path and SHA-256. HTTP startup emitted zero browser console errors.
+
 ## Current handoff
 
 Stages 1–5 are complete. The CLI, SDK and bundled browser dashboard share one local workspace. Start with the [dashboard guide](dashboard.md) to inspect a model, its training data and its evaluation. The [scientific charts guide](scientific-charts.md) covers the Stage 5 extension and its separately runnable Iris example.
