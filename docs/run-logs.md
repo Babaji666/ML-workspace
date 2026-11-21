@@ -7,6 +7,7 @@ Open a failed run in the explorer and choose **Read failure logs**, or open the 
 ```python
 from ml_workspace import Client
 
+
 def fit_tracked(dataset_version_id, estimator, x_train, y_train):
     with Client() as client:
         with client.tracked_run(dataset_version_id, "classifier-training") as run_id:
