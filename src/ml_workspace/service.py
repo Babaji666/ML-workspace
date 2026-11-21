@@ -20,8 +20,7 @@ class WorkspaceService:
         self.store = BlobStore(workspace)
 
     def ingest(self, source: BinaryIO, name: str, source_name: str, operation_id: str) -> dict:
-        digest, size = self.store.put(source)
-        self.store.validate_csv(digest)
+        digest, size = self.store.put(source, require_csv=True)
         with self.database.connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             existing = connection.execute(

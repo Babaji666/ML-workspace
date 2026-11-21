@@ -1,3 +1,4 @@
+import csv
 import hashlib
 import io
 import sqlite3
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 from ml_workspace import Client
 from ml_workspace.api import create_app
 from ml_workspace.database import Database
+from ml_workspace.errors import InvalidInput
 from ml_workspace.service import WorkspaceService
 from ml_workspace.storage import BlobStore, Workspace
 
@@ -90,12 +92,114 @@ def test_parent_must_be_completed_and_share_dataset_and_experiment(workspace):
         assert api.post("/api/v1/runs", json=body).json()["parent_run_id"] == parent
 
 
-@pytest.mark.parametrize("content", [b"", b"a,b\n", b"a,a\n1,2\n", b"a,b\n1\n", b"\xff"])
-def test_bad_csv_creates_no_version(workspace, content):
+@pytest.mark.parametrize(
+    ("content", "detail"),
+    [
+        (b"", "CSV must have a non-empty header for each column."),
+        (b"a,\n1,2", "CSV must have a non-empty header for each column."),
+        (b"a,a\n1,2", "CSV column names must be unique."),
+        (b"a,b\n", "CSV must contain at least one data row."),
+        (b"a,b\n1\n", "CSV record 2 has the wrong column count."),
+        (b"a,b\n1,2,3\n", "CSV record 2 has the wrong column count."),
+        (b'a,b\n1,"unfinished', "Expected a valid UTF-8 CSV with a header: unexpected end of data"),
+        (
+            b"a\n\xff",
+            "Expected a valid UTF-8 CSV with a header: "
+            "'utf-8' codec can't decode byte 0xff in position 2: invalid start byte",
+        ),
+        (
+            b"a\n" + b"x" * 140000,
+            "Expected a valid UTF-8 CSV with a header: field larger than field limit (131072)",
+        ),
+    ],
+    ids=[
+        "empty",
+        "blank-header",
+        "duplicate-header",
+        "header-only",
+        "short-row",
+        "long-row",
+        "invalid-quotes",
+        "invalid-utf8",
+        "oversized-field",
+    ],
+)
+def test_rejected_csv_leaves_no_files(workspace, content, detail):
     with TestClient(create_app(workspace.root)) as api:
-        assert upload(api, content).status_code == 422
-    with Database(workspace).connect() as connection:
-        assert connection.execute("SELECT count(*) FROM dataset_versions").fetchone()[0] == 0
+        before = api.get("/api/v1/dataset-versions").json()["total"]
+        response = upload(api, content)
+        assert response.status_code == 422
+        assert response.json()["detail"] == detail
+        assert api.get("/api/v1/dataset-versions").json()["total"] == before
+        assert not list(workspace.blobs.glob("upload-*"))
+        assert api.get("/api/v1/storage/check").json() == {"verified_blobs": 0, "orphan_blobs": []}
+
+
+def test_rejected_csv_preserves_shared_blob(workspace):
+    with TestClient(create_app(workspace.root)) as api:
+        version = upload(api).json()
+        old_limit = csv.field_size_limit(3)
+        try:
+            assert upload(api).status_code == 422
+        finally:
+            csv.field_size_limit(old_limit)
+        response = api.get(f"/api/v1/dataset-versions/{version['id']}/content")
+        assert response.status_code == 200
+        assert response.content == CSV
+        assert hashlib.sha256(response.content).hexdigest() == version["digest"]
+        assert api.get("/api/v1/dataset-versions").json()["total"] == 1
+        assert api.get("/api/v1/storage/check").json() == {"verified_blobs": 1, "orphan_blobs": []}
+        assert not list(workspace.blobs.glob("upload-*"))
+
+
+def test_stream_size_limit_cleans_temporary_file(workspace):
+    class OversizedStream:
+        remaining = 100 * 1024 * 1024 + 1
+
+        def read(self, size):
+            assert self.remaining, "Storage requested more bytes after exceeding the limit"
+            count = min(size, self.remaining)
+            self.remaining -= count
+            return b"x" * count
+
+    source = OversizedStream()
+    with pytest.raises(InvalidInput, match="File exceeds the 100 MiB import limit"):
+        WorkspaceService(workspace).ingest(source, "example", "data.csv", str(uuid4()))
+    assert source.remaining == 0
+    assert not list(workspace.blobs.iterdir())
+
+
+def test_unexpected_csv_parser_failure_cleans_files(workspace, monkeypatch):
+    def broken_reader(*args, **kwargs):
+        raise RuntimeError("simulated parser failure")
+
+    monkeypatch.setattr(csv, "reader", broken_reader)
+    with pytest.raises(RuntimeError, match="simulated parser failure"):
+        WorkspaceService(workspace).ingest(io.BytesIO(CSV), "example", "data.csv", str(uuid4()))
+    assert not list(workspace.blobs.iterdir())
+
+
+def test_failed_metadata_commit_reports_published_blob(workspace):
+    database = Database(workspace)
+    # The deferred foreign key allows the INSERT, then fails when SQLite commits.
+    with database.connect() as connection:
+        connection.executescript("""
+            CREATE TABLE commit_probe (
+                id TEXT REFERENCES dataset_versions(id) DEFERRABLE INITIALLY DEFERRED
+            );
+            CREATE TRIGGER fail_on_commit AFTER INSERT ON dataset_versions BEGIN
+                INSERT INTO commit_probe VALUES ('missing-version');
+            END;
+        """)
+    with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
+        WorkspaceService(workspace).ingest(io.BytesIO(CSV), "example", "data.csv", str(uuid4()))
+    with TestClient(create_app(workspace.root)) as api:
+        assert api.get("/api/v1/dataset-versions").json()["total"] == 0
+        assert api.get("/api/v1/storage/check").json() == {
+            "verified_blobs": 0,
+            "orphan_blobs": [hashlib.sha256(CSV).hexdigest()],
+        }
+    assert not list(workspace.blobs.glob("upload-*"))
 
 
 def test_values_are_atomic_and_finished_runs_are_closed(workspace):

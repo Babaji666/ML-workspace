@@ -31,7 +31,7 @@ flowchart LR
 
 ## Data and request flow
 
-1. Import copies CSV bytes to a temporary file while computing SHA-256. Storage flushes and publishes the file with a hard link. CSV validation then reads the stored bytes, and SQLite commits the dataset version.
+1. Import copies CSV bytes to a temporary file while computing SHA-256. Storage enforces the upload limit during the copy, flushes and closes the temporary file, and validates its CSV contents. After validation succeeds, a hard link publishes the exact bytes at their SHA-256 address, or storage verifies the existing file at that address. SQLite then commits the dataset version. The staging file is removed when the operation returns or raises an exception.
 2. A dataset can have several immutable versions. Different versions and artifacts can share a blob when their bytes match. The digest identifies the blob.
 3. An experiment groups runs. A run links to one dataset version and records its status, parameter values, metrics, and artifacts. Each artifact name is unique within its run.
 4. The example reads the verified dataset through the SDK, trains in its own Python process, and uploads the results. It captures exact split rows, preprocessing and model settings, training code, the fitted pipeline, and package versions.
@@ -52,7 +52,7 @@ erDiagram
 ## Operational boundaries
 
 - The app assumes a trusted single user, loopback access, and a local filesystem with hard-link support. The API has no application authentication or rate limiting.
-- SQLite and the filesystem commit separately. A rejected import or metadata failure can leave an unreferenced blob. The [operations guide](operations.md) covers integrity checks and recovery.
+- SQLite and the filesystem commit separately. CSV validation errors occur before publication. A metadata failure after publication can still leave an unreferenced blob, which the storage integrity check reports. The [operations guide](operations.md) covers integrity checks and recovery.
 - The API treats pickle files and archived code as opaque artifacts. Model loading requires trust in the producer.
 - The [comparison rules](../src/ml_workspace/comparison.py) run inside the API. The [Wine rerun](../src/ml_workspace/reproduce.py) runs inside the SDK client. A nullable parent reference links a new attempt to its source run. See the [decision record](decisions/002-supported-reruns.md).
 - Charts, PNG exports and human-readable lineage are local browser views. The versioned training-history artifact and streaming per-column histogram have separate data contracts. [Scientific views decision](decisions/004-optional-scientific-views.md)

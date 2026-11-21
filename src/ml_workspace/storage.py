@@ -63,7 +63,7 @@ class BlobStore:
             raise InvalidInput("Invalid SHA-256 digest.")
         return self.root / digest[:2] / digest
 
-    def put(self, source: BinaryIO) -> tuple[str, int]:
+    def put(self, source: BinaryIO, *, require_csv: bool = False) -> tuple[str, int]:
         """Publish complete bytes without replacing an existing content address."""
         digest = hashlib.sha256()
         size = 0
@@ -79,6 +79,8 @@ class BlobStore:
                     digest.update(chunk)
                 target.flush()
                 os.fsync(target.fileno())
+            if require_csv:
+                self._validate_csv(temporary)
             fingerprint = digest.hexdigest()
             destination = self.path(fingerprint)
             destination.parent.mkdir(exist_ok=True)
@@ -100,10 +102,11 @@ class BlobStore:
         if actual != digest:
             raise IntegrityFailure(f"Stored content failed its integrity check for {digest}.")
 
-    def validate_csv(self, digest: str) -> None:
+    @staticmethod
+    def _validate_csv(temporary: Path) -> None:
         """The first slice supports UTF-8, a header, and comma-separated records."""
         try:
-            with self.path(digest).open(encoding="utf-8-sig", newline="") as handle:
+            with temporary.open(encoding="utf-8-sig", newline="") as handle:
                 reader = csv.reader(handle, strict=True)
                 header = next(reader, None)
                 if not header or any(not column.strip() for column in header):
