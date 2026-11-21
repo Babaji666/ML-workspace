@@ -378,7 +378,9 @@ export function Comparison({ left, right }: { left: string; right: string }) {
   );
   const ready = left && right && left !== right;
   const state = useRecord<Report>(
-    ready ? "/comparisons?" + new URLSearchParams({ left, right }) : "",
+    ready && baseline.data && candidate.data
+      ? "/comparisons?" + new URLSearchParams({ left, right })
+      : "",
   );
   return (
     <div className="rv-view">
@@ -432,7 +434,7 @@ export function Comparison({ left, right }: { left: string; right: string }) {
               : "Select runs from the same evaluation split to see their score differences."}
           </p>
         </div>
-      ) : state.error ? (
+      ) : baseline.error || candidate.error ? null : state.error ? (
         <Notice text={state.error} retry={state.retry} />
       ) : state.data ? (
         <ComparisonResult

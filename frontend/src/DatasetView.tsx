@@ -218,7 +218,7 @@ export function DatasetView({
 }) {
   const path = "/dataset-versions/" + encodeURIComponent(id);
   const meta = useData<Dataset>(path, revision),
-    profile = useData<Profile>(path + "/profile", revision);
+    profile = useData<Profile>(meta.data ? path + "/profile" : null, revision);
   return (
     <>
       <div className="page-heading">
@@ -233,29 +233,37 @@ export function DatasetView({
         </p>
       </div>
       {meta.error && <ErrorBox message={meta.error} />}
-      <div className="action-bar">
-        <a
-          className="button primary"
-          href={"#/runs?dataset_version_id=" + encodeURIComponent(id)}
-        >
-          <Icon name="flask" size={16} />
-          View linked runs
-        </a>
-        <a className="button" href={"/api/v1" + path + "/content"} download>
-          <Icon name="data" size={16} />
-          Download snapshot
-        </a>
-        <a className="button" href={"#/qa?dataset=" + encodeURIComponent(id)}>
-          <Icon name="chat" size={16} />
-          Ask about this data
-        </a>
-      </div>
-      {profile.error ? (
-        <ErrorBox message={profile.error} />
-      ) : profile.data ? (
-        <ColumnTable key={id} id={id} profile={profile.data} />
-      ) : (
-        <p role="status">Reading the saved CSV…</p>
+      {!meta.error && !meta.data && <p role="status">Loading dataset…</p>}
+      {meta.data && (
+        <>
+          <div className="action-bar">
+            <a
+              className="button primary"
+              href={"#/runs?dataset_version_id=" + encodeURIComponent(id)}
+            >
+              <Icon name="flask" size={16} />
+              View linked runs
+            </a>
+            <a className="button" href={"/api/v1" + path + "/content"} download>
+              <Icon name="data" size={16} />
+              Download snapshot
+            </a>
+            <a
+              className="button"
+              href={"#/qa?dataset=" + encodeURIComponent(id)}
+            >
+              <Icon name="chat" size={16} />
+              Ask about this data
+            </a>
+          </div>
+          {profile.error ? (
+            <ErrorBox message={profile.error} />
+          ) : profile.data ? (
+            <ColumnTable key={id} id={id} profile={profile.data} />
+          ) : (
+            <p role="status">Reading the saved CSV…</p>
+          )}
+        </>
       )}
       {meta.data && (
         <section className="panel digest">

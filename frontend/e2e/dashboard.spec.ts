@@ -608,7 +608,7 @@ test("missing comparison side has one working retry", async ({
     expect((await response).status()).toBe(404);
     await expect(retry).toHaveCount(1);
     await expect(
-      page.getByRole("columnheader", { name: /difference|delta/i }),
+      page.getByRole("columnheader", { name: "B − A", exact: true }),
     ).toHaveCount(0);
   }
 });
