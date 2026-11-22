@@ -14,6 +14,12 @@ class WorkspaceAPIError(Exception):
         super().__init__(detail)
 
 
+class StorageIntegrityError(WorkspaceAPIError):
+    def __init__(self, report: dict):
+        self.report = report
+        super().__init__(409, "The workspace contains missing or damaged files.")
+
+
 class Client:
     def __init__(
         self, url: str = "http://127.0.0.1:8000", *, transport: httpx.BaseTransport | None = None
@@ -30,7 +36,14 @@ class Client:
         response = self.http.request(method, f"/api/v1{path}", **kwargs)
         if response.is_error:
             try:
-                detail = response.json().get("detail", response.text)
+                body = response.json()
+                if (
+                    path == "/storage/check"
+                    and response.status_code == 409
+                    and body.get("status") == "faults"
+                ):
+                    raise StorageIntegrityError(body)
+                detail = body.get("detail", response.text)
             except ValueError:
                 detail = response.text
             raise WorkspaceAPIError(response.status_code, str(detail))

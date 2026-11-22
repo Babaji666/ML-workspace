@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -27,6 +27,32 @@ Name = Annotated[str, Field(min_length=1, max_length=200, pattern=r"\S")]
 PageLimit = Annotated[int, Query(ge=1, le=100)]
 PageOffset = Annotated[int, Query(ge=0, le=2**63 - 1)]
 Search = Annotated[str, Query(max_length=200)]
+
+
+class BlobFinding(BaseModel):
+    digest: str
+    message: str
+
+
+class StorageCounts(BaseModel):
+    missing: int
+    damaged: int
+    unreferenced: int
+    temporary: int
+
+
+class StorageReport(BaseModel):
+    status: Literal["healthy", "warnings", "faults"]
+    verified_blobs: int
+    counts: StorageCounts
+    missing_blobs: list[BlobFinding]
+    damaged_blobs: list[BlobFinding]
+    orphan_blobs: list[str]
+    temporary_files: list[str]
+
+
+class ScanFailure(BaseModel):
+    detail: str
 
 
 class RunInput(BaseModel):
@@ -263,9 +289,19 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     def finish(run_id: str, body: FinishInput):
         return service.finish(run_id, body.status, body.error_message)
 
-    @app.get("/api/v1/storage/check")
-    def check():
-        return service.check()
+    @app.get(
+        "/api/v1/storage/check",
+        response_model=StorageReport,
+        responses={
+            409: {"model": StorageReport, "description": "Missing or damaged referenced content"},
+            500: {"model": ScanFailure, "description": "Storage check could not finish"},
+        },
+    )
+    def check(response: Response):
+        report = service.check()
+        if report["status"] == "faults":
+            response.status_code = 409
+        return report
 
     dashboard = Path(__file__).with_name("static")
     app.mount("/dashboard-assets", StaticFiles(directory=dashboard), name="dashboard-assets")

@@ -14,8 +14,9 @@ class Database:
         self.path = workspace.database
 
     @contextmanager
-    def connect(self) -> Iterator[sqlite3.Connection]:
-        connection = sqlite3.connect(self.path, timeout=10)
+    def connect(self, *, read_only: bool = False) -> Iterator[sqlite3.Connection]:
+        target = self.path.as_uri() + "?mode=ro" if read_only else self.path
+        connection = sqlite3.connect(target, timeout=10, uri=read_only)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         try:

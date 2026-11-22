@@ -52,7 +52,7 @@ erDiagram
 ## Operational boundaries
 
 - The app assumes a trusted single user, loopback access, and a local filesystem with hard-link support. The API has no application authentication or rate limiting.
-- SQLite and the filesystem commit separately. CSV validation errors occur before publication. A metadata failure after publication can still leave an unreferenced blob, which the storage integrity check reports. The [operations guide](operations.md) covers integrity checks and recovery.
+- SQLite and the filesystem commit separately. CSV validation errors occur before publication. A metadata failure after publication can still leave an unreferenced blob, which the storage integrity check reports. A published blob may also be waiting for an active import to commit. The read-only scanner collects all missing and damaged references before reporting them alongside unreferenced blobs and temporary uploads. The [operations guide](operations.md) covers scan cost and recovery.
 - The API treats pickle files and archived code as opaque artifacts. Model loading requires trust in the producer.
 - The [comparison rules](../src/ml_workspace/comparison.py) run inside the API. The [Wine rerun](../src/ml_workspace/reproduce.py) runs inside the SDK client. A nullable parent reference links a new attempt to its source run. See the [decision record](decisions/002-supported-reruns.md).
 - Charts, PNG exports and human-readable lineage are local browser views. The versioned training-history artifact and streaming per-column histogram have separate data contracts. [Scientific views decision](decisions/004-optional-scientific-views.md)

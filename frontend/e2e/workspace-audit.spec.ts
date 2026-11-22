@@ -180,3 +180,65 @@ test("attempting Save without a CSV explains what to choose", async ({
     ),
   ).toBeVisible();
 });
+
+test("storage dialog separates scan outcomes and retains all four categories", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Check storage integrity" }).click();
+  const dialog = page.getByRole("dialog");
+  const cases = [
+    ["healthy", "Healthy"],
+    ["warnings", "Needs attention"],
+    ["faults", "Integrity fault"],
+  ] as const;
+  for (const [status, heading] of cases) {
+    const missing = status === "faults" ? 1 : 0;
+    const temp = status === "healthy" ? 0 : 1;
+    await page.route("**/storage/check", (route) =>
+      route.fulfill({
+        status: missing ? 409 : 200,
+        json: {
+          status,
+          verified_blobs: 3,
+          counts: { missing, damaged: 0, unreferenced: 0, temporary: temp },
+          missing_blobs: missing
+            ? [{ digest: "missing-fingerprint", message: "Missing file" }]
+            : [],
+          damaged_blobs: [],
+          orphan_blobs: [],
+          temporary_files: temp ? ["blobs/upload-active"] : [],
+        },
+      }),
+    );
+    await dialog.getByRole("button", { name: "Verify files" }).click();
+    await expect(dialog.getByText(heading, { exact: true })).toBeVisible();
+    for (const label of [
+      `Missing files (${missing})`,
+      "Damaged files (0)",
+      "Unreferenced files (0)",
+      `Temporary files (${temp})`,
+    ])
+      await expect(dialog.getByText(label, { exact: true })).toBeVisible();
+    if (temp) {
+      const group = dialog
+        .locator("details")
+        .filter({ hasText: "Temporary files" });
+      if (!(await group.getByText("blobs/upload-active").isVisible()))
+        await group.locator("summary").click();
+      await expect(group.getByText("blobs/upload-active")).toBeVisible();
+    }
+    await page.unroute("**/storage/check");
+  }
+  await page.route("**/storage/check", (route) =>
+    route.fulfill({
+      status: 500,
+      json: { detail: "Workspace storage operation failed." },
+    }),
+  );
+  await dialog.getByRole("button", { name: "Verify files" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Check could not finish",
+  );
+  await expect(dialog.getByText("Integrity fault")).toHaveCount(0);
+});

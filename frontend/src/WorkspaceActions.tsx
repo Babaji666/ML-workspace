@@ -1,9 +1,74 @@
 import { useRef, useState, type FormEvent } from "react";
 import { FileUp, ShieldCheck, Upload, X } from "lucide-react";
-import { api } from "./shared";
 import "./WorkspaceActions.css";
 
-type Check = { verified_blobs: number; orphan_blobs: string[] };
+type Check = {
+  status: "healthy" | "warnings" | "faults";
+  verified_blobs: number;
+  counts: Record<"missing" | "damaged" | "unreferenced" | "temporary", number>;
+  missing_blobs: { digest: string; message: string }[];
+  damaged_blobs: { digest: string; message: string }[];
+  orphan_blobs: string[];
+  temporary_files: string[];
+};
+
+function StorageResult({ check }: { check: Check }) {
+  const groups = [
+    [
+      "Missing files",
+      check.counts.missing,
+      check.missing_blobs.map((item) => item.digest),
+    ],
+    [
+      "Damaged files",
+      check.counts.damaged,
+      check.damaged_blobs.map((item) => item.digest),
+    ],
+    ["Unreferenced files", check.counts.unreferenced, check.orphan_blobs],
+    ["Temporary files", check.counts.temporary, check.temporary_files],
+  ] as const;
+  return (
+    <div className="action-result" role="status">
+      <strong>
+        {
+          {
+            healthy: "Healthy",
+            warnings: "Needs attention",
+            faults: "Integrity fault",
+          }[check.status]
+        }
+      </strong>
+      <span>{check.verified_blobs} verified files</span>
+      {check.status === "warnings" && (
+        <span>
+          These files are safe to leave. Check again after active imports
+          finish.
+        </span>
+      )}
+      {check.status === "faults" && (
+        <span>
+          Record the affected fingerprints and verify a backup before restoring.
+        </span>
+      )}
+      {groups.map(([label, count, items]) => (
+        <div key={label}>
+          {count ? (
+            <details>
+              <summary>
+                {label} ({count})
+              </summary>
+              {items.map((item) => (
+                <code key={item}>{item}</code>
+              ))}
+            </details>
+          ) : (
+            <span>{label} (0)</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function WorkspaceActions({
   onRefresh,
@@ -39,7 +104,15 @@ export default function WorkspaceActions({
     setBusy(true);
     try {
       if (mode === "storage") {
-        setCheck(await api<Check>("/storage/check"));
+        setCheck(undefined);
+        const response = await fetch("/api/v1/storage/check");
+        const body = await response.json();
+        if (
+          !response.ok &&
+          !(response.status === 409 && body.status === "faults")
+        )
+          throw Error(body.detail || "The workspace could not be read.");
+        setCheck(body);
         return;
       }
       if (!file || !name.trim())
@@ -173,24 +246,12 @@ export default function WorkspaceActions({
                 Read the saved files and verify their contents against the
                 workspace fingerprints. Large workspaces may take a moment.
               </p>
-              {check && (
-                <div className="action-result" role="status">
-                  <strong>{check.verified_blobs} verified files</strong>
-                  <span>{check.orphan_blobs.length} unreferenced files</span>
-                  {check.orphan_blobs.length > 0 && (
-                    <details>
-                      <summary>Inspect fingerprints</summary>
-                      {check.orphan_blobs.map((digest) => (
-                        <code key={digest}>{digest}</code>
-                      ))}
-                    </details>
-                  )}
-                </div>
-              )}
+              {check && <StorageResult check={check} />}
             </>
           )}
           {error && (
             <p className="action-error" role="alert">
+              {mode === "storage" && "Check could not finish. "}
               {error}
             </p>
           )}

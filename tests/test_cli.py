@@ -12,6 +12,7 @@ import httpx
 import pytest
 
 from ml_workspace import Client
+from ml_workspace.sdk import StorageIntegrityError
 
 
 def test_training_uses_shared_split_and_stores_fitted_models(tmp_path):
@@ -176,3 +177,22 @@ def test_installed_cli_and_sdk_after_restart(tmp_path):
             [str(CLI), "--url", url, "rerun", run["id"]], capture_output=True, text=True
         )
         assert failure.returncode == 1 and "Missing manifest.json" in failure.stderr
+
+        assert command("--url", url, "check-storage")["status"] == "healthy"
+        (workspace / "blobs/upload-pending").write_bytes(b"pending")
+        assert command("--url", url, "check-storage")["status"] == "warnings"
+        digest = result["dataset_version"]["digest"]
+        (workspace / "blobs" / digest[:2] / digest).unlink()
+        with Client(url) as sdk, pytest.raises(StorageIntegrityError) as caught:
+            sdk.check_storage()
+        fault = subprocess.run(
+            [str(CLI), "--url", url, "check-storage"], capture_output=True, text=True
+        )
+        assert fault.returncode == 1
+        assert json.loads(fault.stdout) == caught.value.report
+        assert caught.value.report["missing_blobs"][0]["digest"] == digest
+        (workspace / "metadata.sqlite3").unlink()
+        incomplete = subprocess.run(
+            [str(CLI), "--url", url, "check-storage"], capture_output=True, text=True
+        )
+        assert incomplete.returncode == 1 and "storage operation failed" in incomplete.stderr

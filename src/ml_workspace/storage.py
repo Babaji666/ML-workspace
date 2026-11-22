@@ -54,6 +54,14 @@ class Workspace:
         return self.root / "metadata.sqlite3"
 
 
+class MissingBlob(IntegrityFailure):
+    pass
+
+
+class DamagedBlob(IntegrityFailure):
+    pass
+
+
 class BlobStore:
     def __init__(self, workspace: Workspace):
         self.root = workspace.blobs
@@ -98,9 +106,24 @@ class BlobStore:
             with self.path(digest).open("rb") as handle:
                 actual = hashlib.file_digest(handle, "sha256").hexdigest()
         except FileNotFoundError as error:
-            raise IntegrityFailure(f"Stored content is missing for {digest}.") from error
+            raise MissingBlob(f"Stored content is missing for {digest}.") from error
         if actual != digest:
-            raise IntegrityFailure(f"Stored content failed its integrity check for {digest}.")
+            raise DamagedBlob(f"Stored content failed its integrity check for {digest}.")
+
+    def inventory(self) -> tuple[set[str], list[str]]:
+        """Enumerate published content and staged uploads without opening upload files."""
+        published = set()
+        uploads = []
+        try:
+            entries = list(self.root.iterdir())
+        except FileNotFoundError:
+            return published, uploads
+        for entry in entries:
+            if entry.name.startswith("upload-") and entry.is_file():
+                uploads.append(entry.relative_to(self.root.parent).as_posix())
+            elif entry.is_dir() and not entry.is_symlink():
+                published.update(path.name for path in entry.iterdir() if path.is_file())
+        return published, sorted(uploads)
 
     @staticmethod
     def _validate_csv(temporary: Path) -> None:

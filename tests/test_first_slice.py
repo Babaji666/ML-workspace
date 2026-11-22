@@ -19,6 +19,18 @@ from ml_workspace.storage import BlobStore, Workspace
 CSV = b"feature,target\n1,0\n2,1\n"
 
 
+def storage_report(verified, orphans=()):
+    return {
+        "status": "warnings" if orphans else "healthy",
+        "verified_blobs": verified,
+        "counts": dict(missing=0, damaged=0, unreferenced=len(orphans), temporary=0),
+        "missing_blobs": [],
+        "damaged_blobs": [],
+        "orphan_blobs": list(orphans),
+        "temporary_files": [],
+    }
+
+
 @pytest.fixture
 def workspace(tmp_path):
     workspace = Workspace.initialize(tmp_path / "workspace")
@@ -71,7 +83,7 @@ def test_import_retry_and_logical_versions(workspace):
         assert second["id"] != first["id"]
         assert second["digest"] == first["digest"]
         assert upload(api, name="other", operation_id=operation_id).status_code == 409
-        assert api.get("/api/v1/storage/check").json() == {"verified_blobs": 1, "orphan_blobs": []}
+        assert api.get("/api/v1/storage/check").json() == storage_report(1)
 
 
 def test_parent_must_be_completed_and_share_dataset_and_experiment(workspace):
@@ -132,7 +144,7 @@ def test_rejected_csv_leaves_no_files(workspace, content, detail):
         assert response.json()["detail"] == detail
         assert api.get("/api/v1/dataset-versions").json()["total"] == before
         assert not list(workspace.blobs.glob("upload-*"))
-        assert api.get("/api/v1/storage/check").json() == {"verified_blobs": 0, "orphan_blobs": []}
+        assert api.get("/api/v1/storage/check").json() == storage_report(0)
 
 
 def test_rejected_csv_preserves_shared_blob(workspace):
@@ -148,7 +160,7 @@ def test_rejected_csv_preserves_shared_blob(workspace):
         assert response.content == CSV
         assert hashlib.sha256(response.content).hexdigest() == version["digest"]
         assert api.get("/api/v1/dataset-versions").json()["total"] == 1
-        assert api.get("/api/v1/storage/check").json() == {"verified_blobs": 1, "orphan_blobs": []}
+        assert api.get("/api/v1/storage/check").json() == storage_report(1)
         assert not list(workspace.blobs.glob("upload-*"))
 
 
@@ -195,10 +207,9 @@ def test_failed_metadata_commit_reports_published_blob(workspace):
         WorkspaceService(workspace).ingest(io.BytesIO(CSV), "example", "data.csv", str(uuid4()))
     with TestClient(create_app(workspace.root)) as api:
         assert api.get("/api/v1/dataset-versions").json()["total"] == 0
-        assert api.get("/api/v1/storage/check").json() == {
-            "verified_blobs": 0,
-            "orphan_blobs": [hashlib.sha256(CSV).hexdigest()],
-        }
+        response = api.get("/api/v1/storage/check")
+        assert response.status_code == 200
+        assert response.json() == storage_report(0, [hashlib.sha256(CSV).hexdigest()])
     assert not list(workspace.blobs.glob("upload-*"))
 
 

@@ -35,7 +35,7 @@ Use **Import CSV** to save a named snapshot, then open **Inspect dataset**. Revi
 
 Empty and whitespace-only cells count as missing. A column is constant when every observed nonblank value has the same text. An entirely blank column is counted separately. Numeric NaN and infinity count as non-finite even in a mixed text column. The finite range excludes them. These checks identify columns worth investigating. Whether a value is valid for a particular experiment depends on the dataset and task.
 
-The explorer automatically checks the latest snapshot up to 1 MiB. Larger snapshots can be scanned on request. Opening a dataset detail runs a full profile of that version. The import limit is 100 MiB per file. **Check storage integrity** checks file digests and reports unreferenced blobs. It leaves the stored files in place.
+The explorer automatically checks the latest snapshot up to 1 MiB. Larger snapshots can be scanned on request. Opening a dataset detail runs a full profile of that version. The import limit is 100 MiB per file. **Check storage integrity** shows the verified count and lists missing, damaged, unreferenced and temporary files. **Needs attention** means the findings are safe to leave. **Integrity fault** identifies referenced files requiring recovery. **Check could not finish** means the inventory is incomplete. See the [recovery steps](operations.md#reading-a-storage-check).
 
 ## Inspect training logs
 

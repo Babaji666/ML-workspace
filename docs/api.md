@@ -25,7 +25,7 @@ The default base URL is `http://127.0.0.1:8000`. The browser dashboard opens at 
 | `POST /runs/{run_id}/finish` | JSON `status`, default `COMPLETED`, and optional `error_message` for `FAILED` | 200 with the terminal run |
 | `POST /runs/{run_id}/artifacts` | Multipart `name` and `file` | 200 with name, digest, and byte count |
 | `GET /runs/{run_id}/artifacts/{name}` | Run ID and artifact name | 200 with verified binary bytes |
-| `GET /storage/check` | None | 200 with `verified_blobs` and `orphan_blobs` |
+| `GET /storage/check` | None | 200 for healthy or warnings, 409 for integrity faults, 500 for an incomplete scan |
 
 Use `Client.tracked_run` to preserve training exceptions and their terminal status together. [Run log guide](run-logs.md)
 
@@ -62,11 +62,26 @@ Run responses include a nullable `parent_run_id`. Comparison returns HTTP 200 fo
 | 400 | Malformed body or request |
 | 403 | Disallowed hostname on the local server or cross-origin browser write |
 | 404 | Unknown run, version, or artifact |
-| 409 | Retry conflict, immutable value conflict, invalid run state, or another browser rerun in progress |
+| 409 | Retry conflict, immutable value conflict, invalid run state, another browser rerun in progress, or a completed storage scan with missing or damaged references |
 | 413 | HTTP request size limit exceeded |
 | 422 | Validation error, such as invalid fields, malformed CSV or unmet recipe prerequisites |
 | 500 | Local storage, database, or integrity failure |
 | 503 | Local rerun worker unavailable |
 | 504 | Local rerun exceeded its time limit |
 
-Application errors return a JSON `detail` string. Request validation can return a `detail` list with `loc`, `msg`, and `type` per error. The SDK raises `WorkspaceAPIError` for HTTP errors. Transport failures use httpx exceptions.
+A completed storage scan with HTTP 409 returns the report below. Other application errors return a JSON `detail` string. Request validation can return a `detail` list with `loc`, `msg`, and `type` per error. The SDK raises `WorkspaceAPIError` for HTTP errors. Transport failures use httpx exceptions.
+
+
+### Storage integrity report
+
+Every completed scan returns the same fields. `status` is `healthy`, `warnings` or `faults`. `verified_blobs` counts referenced files whose SHA-256 matched. `counts` contains integer totals named `missing`, `damaged`, `unreferenced` and `temporary`. The four lists are always present and sorted. Empty categories have zero counts and empty lists.
+
+| Field | Entries |
+| --- | --- |
+| `missing_blobs`, `damaged_blobs` | Objects containing the expected `digest` and diagnostic `message`, sorted by digest |
+| `orphan_blobs` | Published fingerprints absent from the metadata snapshot |
+| `temporary_files` | Workspace-relative paths such as `blobs/upload-example` |
+
+HTTP 200 covers both healthy scans and scans with warnings alone. Any missing or damaged reference produces HTTP 409 with the complete report, including concurrent warnings. A scan that cannot finish returns HTTP 500 with a `detail` message. Previously a missing or damaged reference returned HTTP 500 at the first finding, and successful responses contained only `verified_blobs` and `orphan_blobs`. Clients that enforce an exact response shape must update.
+
+The Python SDK returns the report for HTTP 200 and raises `ml_workspace.sdk.StorageIntegrityError` with the complete report on `.report` for a confirmed fault. Other scan failures use the normal request error path.

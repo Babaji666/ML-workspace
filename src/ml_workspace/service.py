@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from ml_workspace.database import Database
 from ml_workspace.errors import Conflict, InvalidInput, NotFound
-from ml_workspace.storage import BlobStore, Workspace
+from ml_workspace.storage import BlobStore, DamagedBlob, MissingBlob, Workspace
 
 
 def timestamp() -> str:
@@ -261,10 +261,36 @@ class WorkspaceService:
         return self.store.path(digest).read_bytes()
 
     def check(self) -> dict:
-        """Detect corrupt/missing content and unreferenced blobs without deleting files."""
-        with self.database.connect() as connection:
+        """Report all observed integrity findings without mutating the workspace."""
+        with self.database.connect(read_only=True) as connection:
             expected = {row[0] for row in connection.execute("SELECT digest FROM blobs")}
-        for digest in expected:
-            self.store.verify(digest)
-        stored = {path.name for path in self.store.root.glob("*/*") if path.is_file()}
-        return {"verified_blobs": len(expected), "orphan_blobs": sorted(stored - expected)}
+        missing = []
+        damaged = []
+        for digest in sorted(expected):
+            try:
+                self.store.verify(digest)
+            except MissingBlob as error:
+                missing.append({"digest": digest, "message": str(error)})
+            except DamagedBlob as error:
+                damaged.append({"digest": digest, "message": str(error)})
+        published, temporary = self.store.inventory()
+        orphans = sorted(published - expected)
+        status = "healthy"
+        if missing or damaged:
+            status = "faults"
+        elif orphans or temporary:
+            status = "warnings"
+        return {
+            "status": status,
+            "verified_blobs": len(expected) - len(missing) - len(damaged),
+            "counts": {
+                "missing": len(missing),
+                "damaged": len(damaged),
+                "unreferenced": len(orphans),
+                "temporary": len(temporary),
+            },
+            "missing_blobs": missing,
+            "damaged_blobs": damaged,
+            "orphan_blobs": orphans,
+            "temporary_files": temporary,
+        }

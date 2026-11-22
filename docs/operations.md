@@ -30,7 +30,16 @@ Version `0.2.0rc1` upgrades the database from schema 3 to 4. Older runs can have
 | Windows cannot replace `mlw.exe` | Stop the running API before syncing or reinstalling. |
 | `Run does not exist` | Use the actual returned ID and confirm the API is serving the intended workspace. |
 | Run stays `RUNNING` after interruption | Confirm the trainer has stopped. Read `mlw show-logs ID`, then use `mlw finish-run ID --status FAILED --error-message "Trainer stopped before completion"` with the actual run ID and observed reason. See [run log recovery](run-logs.md). |
-| Unreferenced blobs | Run `mlw check-storage` after imports finish. Record the report and inspect with the API stopped. The check leaves files in place. |
+| Unreferenced blobs or temporary uploads | Safe to leave. A published blob can belong to an import awaiting its database commit. A temporary path can be an active upload. Let writers finish and repeat the check before investigating persistent warnings. |
 | Missing or corrupt blob | Stop the API and verify a backup before switching to it. Record the affected digest and failed operation. |
 
 For a reproducible bug report, capture the command, sanitized error, application and Python versions, and the smallest shareable input that reproduces it.
+
+
+### Reading a storage check
+
+`mlw check-storage` prints the complete JSON report and exits 0 for healthy scans and warnings. For integrity faults it prints the complete report and exits 1. If the scan cannot finish, it exits nonzero with an error. Check server availability, read permissions and database access, then retry.
+
+For missing or damaged files, preserve the complete report, stop writers and the server, and retain the affected workspace. Restore a known backup to a separate directory. Verify that copy and read a known dataset and artifact before switching. Scanning never repairs, moves or deletes files.
+
+A scan reads every referenced byte to recompute SHA-256 and enumerates stored files. Time and disk traffic grow with referenced data size and file count. Schedule large scans outside heavy training or imports. The metadata and filesystem observations occur at different times, so repeat during a quiet period for a stable inventory.

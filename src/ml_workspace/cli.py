@@ -7,7 +7,7 @@ from pathlib import Path
 import httpx
 
 from ml_workspace.errors import WorkspaceError
-from ml_workspace.sdk import Client, WorkspaceAPIError
+from ml_workspace.sdk import Client, StorageIntegrityError, WorkspaceAPIError
 
 
 def main() -> None:
@@ -56,6 +56,9 @@ def main() -> None:
     args = parser.parse_args()
     try:
         result = execute(args)
+    except StorageIntegrityError as error:
+        print(json.dumps(error.report, indent=2))
+        parser.exit(1)
     except (WorkspaceError, WorkspaceAPIError, OSError, httpx.HTTPError) as error:
         parser.exit(1, f"Error: {error}\n")
     if result is not None:

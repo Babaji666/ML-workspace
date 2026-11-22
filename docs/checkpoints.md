@@ -86,3 +86,19 @@ Added regressions in [the browser/API suite](../frontend/e2e/workspace-audit.spe
 Three expectations failed before fixes. Storage verification stops at the first missing or damaged referenced file, so cumulative damage and orphan files cannot all be identified in one check. The disposable copy retained identical paths and bytes across each inspection, and the original fixture remained intact. Chromium Tab navigation left the import dialog's DOM focus boundary. Escape independently closed the dialog and restored focus. With a dataset name entered and no file selected, the disabled Save button gave no file-selection message.
 
 The full suites reported 42 Python tests passing, one failing and one existing warning, and 22 Playwright tests passing with two failing. Ruff lint, Ruff formatting and Prettier passed. Product fixes await a separate decision.
+
+
+## 2026-11-22 · Read-only storage integrity report
+
+Every completed scan returns a sorted inventory with counts. Unreferenced published content and temporary uploads are warnings (HTTP 200, CLI exit 0). Any missing or damaged referenced file yields the full report (HTTP 409, CLI exit 1). An unreadable database or filesystem yields an incomplete scan (HTTP 500). The CLI, SDK, OpenAPI and dashboard preserve the distinction. See the [contract](api.md#storage-integrity-report) and [recovery steps](operations.md#reading-a-storage-check).
+
+The existing cumulative-damage test passed with all original assertions intact. New coverage found two examples per category alongside a healthy reference and verified identical workspace paths and bytes after inspection. Removing the test database produced HTTP 500 without recreating it. The orphan-only commit-failure test now asserts HTTP 200, the exact orphan digest, zero verified files, warning status, all counts and empty remaining lists. Three healthy-response assertions also check the expanded exact body.
+
+Verification on the rebuilt dashboard: 44 Python tests passed with one upstream Starlette warning. Ruff lint and formatting passed (44 formatted files). Playwright passed 23 tests, including the new storage dialog test. The TypeScript/Vite production build and Prettier passed.
+
+### Outstanding failures
+
+- Import dialog keyboard navigation: Tab can leave the dialog's focus boundary.
+- Import dialog empty selection: attempting Save without a CSV gives no guidance.
+
+Both browser failures were recorded in the preceding audit. Next action: address these import-dialog regressions separately.
