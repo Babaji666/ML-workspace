@@ -7,6 +7,8 @@ import hashlib
 import io
 import json
 import multiprocessing
+import os
+import pickle
 import platform
 import runpy
 import socket
@@ -15,12 +17,16 @@ import subprocess
 import tempfile
 import time
 from datetime import UTC, datetime
+from fnmatch import fnmatch
 from importlib.metadata import distributions
 from pathlib import Path
 from unittest.mock import patch
 
 import httpx
+import numpy as np
 import uvicorn
+from sklearn.datasets import make_classification
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import Pipeline
 from starlette.applications import Starlette
 from starlette.routing import Mount
@@ -155,35 +161,219 @@ def summary(samples):
     }
 
 
-def tracking(root, connect, repeats, train):
+REQUEST_CLASSES = {
+    "dataset-versions": "dataset_transfer",
+    "runs": "run_creation",
+    "values": "parameter_metric_logging",
+    "logs": "run_message_logging",
+    "artifacts": "artifact_uploads",
+    "finish": "finish",
+}
+TIMINGS = ("total_ms", "training_only_ms")
+
+
+def tracked_trial(train, client, folder):
+    requests = []
+
+    def start(request):
+        request.extensions["benchmark_start"] = time.perf_counter_ns()
+
+    def finish(response):
+        request = response.request
+        response.read()
+        elapsed = (time.perf_counter_ns() - request.extensions["benchmark_start"]) / 1_000_000
+        parts = request.url.path.split("/api/v1/", 1)[1].split("/")
+        kind = REQUEST_CLASSES.get(parts[-1], "other")
+        if parts[0] == "dataset-versions":
+            kind = "dataset_transfer"
+        run_id = parts[1] if len(parts) > 1 and parts[0] == "runs" else None
+        if kind == "run_creation" and response.is_success:
+            run_id = response.json()["id"]
+        requests.append(
+            {
+                "class": kind,
+                "method": request.method,
+                "run_id": run_id,
+                "elapsed_ms": elapsed,
+                "uploaded_bytes": int(request.headers.get("content-length", 0)),
+            }
+        )
+
+    client.http.event_hooks["request"].append(start)
+    client.http.event_hooks["response"].append(finish)
+    try:
+        trial = training_trial(train, client, folder)
+    finally:
+        client.http.event_hooks["request"].remove(start)
+        client.http.event_hooks["response"].remove(finish)
+    by_model_run = {}
+    for request in requests:
+        run_id = request["run_id"]
+        if run_id is not None:
+            totals = by_model_run.setdefault(
+                run_id, {"request_count": 0, "uploaded_bytes": 0, "elapsed_ms": 0.0}
+            )
+            totals["request_count"] += 1
+            totals["uploaded_bytes"] += request["uploaded_bytes"]
+            totals["elapsed_ms"] += request["elapsed_ms"]
+    trial["http"] = {
+        "request_count": len(requests),
+        "uploaded_bytes": sum(req["uploaded_bytes"] for req in requests),
+        "requests": requests,
+        "by_model_run": by_model_run,
+    }
+    return trial
+
+
+def timing_outliers(samples, positions):
+    median = statistics.median(samples)
+    return [
+        {**position, "ms": value, "median_ms": median}
+        for position, value in zip(positions, samples, strict=True)
+        if median > 0 and value > 3 * median
+    ]
+
+
+def tracking(root, connect, repeats, train, prefix=""):
     pairs = []
     for index in range(repeats + 1):
         order = ["untracked", "tracked"] if index % 2 else ["tracked", "untracked"]
         pair = {"order": order, "pair": index}
         for condition in order:
-            folder = inside(root, root / f"{condition}-{index}" / "example")
+            name = f"{prefix}{condition}-{index}"
+            folder = inside(root, root / name / "example")
             folder.mkdir(parents=True)
             if condition == "tracked":
-                with connect(f"tracked-{index}") as client:
-                    pair[condition] = training_trial(train, client, folder)
+                with connect(name) as client:
+                    pair[condition] = tracked_trial(train, client, folder)
             else:
                 pair[condition] = training_trial(train, OfflineClient(), folder)
-        for metric in ("total_ms", "training_only_ms"):
-            pair.setdefault("difference", {})[metric] = (
-                pair["tracked"][metric] - pair["untracked"][metric]
-            )
+        pair["difference"] = {
+            metric: pair["tracked"][metric] - pair["untracked"][metric] for metric in TIMINGS
+        }
         if index:
             pairs.append(pair)
+
+    conditions = ("tracked", "untracked", "difference")
+    summaries = {}
+    outliers = []
+    for condition in conditions:
+        summaries[condition] = {}
+        for metric in TIMINGS:
+            samples = [pair[condition][metric] for pair in pairs]
+            summaries[condition][metric] = summary(samples)
+            positions = [
+                {
+                    "pair": pair["pair"],
+                    "condition": condition,
+                    "metric": metric,
+                    "position": pair["order"].index(condition) + 1
+                    if condition != "difference"
+                    else None,
+                }
+                for pair in pairs
+            ]
+            outliers.extend(timing_outliers(samples, positions))
+
+    http = {}
+    classes = dict.fromkeys([*REQUEST_CLASSES.values(), "other"])
+    for kind in classes:
+        groups = [
+            [req for req in pair["tracked"]["http"]["requests"] if req["class"] == kind]
+            for pair in pairs
+        ]
+        if not any(groups):
+            continue
+        times = [sum(req["elapsed_ms"] for req in group) for group in groups]
+        http[kind] = {
+            "request_count": [len(group) for group in groups],
+            "uploaded_bytes": [sum(req["uploaded_bytes"] for req in group) for group in groups],
+            "per_trial_ms": summary(times),
+            "per_request_ms": summary([req["elapsed_ms"] for group in groups for req in group]),
+        }
+        outliers.extend(
+            timing_outliers(
+                times,
+                [
+                    {
+                        "pair": pair["pair"],
+                        "position": pair["order"].index("tracked") + 1,
+                        "condition": "tracked",
+                        "metric": kind,
+                    }
+                    for pair in pairs
+                ],
+            )
+        )
     return {
         "pairs": pairs,
-        "summary_ms": {
-            condition: {
-                metric: summary([pair[condition][metric] for pair in pairs])
-                for metric in ("total_ms", "training_only_ms")
+        "summary_ms": summaries,
+        "http_by_class": http,
+        "outliers": outliers,
+        "order_effect_ms": {
+            position: {
+                metric: summary(samples)
+                if (
+                    samples := [
+                        pair["difference"][metric]
+                        for pair in pairs
+                        if pair["order"][index] == "tracked"
+                    ]
+                )
+                else None
+                for metric in TIMINGS
             }
-            for condition in ("tracked", "untracked", "difference")
+            for index, position in enumerate(("tracked_first", "tracked_second"))
         },
     }
+
+
+def forest_trainer(root, seed, rows, trees):
+    columns = 16
+    features, target = make_classification(
+        n_samples=rows, n_features=columns, n_informative=8, random_state=seed
+    )
+    source = inside(root, root / "forest.csv")
+    np.savetxt(
+        source,
+        np.column_stack((features, target)),
+        delimiter=",",
+        fmt="%.8g",
+        header=",".join([*(f"x{i}" for i in range(columns)), "target"]),
+        comments="",
+    )
+
+    def train(client, folder):
+        dataset = client.ingest_csv(source, "synthetic-forest")
+        matrix = np.loadtxt(
+            io.BytesIO(client.dataset_bytes(dataset["id"])), delimiter=",", skiprows=1
+        )
+        features, labels = matrix[:, :-1], matrix[:, -1]
+        split = len(matrix) * 4 // 5
+        model = Pipeline(
+            [
+                (
+                    "classifier",
+                    RandomForestClassifier(
+                        n_estimators=trees, max_depth=12, n_jobs=1, random_state=seed
+                    ),
+                ),
+            ]
+        )
+        with client.tracked_run(dataset["id"], "synthetic-forest") as run_id:
+            client.log_message(run_id, f"Fitting the forest on {split} rows.")
+            model.fit(features[:split], labels[:split])
+            client.log_values(
+                run_id,
+                parameters={"trees": trees, "seed": seed},
+                metrics={"validation_accuracy": model.score(features[split:], labels[split:])},
+            )
+            path = folder / "forest.pkl"
+            with path.open("wb") as handle:
+                pickle.dump(model, handle)
+            client.log_artifact(run_id, path)
+
+    return train
 
 
 def disk_sizes(root, name):
@@ -251,6 +441,11 @@ def integrity(root, connect, cases, repeats):
                 "first_scan_ms": samples[0],
                 "later_scans_ms": samples[1:],
                 "later_summary_ms": summary(samples[1:]) if len(samples) > 1 else None,
+                "outliers": timing_outliers(
+                    samples[1:], [{"position": i} for i in range(2, len(samples) + 1)]
+                )
+                if len(samples) > 1
+                else [],
             }
         )
     return results
@@ -306,6 +501,111 @@ def environment():
         "git_commit": command_output("git", "rev-parse", "HEAD"),
         "git_clean": status == "" if status is not None else None,
     }
+
+
+def storage_environment(root):
+    record = {
+        "drive": root.drive or None,
+        "filesystem": None,
+        "defender_path_exclusion": None,
+        "known_sync_folder": None,
+    }
+    if platform.system() != "Windows":
+        raw = command_output("findmnt", "-n", "-o", "SOURCE,FSTYPE", "--target", str(root))
+        if raw:
+            record["drive"], record["filesystem"] = raw.split(maxsplit=1)
+        return record
+
+    volume = ctypes.create_unicode_buffer(32768)
+    filesystem = ctypes.create_unicode_buffer(256)
+    kernel = ctypes.windll.kernel32
+    if kernel.GetVolumePathNameW(str(root), volume, len(volume)):
+        record["drive"] = volume.value
+        if kernel.GetVolumeInformationW(
+            volume.value, None, 0, None, None, None, filesystem, len(filesystem)
+        ):
+            record["filesystem"] = filesystem.value
+
+    locations = [os.getenv(name) for name in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial")]
+    if any(value and root.is_relative_to(Path(value).resolve()) for value in locations):
+        record["known_sync_folder"] = "OneDrive"
+
+    raw = command_output(
+        "powershell",
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "$ErrorActionPreference='Stop'; ConvertTo-Json -InputObject "
+        "@((Get-MpPreference).ExclusionPath) -Compress",
+    )
+    if raw:
+        exclusions = json.loads(raw)
+        ancestors = (root, *root.parents)
+        record["defender_path_exclusion"] = any(
+            fnmatch(str(path), os.path.normpath(os.path.expandvars(pattern)))
+            for pattern in exclusions
+            if pattern
+            for path in ancestors
+        )
+    return record
+
+
+def timing_row(label, values):
+    order = ("median", "min", "max", "mean", "stdev")
+    if values is None:
+        return f"| {label} | 0 | — | — | — | — | — |"
+    cells = [f"{values[key]:.3f}" if values[key] is not None else "—" for key in order]
+    return f"| {label} | {values['n']} | " + " | ".join(cells) + " |"
+
+
+def detail_tables(title, workload):
+    headings = "| Timing (ms) | N | Median | Min | Max | Mean | Sample SD |"
+    separators = "|---|---:|---:|---:|---:|---:|---:|"
+    lines = ["", f"## {title}", "", headings, separators]
+    for condition, metrics in workload["summary_ms"].items():
+        for metric, stats in metrics.items():
+            lines.append(timing_row(f"{condition} {metric}", stats))
+    for position, metrics in workload["order_effect_ms"].items():
+        for metric, stats in metrics.items():
+            lines.append(timing_row(f"difference, {position} {metric}", stats))
+    for kind, group in workload["http_by_class"].items():
+        lines.append(timing_row(f"{kind} per request", group["per_request_ms"]))
+        lines.append(timing_row(f"{kind} per tracked trial", group["per_trial_ms"]))
+    lines.extend(
+        [
+            "",
+            "| Tracked pair | Position in pair | HTTP requests | Uploaded body bytes |",
+            "|---:|---:|---:|---:|",
+        ]
+    )
+    for pair in workload["pairs"]:
+        http = pair["tracked"]["http"]
+        position = pair["order"].index("tracked") + 1
+        lines.append(
+            f"| {pair['pair']} | {position} | {http['request_count']} | {http['uploaded_bytes']} |"
+        )
+    lines.extend(
+        [
+            "",
+            "| HTTP class | Median requests per trial | Median uploaded body bytes per trial |",
+            "|---|---:|---:|",
+        ]
+    )
+    for kind, group in workload["http_by_class"].items():
+        lines.append(
+            f"| {kind} | {statistics.median(group['request_count']):g} | "
+            f"{statistics.median(group['uploaded_bytes']):g} |"
+        )
+    lines.extend(["", "Trials above three times their positive group median:", ""])
+    if not workload["outliers"]:
+        lines.append("None.")
+    for item in workload["outliers"]:
+        position = item["position"] or "paired difference"
+        lines.append(
+            f"- Pair {item['pair']}, position {position}, {item['condition']} "
+            f"{item['metric']}: {item['ms']:.3f} ms vs median {item['median_ms']:.3f} ms."
+        )
+    return lines
 
 
 def markdown(result):
@@ -365,6 +665,26 @@ def markdown(result):
             "",
         ]
     )
+    lines.extend(detail_tables("Wine tracking detail", result["tracking"]))
+    lines.extend(detail_tables("Synthetic RandomForest tracking", result["forest_tracking"]))
+    lines.extend(
+        [
+            "",
+            "## Integrity scan summaries",
+            "",
+            "| Timing (ms) | N | Median | Min | Max | Mean | Sample SD |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for row in result["integrity"]:
+        lines.append(timing_row(row["case"] + " later scans", row["later_summary_ms"]))
+    for row in result["integrity"]:
+        for flag in row["outliers"]:
+            lines.append(
+                f"- {row['case']} scan {flag['position']}: {flag['ms']:.3f} ms vs "
+                f"later-scan median {flag['median_ms']:.3f} ms."
+            )
+    lines.append("")
     return "\n".join(lines)
 
 
@@ -373,6 +693,7 @@ def measure(options, train, register, server=local_api):
     cases = [(f"check-{count}", count, 16_384) for count in options.integrity_counts]
     cases.append(("check-large", options.large_files, options.large_bytes))
     names = [
+        *(f"forest-tracked-{index}" for index in range(options.forest_pairs + 1)),
         *(f"tracked-{index}" for index in range(options.repeats + 1)),
         *(f"dedup-{count}" for count in options.dedup_counts),
         *(name for name, _, _ in cases),
@@ -383,8 +704,14 @@ def measure(options, train, register, server=local_api):
         source_dir.mkdir()
         register(OfflineClient(), source_dir)
         source = inside(root, source_dir / "wine.csv")
+        if options.fsync_check:
+            result["environment"]["fsync_check"] = storage_environment(root)
+        forest = forest_trainer(root, options.seed, options.forest_rows, options.forest_trees)
         with server(root, names) as connect:
             result["tracking"] = tracking(root, connect, options.repeats, train)
+            result["forest_tracking"] = tracking(
+                root, connect, options.forest_pairs, forest, prefix="forest-"
+            )
             result["deduplication"] = deduplication(root, connect, source, options.dedup_counts)
             result["integrity"] = integrity(root, connect, cases, options.integrity_repeats)
     output = Path(options.output_dir)
@@ -413,10 +740,16 @@ def main():
     parser.add_argument("--integrity-repeats", type=int, default=5)
     parser.add_argument("--large-files", type=int, default=10)
     parser.add_argument("--large-bytes", type=int, default=10 * MIB)
+    parser.add_argument("--forest-pairs", type=int, default=5)
+    parser.add_argument("--forest-rows", type=int, default=24_000)
+    parser.add_argument("--forest-trees", type=int, default=50)
+    parser.add_argument("--fsync-check", action="store_true")
     parser.add_argument("--notes", default="")
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     parser.add_argument("--output-dir", default=f"work/measurements/{stamp}")
     options = parser.parse_args()
+    if options.forest_pairs < 5 or options.forest_rows < 20 or options.forest_trees < 1:
+        parser.error("Use at least 5 forest pairs, 20 rows and 1 tree.")
     output = Path(options.output_dir)
     if (
         output.anchor

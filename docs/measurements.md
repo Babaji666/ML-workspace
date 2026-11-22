@@ -22,3 +22,13 @@ The ignored `work/measurements/<timestamp>` folder contains `results.json` and `
 
 To publish a result, deliberately copy the selected Markdown tables into a tracked documentation file. Include the run's Git revision, machine, power settings, sample sizes and methodological limits with the numbers. Review the documentation diff before staging it. Temporary workspaces and raw result folders can stay local.
 
+
+## Request breakdown and heavier workload
+
+The client times each HTTP request from dispatch through reading the complete response body. This includes loopback transport and server work. The breakdown separates dataset transfer, run creation, parameter and metric logging, run messages, artifact uploads and finish. Uploaded bytes are HTTP request-body bytes, including multipart framing and JSON. JSON keeps each request, model-run totals and shared dataset traffic. The Markdown reports per-request and per-trial timing distributions and per-trial traffic. The request timers do not account for all client-side work in the end-to-end timer.
+
+Median, minimum and maximum come first in the detailed tables. Mean and sample standard deviation follow. Trials above three times their positive group median are identified by pair and position. A paired difference has a pair number and no individual trial position. Later integrity scans are compared within each case, separately from its first scan. The order-effect tables split the paired differences by whether tracking ran first or second.
+
+The synthetic RandomForest defaults to five measured pairs, one discarded warm-up per condition, 24,000 rows and 16 features with 50 trees on one training thread. The shared CSV is generated before timing. Use the reported fit time to check the roughly 2–10 second target on your machine. Use the forest row and tree options to adjust the workload. This comparison also changes CSV and artifact sizes and the number of HTTP calls. It can show whether overhead differs between these workloads, but it cannot isolate training duration as the cause.
+
+Pass `--fsync-check` to record the temporary data folder's volume and filesystem when available. On Windows it also checks Defender path exclusions if the current account can read them and checks the OneDrive roots advertised to the process. Unknown values appear as null. The option reads settings and leaves Defender, sync and filesystem configuration alone. Use `--notes` for known sync tools or exclusions that automatic detection misses.

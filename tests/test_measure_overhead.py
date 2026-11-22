@@ -51,6 +51,10 @@ def test_measurement_outputs_and_cleanup(tmp_path, monkeypatch):
         large_bytes=4096,
         output_dir="reports",
         notes="tiny smoke test",
+        forest_pairs=2,
+        forest_rows=32,
+        forest_trees=2,
+        fsync_check=False,
     )
     script["measure"](options, train, register, server)
     result = json.loads((tmp_path / "reports/results.json").read_text(encoding="utf-8"))
@@ -71,3 +75,15 @@ def test_measurement_outputs_and_cleanup(tmp_path, monkeypatch):
     assert "Fit only" in report
     assert "First scan (ms)" in report
     assert roots and all(not root.exists() for root in roots)
+
+    tracked = pairs[0]["tracked"]["http"]
+    assert tracked["request_count"] == 4
+    assert tracked["uploaded_bytes"] > 0
+    assert [req["class"] for req in tracked["requests"]] == [
+        "dataset_transfer",
+        "dataset_transfer",
+        "run_creation",
+        "finish",
+    ]
+    assert result["tracking"]["order_effect_ms"]["tracked_first"]["total_ms"]["n"] == 1
+    assert len(result["forest_tracking"]["pairs"]) == 2
