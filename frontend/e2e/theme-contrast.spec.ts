@@ -76,10 +76,38 @@ for (const theme of ["light", "dark"] as const) {
               failureSummary,
             })),
           );
+        const reviewed = await Promise.all(
+          nodes(incomplete).map(async (node) => {
+            const selector = node.target[0];
+            if (typeof selector !== "string")
+              throw Error("Unexpected axe frame selector");
+            const measured = await page
+              .locator(selector)
+              .evaluate((element) => {
+                const layers = [];
+                let surface: Element | null = element;
+                while (surface) {
+                  layers.push(getComputedStyle(surface).backgroundColor);
+                  surface = surface.parentElement;
+                }
+                const style = getComputedStyle(element);
+                return {
+                  text: element.textContent?.trim(),
+                  color: style.color,
+                  gradient:
+                    style.backgroundClip === "text"
+                      ? style.backgroundImage
+                      : "none",
+                  layers,
+                };
+              });
+            return { ...node, measured };
+          }),
+        );
         results.push({
           view,
           violations: nodes(violations),
-          incomplete: nodes(incomplete),
+          incomplete: reviewed,
         });
       };
       for (const view of views) {
