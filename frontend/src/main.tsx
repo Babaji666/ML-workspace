@@ -11,6 +11,7 @@ import { ErrorBox, Icon, Overview, useData } from "./shared";
 import { PanelLeftClose, PanelLeftOpen, Moon, Sun } from "lucide-react";
 import { CommandPalette } from "./CommandPalette";
 import { useShellPreferences } from "./preferences";
+import "./theme.css";
 import "./style.css";
 import "./workbench.css";
 
@@ -276,7 +277,13 @@ function Dashboard() {
             >
               <Icon name="refresh" size={16} />
             </button>
-            <WorkspaceActions onRefresh={refresh} />
+            <WorkspaceActions
+              onRefresh={refresh}
+              primaryImport={
+                (section === "runs" && !id) ||
+                (section === "datasets" && !params.get("version"))
+              }
+            />
           </div>
         </header>
         <main id="main-content" ref={main} tabIndex={-1}>

@@ -487,7 +487,11 @@ function LoadedRun({
           </a>
           <button
             type="button"
-            className="rv-button rv-primary"
+            className={
+              section === "Overview" && run.local_runner_available
+                ? "rv-button"
+                : "rv-button rv-primary"
+            }
             onClick={() => onCompare(run.id)}
           >
             Compare run →

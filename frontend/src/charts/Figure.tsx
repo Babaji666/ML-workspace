@@ -28,16 +28,11 @@ Chart.register(
   Legend,
   Title,
 );
-export const seriesColors = [
-  "#8263d3",
-  "#19858e",
-  "#c37527",
-  "#bc5279",
-  "#4682b4",
-  "#769035",
-  "#a2639f",
-  "#5d7892",
-];
+export const seriesColors = Array.from({ length: 8 }, (_, index) =>
+  getComputedStyle(document.documentElement)
+    .getPropertyValue(`--chart-series-${index + 1}`)
+    .trim(),
+);
 
 export function Figure<T extends ChartType>({
   config,

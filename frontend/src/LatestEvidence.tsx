@@ -57,7 +57,7 @@ export function LatestEvidence({
         ) : run ? (
           <div className="evidence-body">
             <div className="evidence-owner">
-              <span className="stat-icon violet">
+              <span className="stat-icon neutral-icon">
                 <Icon name="flask" />
               </span>
               <div>
@@ -133,7 +133,7 @@ export function LatestEvidence({
           {latest ? (
             <>
               <div className="evidence-owner">
-                <span className="stat-icon teal">
+                <span className="stat-icon neutral-icon">
                   <Icon name="data" />
                 </span>
                 <div>

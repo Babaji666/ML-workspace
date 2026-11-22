@@ -21,28 +21,24 @@ export function Summary({ overview }: { overview?: Overview }) {
       name: "Tracked runs",
       value: overview?.runs,
       icon: "flask",
-      color: "violet",
       link: "#/runs",
     },
     {
       name: "Experiments",
       value: overview?.experiments,
       icon: "layers",
-      color: "blue",
       link: "#/experiments",
     },
     {
       name: "Dataset versions",
       value: overview?.dataset_versions,
       icon: "data",
-      color: "teal",
       link: "#/datasets",
     },
     {
       name: "Artifacts",
       value: overview?.artifacts,
       icon: "box",
-      color: "apricot",
       link: "#/help?topic=artifacts",
     },
   ] as const;
@@ -50,7 +46,7 @@ export function Summary({ overview }: { overview?: Overview }) {
     <div className="summary-grid">
       {cards.map((card) => (
         <a className="stat" key={card.name} href={card.link}>
-          <div className={"stat-icon " + card.color}>
+          <div className="stat-icon">
             <Icon name={card.icon} size={20} />
           </div>
           <div>
@@ -111,7 +107,9 @@ function NextSteps({
                   : "#/help?topic=first-run"
             }
           >
-            <span className="mini-icon teal">
+            <span
+              className={"mini-icon " + (failed ? "failed" : "neutral-icon")}
+            >
               <Icon
                 name={failed ? "alert" : latestDataset ? "microscope" : "flask"}
               />
@@ -142,7 +140,7 @@ function NextSteps({
               : "#/help?topic=comparison"
           }
         >
-          <span className="mini-icon violet">
+          <span className="mini-icon neutral-icon">
             <Icon name="compare" />
           </span>
           <span>

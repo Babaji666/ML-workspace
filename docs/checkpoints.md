@@ -169,3 +169,30 @@ The full run used `--fsync-check` on AC power with the Balanced plan. It measure
 Wine used 10 pairs. Median paired end-to-end overhead was 276.778 ms, with a 214.965–314.776 ms range. It was 283.268 ms when tracking ran first and 274.918 ms when tracking ran second. Each tracked invocation sent 18 requests and 34,254 uploaded body bytes. The RandomForest used five pairs and had median fit times of 2,287.876 ms tracked and 2,260.018 ms untracked. Its median paired overhead was 291.635 ms, with a 220.197–326.642 ms range. It was 273.420 ms when tracking ran first and 291.635 ms when tracking ran second. Each tracked invocation sent seven requests and 8,979,204 uploaded body bytes. Forest run creation in pair 1, position 2, took 52.924 ms against a 15.972 ms median and was flagged.
 
 Absolute overhead was similar in these two workloads despite the longer forest fit. The measurements also changed upload sizes and request counts, so they cannot isolate the effect of training duration. Pytest passed 50 tests with one Starlette deprecation warning. Ruff lint and format checks passed, and the full harness exited 0.
+
+
+## 2026-11-23 · Theme contrast and non-color cues
+
+On theme-audit, the baseline recorded three light-mode contrast failures and 104 axe review occurrences. Independent measurements found 96 passing review occurrences and eight failures, including six comparison badges and two repeated table labels. Token extraction produced 18 byte-identical before-and-after screenshots of the same seeded data. The [baseline](theme-contrast-baseline.md) and [follow-up](theme-contrast-review.md) record the findings, color values and ratios.
+
+The final browser matrix passed at 360×800 and 1366×768 in both themes. Its lowest measured focus ratios were 5.01:1 in light and 5.42:1 in dark, with form-control boundaries at 3.84:1 and 4.05:1 respectively. The dark-mode PNG test verified an opaque chart background on white, and history uses dash patterns, markers and a labeled values table. The heading retains its gradient with a single solid-ink switch.
+
+Verification on Windows passed 50 pytest tests, both Ruff checks, all 33 browser tests, the production build and Prettier. npm audit reported zero vulnerabilities. A wheel built from the source archive matched all 11 static asset paths and SHA-256 hashes. The 51.2-second browser run was 18.8 seconds longer than the 32.4-second pre-audit run. Production CSS grew by 9,144 bytes and JavaScript by 173 bytes over the theme baseline, with the latter covering runtime chart tokens, chart cues and the failed icon class. Fonts, logo and notices retained their original bytes.
+
+
+## 2026-11-23 · Theme design review
+
+The dashboard uses solid ink headings, neutral overview tiles, and restrained neutral control and chart styling. Violet identifies primary actions, active navigation, links, and focus. Status labels and banners carry the semantic colors. A shared radius scale, table and card border, faint surface lift, and neutral row hover keep surfaces consistent. Counts, scores, and dates use tabular numerals in the explorer.
+
+Previous tile icon contrast in Tracked runs, Experiments, Dataset versions, and Artifacts order was 4.72:1, 3.96:1, 4.18:1, and 3.44:1 in light mode, and 5.62:1, 7.27:1, 8.11:1, and 7.95:1 in dark. All four now measure 5.62:1 in light mode and 6.54:1 in dark using the requested values. The former metallic-heading test now verifies solid ink and the absence of a heading gradient in both themes.
+
+Verification passed 50 pytest tests with one Starlette deprecation warning, both Ruff checks, all 33 browser tests, the production build, and Prettier. npm audit reported zero vulnerabilities. The source-archive wheel matched all 11 production static files by path and SHA-256. There are 26 review PNGs at 1366×768 under the ignored work/theme-audit/review directory. The theme-audit branch is ready for screenshot review.
+
+
+## 2026-11-23 · Dashboard polish
+
+Dataset quality messages and Q&A now agree with singular and plural counts, backed by explicit one- and two-item tests. The sidebar mark is CSS. The neutral-palette pass changed its gradient and bars to gray, so this follow-up restored the violet palette. The separate packaged lab-mark.png still matches the prior SHA-256 aa9db7335178fec43d05d4f3f12601c199f258df5257a42ebd85a23c85ffcb82.
+
+The light Run health dots measure 4.80:1 completed, 4.44:1 running, and 4.81:1 failed against white. Light stat icons measure 6.67:1 on the card white, up from 5.62:1. Dark dots and tile colors retain the previous values. Import CSV is primary on the Run explorer and Dataset library. The disabled Compare treatment is flatter in both themes. Column profile body cells share one font size.
+
+The refreshed contrast audit checks Run health dots and stat icons. A browser test verifies import priority, tile surfaces, disabled Compare differentiation, and uniform profile typography. Existing heading expectations are unchanged. All 50 Python tests, both Ruff checks, all 35 browser tests, the production build, and Prettier passed. npm audit returned zero vulnerabilities. All 11 wheel assets match production by path and SHA-256. Eight updated screenshots are under the ignored work/theme-audit/review directory.

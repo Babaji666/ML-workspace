@@ -1,3 +1,4 @@
+import { blankColumns, quantity } from "./dataset-quality";
 import { useState } from "react";
 import {
   ErrorBox,
@@ -171,7 +172,7 @@ function datasetAnswer(
     return prompt(
       path,
       "Inspect column completeness",
-      `There are ${p.summary.missing_cells} blank cells out of ${p.summary.total_cells} cells, across ${p.summary.columns_with_missing} columns. ${p.summary.all_blank_columns} columns are entirely blank.`,
+      `There ${p.summary.missing_cells === 1 ? "is" : "are"} ${quantity(p.summary.missing_cells, "blank cell")} out of ${quantity(p.summary.total_cells, "cell")}, across ${quantity(p.summary.columns_with_missing, "column")}. ${blankColumns(p.summary.all_blank_columns)}`,
     );
   if (/column|health|quality|attention|flag|next|constant|finite/i.test(q)) {
     const flagged = Object.entries(p.columns).filter(([, col]) =>
@@ -196,8 +197,8 @@ function datasetAnswer(
       path,
       "Inspect column checks",
       flagged.length
-        ? `${flagged.length} of ${p.column_count} columns need review. ${examples.join("; ")}${flagged.length > 5 ? " and more" : ""}. Use the column filter to inspect each finding.`
-        : `All ${p.column_count} columns have multiple observed values. None of the ${p.rows} rows contain a blank or a non-finite numeric token. These checks cover completeness and recorded values.`,
+        ? `${flagged.length} of ${quantity(p.column_count, "column")} ${flagged.length === 1 ? "needs" : "need"} review. ${examples.join("; ")}${flagged.length > 5 ? " and more" : ""}. Use the column filter to inspect each finding.`
+        : `${p.column_count === 1 ? "The column has" : `All ${p.column_count} columns have`} multiple observed values. No blanks or non-finite numeric tokens were found in ${quantity(p.rows, "row")}. These checks cover completeness and recorded values.`,
     );
   }
   return prompt(

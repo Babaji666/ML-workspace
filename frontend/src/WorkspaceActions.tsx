@@ -166,8 +166,10 @@ function StorageResult({ check }: { check: Check | LegacyCheck }) {
 
 export default function WorkspaceActions({
   onRefresh,
+  primaryImport,
 }: {
   onRefresh: () => void;
+  primaryImport: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -267,7 +269,7 @@ export default function WorkspaceActions({
       </button>
       <button
         type="button"
-        className="button primary action-import"
+        className={"button action-import" + (primaryImport ? " primary" : "")}
         onClick={(event) => open("import", event.currentTarget)}
       >
         <Upload size={16} /> Import CSV
