@@ -151,3 +151,11 @@ A Playwright regression held the first explorer list response, switched sort to 
 Run start times use `datetime.now(UTC).isoformat()` and can represent microseconds. Wall-clock readings can repeat in normal use. Equal timestamps are ordered by run ID, which does not encode insertion sequence. A frozen-clock API test traversed all 63 tied runs twice in each direction and verified every page against independently sorted IDs, including the three-run final page. The 200-run browser fixture now assigns consecutive fixed UTC seconds and checks each returned timestamp before navigating.
 
 Verification passed on Windows: the deterministic regression passed, the 200-run test passed all 30 repetitions, and the full browser suite passed all 27 tests. The production build and Prettier check passed. The Python suite passed 49 tests with one Starlette deprecation warning, and both Ruff checks passed.
+
+## 2026-11-22 · Wine measurement harness
+
+The full default run used clean commit `dc51e71` on Windows 11 with Python 3.12.10, an AMD Ryzen AI 7 350 and 23,398,305,792 bytes of RAM. The power record showed AC connected and the Balanced plan. Treat this as a measurement of that configuration. See [the measurement guide](measurements.md) for the high-performance power setup and publication procedure.
+
+Across ten measured Wine pairs and one discarded warm-up per condition, mean end-to-end time was 308.883 ms tracked and 42.161 ms untracked. The mean paired difference was 266.722 ms with a sample standard deviation of 37.103 ms. Mean fit time was 8.090 ms tracked and 8.196 ms untracked. With ten versions the benchmark stored one 12,442-byte blob for 124,420 logical bytes, plus a 98,304-byte SQLite file. The first integrity scan took 6.526 ms for ten 16 KiB blobs and 86.091 ms for ten 10 MiB blobs. Each case also measured four later scans. The first scan followed ingestion and may have benefited from the OS cache. These are descriptive measurements of one workload on one machine.
+
+Verification passed with 50 pytest tests and one Starlette deprecation warning. Ruff lint and formatting passed. The default benchmark exited 0 and wrote both reports under the ignored `work/measurements/20261122T170454552416Z` directory. The N=2 smoke test uses tiny inputs and an in-process API transport.\n
