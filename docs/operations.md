@@ -19,6 +19,7 @@ Version `0.2.0rc1` upgrades the database from schema 3 to 4. Older runs can have
 
 | Symptom | Checks and recovery |
 | --- | --- |
+| `Port <n> is already in use. Start with --port <another number>.` | Start the same workspace on a free port, for example `mlw serve --port 8010`. Use that port in the browser and in any CLI or SDK URL. The failed command exits before printing a dashboard link or startup confirmation. |
 | Browser reports `ERR_CONNECTION_REFUSED` | Start `mlw serve` from a PowerShell window you control and keep it running. Use the workspace path and port from the [dashboard guide](dashboard.md). Startup errors appear in that terminal. |
 | Opening `frontend/index.html` shows startup instructions | Follow the local dashboard link and keep `mlw serve` running. FastAPI serves the built interface and its data from the same address. |
 | API unreachable from the SDK or CLI | Open `/api/v1/health` on the server's local port. Verify the SDK base URL or CLI `--url`. |

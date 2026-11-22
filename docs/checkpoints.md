@@ -121,3 +121,10 @@ Verification from a clean checkout on Windows with Python 3.12.10 passed 44 Pyth
 A fresh non-administrator install used `py -3.12 -m venv` and pip with `--no-cache-dir` and the ML extra. The freeze was saved, pip reported no broken requirements, and the installed server ran on a spare loopback port. The packaged dashboard showed a healthy storage report with all four categories. The Wine script from the unpacked source fitted both baselines. Using **Rerun locally** on logistic regression returned absolute errors of **0 for validation accuracy** and **0 for validation macro-F1** on 36 validation rows at tolerance `1e-9`.
 
 This was a same-machine installation rehearsal. The second-machine install and student workflow pilot remain the next evaluation checkpoint.
+
+
+## 2026-11-22 · Occupied port startup
+
+`mlw serve` binds its loopback socket before creating the app or printing startup messages, then passes the same socket to Uvicorn. An occupied port yields one plain error on standard error and exits with code 1. The subprocess regression holds a live listener and checks the exit code and both output streams. Before the fix it failed because the startup URL was printed. See the [operations guide](operations.md#troubleshooting) for the alternate-port command.
+
+Verification passed 45 Python tests with one Starlette deprecation warning, both Ruff checks, 26 Playwright tests, the TypeScript/Vite build, and Prettier.

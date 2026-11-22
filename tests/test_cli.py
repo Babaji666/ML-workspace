@@ -111,6 +111,25 @@ def command(*args):
     return json.loads(result.stdout)
 
 
+def test_serve_refuses_an_occupied_port_without_startup_banners(tmp_path):
+    workspace = tmp_path / "workspace"
+    command("init", "--workspace", str(workspace))
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        port = listener.getsockname()[1]
+        result = subprocess.run(
+            [str(CLI), "serve", "--workspace", str(workspace), "--port", str(port)],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+
+    assert result.returncode != 0
+    assert result.stdout == ""
+    assert result.stderr == f"Port {port} is already in use. Start with --port <another number>.\n"
+
+
 @contextmanager
 def server(workspace, port):
     process = subprocess.Popen(

@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import os
+import socket
 from pathlib import Path
 
 import httpx
@@ -75,12 +77,30 @@ def execute(args) -> dict | None:
         return {"workspace": str(workspace.root)}
     if args.command == "serve":
         import uvicorn
+        from uvicorn.config import STARTUP_FAILURE
 
         from ml_workspace.api import create_app
 
-        app = create_app(args.workspace, local_port=args.port)
-        print(f"Open the dashboard at http://127.0.0.1:{args.port}/", flush=True)
-        uvicorn.run(app, host="127.0.0.1", port=args.port)
+        host = "127.0.0.1"
+        with socket.socket() as listener:
+            if os.name != "nt":
+                listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                listener.bind((host, args.port))
+                listener.listen()
+            except OSError:
+                raise SystemExit(
+                    f"Port {args.port} is already in use. Start with --port <another number>."
+                ) from None
+
+            # Keep the listener open so another process cannot take the port during startup.
+            port = listener.getsockname()[1]
+            app = create_app(args.workspace, local_port=port)
+            server = uvicorn.Server(uvicorn.Config(app, host=host, port=port))
+            print(f"Open the dashboard at http://{host}:{port}/", flush=True)
+            server.run(sockets=[listener])
+            if not server.started:
+                raise SystemExit(STARTUP_FAILURE)
         return None
     with Client(args.url) as client:
         if args.command == "ingest":
