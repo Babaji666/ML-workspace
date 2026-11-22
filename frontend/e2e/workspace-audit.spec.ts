@@ -137,17 +137,36 @@ test("keyboard focus cycles in import dialog and Escape closes it", async ({
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   const first = dialog.getByRole("button", { name: "Close dialog" });
+  const last = dialog.getByLabel("Dataset name");
+  await last.focus();
+  await page.keyboard.press("Tab");
+  const forwardWrapped = await first.evaluate(
+    (element) => element === document.activeElement,
+  );
   await first.focus();
-  for (const _ of [1, 2, 3]) {
-    await page.keyboard.press("Tab");
-    expect(
-      await dialog.evaluate((d) => d.contains(document.activeElement)),
-    ).toBe(true);
-  }
-  await expect(first).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  const backwardWrapped = await last.evaluate(
+    (element) => element === document.activeElement,
+  );
+  await first.focus();
+  await trigger.evaluate((element) => element.focus());
+  const backgroundBlocked = await first.evaluate(
+    (element) => element === document.activeElement,
+  );
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(trigger).toBeFocused();
+  expect(
+    backgroundBlocked,
+    "The modal should keep background controls inert",
+  ).toBe(true);
+  expect(forwardWrapped, "Tab should wrap from the last control to Close").toBe(
+    true,
+  );
+  expect(
+    backwardWrapped,
+    "Shift+Tab should wrap from Close to the last control",
+  ).toBe(true);
 });
 
 test("Escape dismisses the import dialog and restores focus", async ({
@@ -170,23 +189,43 @@ test("attempting Save without a CSV explains what to choose", async ({
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Dataset name").fill("audit");
   const save = dialog.getByRole("button", { name: "Save snapshot" });
-  await save.scrollIntoViewIfNeeded();
-  const box = await save.boundingBox();
-  if (!box) throw Error("Save button is missing");
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(
-    dialog.getByText(
-      /(?:choose|select|required).*?(?:CSV|file)|(?:CSV|file).*?required/i,
-    ),
-  ).toBeVisible();
+  await expect(save).toBeDisabled();
+  const guidance = "Choose a CSV file to enable Save";
+  const helper = dialog.getByText(guidance, { exact: true });
+  expect(
+    await helper.isVisible(),
+    "The disabled Save button should have visible guidance",
+  ).toBe(true);
+  await expect(save).toHaveAccessibleDescription(guidance);
+  await dialog.getByLabel("CSV file").setInputFiles({
+    name: "audit.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("feature\n1\n"),
+  });
+  await expect(helper).toHaveCount(0);
+  await expect(save).toHaveAccessibleDescription("");
+  await expect(save).toBeEnabled();
 });
 
 test("storage dialog separates scan outcomes and retains all four categories", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Check storage integrity" }).click();
+  const trigger = page.getByRole("button", { name: "Check storage integrity" });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
+  const close = dialog.getByRole("button", { name: "Close dialog" });
+  const verify = dialog.getByRole("button", { name: "Verify files" });
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(verify).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press("Enter");
   const cases = [
     ["healthy", "Healthy"],
     ["warnings", "Needs attention"],
@@ -241,4 +280,38 @@ test("storage dialog separates scan outcomes and retains all four categories", a
     "Check could not finish",
   );
   await expect(dialog.getByText("Integrity fault")).toHaveCount(0);
+});
+
+test("storage dialog stays usable with an older API", async ({ page }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  await page.route("**/storage/check", (route) =>
+    route.fulfill({
+      json: { verified_blobs: 3, orphan_blobs: ["old-fingerprint"] },
+    }),
+  );
+  await page.goto("/");
+  const launcher = page.getByRole("button", {
+    name: "Check storage integrity",
+  });
+  await launcher.click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Verify files" }).click();
+  await expect(dialog.getByText("3 verified files")).toBeVisible({
+    timeout: 2000,
+  });
+  await expect(dialog.getByText(/Restart ML Workspace/)).toBeVisible();
+  await dialog.getByText("Unreferenced files (1)", { exact: true }).click();
+  await expect(dialog.getByText("old-fingerprint")).toBeVisible();
+  await expect(dialog.getByText("Temporary files (0)")).toHaveCount(0);
+
+  await page.unroute("**/storage/check");
+  await page.route("**/storage/check", (route) => route.fulfill({ json: {} }));
+  await dialog.getByRole("button", { name: "Verify files" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Check could not finish.",
+  );
+  expect(errors).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(launcher).toBeFocused();
 });

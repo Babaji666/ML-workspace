@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { FileUp, ShieldCheck, Upload, X } from "lucide-react";
 import "./WorkspaceActions.css";
 
@@ -12,7 +12,114 @@ type Check = {
   temporary_files: string[];
 };
 
-function StorageResult({ check }: { check: Check }) {
+type LegacyCheck = Pick<Check, "verified_blobs" | "orphan_blobs">;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isStringList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === "string")
+  );
+}
+
+function isBlobFindingList(value: unknown): value is Check["missing_blobs"] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        isRecord(item) &&
+        typeof item.digest === "string" &&
+        typeof item.message === "string",
+    )
+  );
+}
+
+function isLegacyCheck(value: unknown): value is LegacyCheck {
+  return (
+    isRecord(value) &&
+    isCount(value.verified_blobs) &&
+    isStringList(value.orphan_blobs)
+  );
+}
+
+function isFullCheck(value: unknown): value is Check {
+  if (!isRecord(value)) return false;
+  const { status, counts } = value;
+  return (
+    (status === "healthy" || status === "warnings" || status === "faults") &&
+    isRecord(counts) &&
+    ["missing", "damaged", "unreferenced", "temporary"].every((key) =>
+      isCount(counts[key]),
+    ) &&
+    isBlobFindingList(value.missing_blobs) &&
+    isBlobFindingList(value.damaged_blobs) &&
+    isStringList(value.temporary_files) &&
+    isLegacyCheck(value)
+  );
+}
+
+function wrapDialogFocus(event: KeyboardEvent<HTMLDialogElement>) {
+  if (event.key !== "Tab" || event.defaultPrevented) return;
+  const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+    "button:enabled, input:enabled, a[href], summary",
+  );
+  const first = controls[0];
+  const last = controls[controls.length - 1];
+  const boundary = event.shiftKey ? first : last;
+
+  // The native modal makes the page inert. Wrap before focus reaches browser chrome.
+  if (
+    !boundary ||
+    event.target === boundary ||
+    event.target === event.currentTarget.querySelector("h2")
+  ) {
+    event.preventDefault();
+    (event.shiftKey ? last : first)?.focus();
+  }
+}
+
+function FileGroup({
+  label,
+  count,
+  items,
+}: {
+  label: string;
+  count: number;
+  items: readonly string[];
+}) {
+  if (count === 0) return <span>{label} (0)</span>;
+  return (
+    <details>
+      <summary>
+        {label} ({count})
+      </summary>
+      {items.map((item) => (
+        <code key={item}>{item}</code>
+      ))}
+    </details>
+  );
+}
+
+function StorageResult({ check }: { check: Check | LegacyCheck }) {
+  if (!("status" in check)) {
+    return (
+      <div className="action-result" role="status">
+        <strong>{check.verified_blobs} verified files</strong>
+        <FileGroup
+          label="Unreferenced files"
+          count={check.orphan_blobs.length}
+          items={check.orphan_blobs}
+        />
+        <span>Restart ML Workspace to see the full storage report.</span>
+      </div>
+    );
+  }
   const groups = [
     [
       "Missing files",
@@ -51,20 +158,7 @@ function StorageResult({ check }: { check: Check }) {
         </span>
       )}
       {groups.map(([label, count, items]) => (
-        <div key={label}>
-          {count ? (
-            <details>
-              <summary>
-                {label} ({count})
-              </summary>
-              {items.map((item) => (
-                <code key={item}>{item}</code>
-              ))}
-            </details>
-          ) : (
-            <span>{label} (0)</span>
-          )}
-        </div>
+        <FileGroup key={label} label={label} count={count} items={items} />
       ))}
     </div>
   );
@@ -76,6 +170,7 @@ export default function WorkspaceActions({
   onRefresh: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const [mode, setMode] = useState<"import" | "storage">("import");
   const [file, setFile] = useState<File>();
   const [name, setName] = useState("");
@@ -83,9 +178,11 @@ export default function WorkspaceActions({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState("");
-  const [check, setCheck] = useState<Check>();
+  const [check, setCheck] = useState<Check | LegacyCheck>();
 
-  function open(next: typeof mode) {
+  const needsCsv = mode === "import" && !file && !created;
+
+  function open(next: typeof mode, launcher: HTMLButtonElement) {
     setMode(next);
     setError("");
     setCheck(undefined);
@@ -94,6 +191,7 @@ export default function WorkspaceActions({
     setName("");
     operation.current = "";
     dialog.current?.querySelector("form")?.reset();
+    launcher.focus();
     dialog.current?.showModal();
   }
 
@@ -101,18 +199,27 @@ export default function WorkspaceActions({
     event.preventDefault();
     if (busy) return;
     setError("");
+    heading.current?.focus();
     setBusy(true);
     try {
       if (mode === "storage") {
         setCheck(undefined);
         const response = await fetch("/api/v1/storage/check");
-        const body = await response.json();
+        const body: unknown = await response.json();
         if (
-          !response.ok &&
-          !(response.status === 409 && body.status === "faults")
-        )
-          throw Error(body.detail || "The workspace could not be read.");
-        setCheck(body);
+          isFullCheck(body) &&
+          (response.ok || (response.status === 409 && body.status === "faults"))
+        ) {
+          setCheck(body);
+        } else if (response.ok && isLegacyCheck(body) && !("status" in body)) {
+          setCheck(body);
+        } else {
+          throw Error(
+            isRecord(body) && typeof body.detail === "string"
+              ? body.detail
+              : "The local server returned an unexpected storage report. Restart ML Workspace and try again.",
+          );
+        }
         return;
       }
       if (!file || !name.trim())
@@ -154,14 +261,14 @@ export default function WorkspaceActions({
         className="icon-button"
         aria-label="Check storage integrity"
         title="Check storage integrity"
-        onClick={() => open("storage")}
+        onClick={(event) => open("storage", event.currentTarget)}
       >
         <ShieldCheck size={18} />
       </button>
       <button
         type="button"
         className="button primary action-import"
-        onClick={() => open("import")}
+        onClick={(event) => open("import", event.currentTarget)}
       >
         <Upload size={16} /> Import CSV
       </button>
@@ -169,6 +276,7 @@ export default function WorkspaceActions({
         className="workspace-dialog"
         ref={dialog}
         aria-labelledby="action-title"
+        onKeyDown={wrapDialogFocus}
         onCancel={(event) => {
           if (busy) event.preventDefault();
         }}
@@ -187,7 +295,7 @@ export default function WorkspaceActions({
             <X size={18} />
           </button>
         </div>
-        <h2 id="action-title">
+        <h2 id="action-title" ref={heading} tabIndex={-1}>
           {mode === "import" ? "Import a dataset" : "Check storage integrity"}
         </h2>
         <form onSubmit={submit} aria-busy={busy}>
@@ -256,6 +364,9 @@ export default function WorkspaceActions({
             </p>
           )}
           <div className="action-footer">
+            {needsCsv && (
+              <small id="save-csv-hint">Choose a CSV file to enable Save</small>
+            )}
             {created ? (
               <a
                 className="button primary"
@@ -267,6 +378,7 @@ export default function WorkspaceActions({
             ) : (
               <button
                 className="button primary"
+                aria-describedby={needsCsv ? "save-csv-hint" : undefined}
                 disabled={
                   busy || (mode === "import" && (!file || !name.trim()))
                 }

@@ -102,3 +102,9 @@ Verification on the rebuilt dashboard: 44 Python tests passed with one upstream 
 - Import dialog empty selection: attempting Save without a CSV gives no guidance.
 
 Both browser failures were recorded in the preceding audit. Next action: address these import-dialog regressions separately.
+
+## 2026-11-22 · Workspace dialog accessibility
+
+The Import CSV and Check storage integrity dialogs use the native modal to keep background controls inert. Tab and Shift+Tab now wrap between the first and last available dialog controls. Escape closes either idle dialog and returns focus to its launcher. Save snapshot stays disabled before a CSV is selected and has visible guidance linked through its accessible description. Selecting a file removes that guidance.
+
+Before implementation, the two updated regression tests failed on their assertions for forward Tab wrapping and visible CSV guidance. The targeted run reported two failures without a test timeout. After rebuilding, all 25 Chromium tests passed, including the existing Escape regression. The TypeScript/Vite production build and Prettier passed. Python validation reported 44 tests passed with one upstream Starlette deprecation warning.
