@@ -1,3 +1,10 @@
+import {
+  blankColumns,
+  constantColumns,
+  missingCells,
+  nonFiniteCells,
+  quantity,
+} from "./dataset-quality";
 import { ChartPanel } from "./charts/ChartPanel";
 import { lazy, useState } from "react";
 import {
@@ -62,31 +69,31 @@ function ColumnTable({ profile, id }: { profile: Profile; id: string }) {
         <div>
           <strong>
             {flagged.length
-              ? `Review ${flagged.length} of ${columns.length} columns`
+              ? `Review ${flagged.length} of ${quantity(columns.length, "column")}`
               : "No flags in the column checks"}
           </strong>
           {stats.missing_cells > 0 && (
             <p>
-              {stats.missing_cells} blank cells across{" "}
-              {stats.columns_with_missing} columns. Inspect how those values
-              were collected before choosing an imputation strategy.
+              {missingCells(stats.missing_cells, stats.columns_with_missing)}.
+              Inspect how those values were collected before choosing an
+              imputation strategy.
             </p>
           )}
           {stats.all_blank_columns > 0 && (
             <p>
-              {stats.all_blank_columns} entirely blank. Check the source export
+              {blankColumns(stats.all_blank_columns)} Check the source export
               before training.
             </p>
           )}
           {stats.non_finite_cells > 0 && (
             <p>
-              {stats.non_finite_cells} values parse as NaN or infinity. Inspect
-              the source calculation before fitting an estimator.
+              {nonFiniteCells(stats.non_finite_cells)} Inspect the source
+              calculation before fitting an estimator.
             </p>
           )}
           {stats.constant_columns > 0 && (
             <p>
-              {stats.constant_columns} columns have one distinct nonblank value.
+              {constantColumns(stats.constant_columns)}
               Check whether those features can distinguish training examples.
             </p>
           )}
@@ -128,7 +135,9 @@ function ColumnTable({ profile, id }: { profile: Profile; id: string }) {
               value={filter}
               onChange={(e) => setFilter(e.target.value as Filter)}
             >
-              <option value="all">All columns ({columns.length})</option>
+              <option value="all">
+                All ({quantity(columns.length, "column")})
+              </option>
               <option value="flagged">Needs review ({flagged.length})</option>
               <option value="missing">With blanks</option>
               <option value="nonfinite">With NaN or infinity</option>

@@ -838,13 +838,13 @@ input[type="checkbox"]:checked {
 .mini-icon.failed {
   background: var(--bad-bg);
 }
-:is(.status.completed i, .legend .completed) {
+.status.completed i {
   background: var(--completed);
 }
-:is(.status.running i, .legend .running) {
+.status.running i {
   background: var(--running);
 }
-:is(.status.failed i, .legend .failed) {
+.status.failed i {
   background: var(--failed);
 }
 [data-theme="dark"]
@@ -870,8 +870,10 @@ input[type="checkbox"]:checked {
 
 .results-panel .button:disabled {
   opacity: 1;
-  color: var(--muted);
+  color: var(--disabled-label);
   background: var(--subtle);
+  border-color: var(--subtle);
+  box-shadow: none;
 }
 @media (forced-colors: active) {
   input[type="checkbox"] {
@@ -903,4 +905,14 @@ input[type="checkbox"]:checked {
 .count,
 .pager {
   font-variant-numeric: tabular-nums;
+}
+
+.legend .completed {
+  background: var(--health-completed);
+}
+.legend .running {
+  background: var(--health-running);
+}
+.legend .failed {
+  background: var(--health-failed);
 }

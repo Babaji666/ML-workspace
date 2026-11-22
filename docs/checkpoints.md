@@ -187,3 +187,12 @@ The dashboard uses solid ink headings, neutral overview tiles, and restrained ne
 Previous tile icon contrast in Tracked runs, Experiments, Dataset versions, and Artifacts order was 4.72:1, 3.96:1, 4.18:1, and 3.44:1 in light mode, and 5.62:1, 7.27:1, 8.11:1, and 7.95:1 in dark. All four now measure 5.62:1 in light mode and 6.54:1 in dark using the requested values. The former metallic-heading test now verifies solid ink and the absence of a heading gradient in both themes.
 
 Verification passed 50 pytest tests with one Starlette deprecation warning, both Ruff checks, all 33 browser tests, the production build, and Prettier. npm audit reported zero vulnerabilities. The source-archive wheel matched all 11 production static files by path and SHA-256. There are 26 review PNGs at 1366×768 under the ignored work/theme-audit/review directory. The theme-audit branch is ready for screenshot review.
+
+
+## 2026-11-23 · Dashboard polish
+
+Dataset quality messages and Q&A now agree with singular and plural counts, backed by explicit one- and two-item tests. The sidebar mark is CSS. The neutral-palette pass changed its gradient and bars to gray, so this follow-up restored the violet palette. The separate packaged lab-mark.png still matches the prior SHA-256 aa9db7335178fec43d05d4f3f12601c199f258df5257a42ebd85a23c85ffcb82.
+
+The light Run health dots measure 4.80:1 completed, 4.44:1 running, and 4.81:1 failed against white. Light stat icons measure 6.67:1 on the card white, up from 5.62:1. Dark dots and tile colors retain the previous values. Import CSV is primary on the Run explorer and Dataset library. The disabled Compare treatment is flatter in both themes. Column profile body cells share one font size.
+
+The refreshed contrast audit checks Run health dots and stat icons. A browser test verifies import priority, tile surfaces, disabled Compare differentiation, and uniform profile typography. Existing heading expectations are unchanged. All 50 Python tests, both Ruff checks, all 35 browser tests, the production build, and Prettier passed. npm audit returned zero vulnerabilities. All 11 wheel assets match production by path and SHA-256. Eight updated screenshots are under the ignored work/theme-audit/review directory.

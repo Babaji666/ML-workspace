@@ -77,7 +77,12 @@
   --neutral-f3: #f3f3f3;
   --neutral-f4: #f4f4f4;
   --neutral-f5: #f5f5f5;
-  --tile-bg: #ecece6;
+  --tile-bg: #ffffff;
+  --stat-surface: var(--card);
+  --health-completed: #168348;
+  --health-running: #aa6900;
+  --health-failed: #cd3d4c;
+  --disabled-label: #656760;
   --tile-icon: #5b5d57;
   --focus-ring: #7650bf;
   --control-border: #81837c;
@@ -284,6 +289,11 @@
   --surface-lift: 0 1px 1px #00000026;
   --row-hover: #2c2d2e;
   --tile-bg: #2e2f31;
+  --stat-surface: var(--tile-bg);
+  --health-completed: var(--completed);
+  --health-running: var(--running);
+  --health-failed: var(--failed);
+  --disabled-label: #a4a69e;
   --tile-icon: #b4b6ae;
   --focus-ring: #baa2f5;
   --control-border: #81837c;

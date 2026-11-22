@@ -277,7 +277,13 @@ function Dashboard() {
             >
               <Icon name="refresh" size={16} />
             </button>
-            <WorkspaceActions onRefresh={refresh} />
+            <WorkspaceActions
+              onRefresh={refresh}
+              primaryImport={
+                (section === "runs" && !id) ||
+                (section === "datasets" && !params.get("version"))
+              }
+            />
           </div>
         </header>
         <main id="main-content" ref={main} tabIndex={-1}>

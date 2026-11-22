@@ -252,6 +252,27 @@ for (const theme of ["light", "dark"] as const) {
               );
             }
           }
+          for (const dot of scope.querySelectorAll(".legend i")) {
+            if (visible(dot))
+              add(
+                dot,
+                "run health dot",
+                ratio(
+                  getComputedStyle(dot).backgroundColor,
+                  surface(dot.parentElement),
+                ),
+                3,
+              );
+          }
+          for (const icon of scope.querySelectorAll(".stat .stat-icon")) {
+            if (visible(icon))
+              add(
+                icon,
+                "stat icon",
+                ratio(getComputedStyle(icon).color, surface(icon)),
+                4.5,
+              );
+          }
           return results;
         });
         results.push({
@@ -384,4 +405,66 @@ test("dark chart PNG remains legible on a white page", async ({
   }, bytes.toString("base64"));
   expect(evidence.background).toEqual([35, 36, 37, 255]);
   expect(evidence.brightInk).toBeGreaterThan(100);
+});
+
+test("dashboard polish keeps import priority and neutral surfaces route-specific", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (await request.get("/api/v1/runs?limit=10")).json();
+  const run = items[0];
+  for (const theme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    for (const [route, isPrimary] of [
+      ["runs", true],
+      ["datasets", true],
+      ["experiments", false],
+      ["compare", false],
+      ["help", false],
+      ["qa", false],
+      ["runs/" + run.id + "?tab=lineage", false],
+      ["datasets?version=" + run.dataset_version_id, false],
+    ] as const) {
+      await page.goto("/#/" + route);
+      const importButton = page.getByRole("button", { name: "Import CSV" });
+      if (isPrimary) await expect(importButton).toHaveClass(/\bprimary\b/);
+      else await expect(importButton).not.toHaveClass(/\bprimary\b/);
+      if (route === "runs") {
+        await expect(page.locator(".stat").first()).toHaveCSS(
+          "background-color",
+          theme === "light" ? "rgb(255, 255, 255)" : "rgb(46, 47, 49)",
+        );
+        const compare = page.getByRole("button", {
+          name: "Compare",
+          exact: true,
+        });
+        const colors = () =>
+          compare.evaluate((el) => {
+            const style = getComputedStyle(el);
+            return [style.color, style.backgroundColor, style.borderColor];
+          });
+        await expect(compare).toBeDisabled();
+        const muted = await colors();
+        const rows = page.locator("tbody").getByRole("checkbox");
+        await rows.nth(0).check();
+        await rows.nth(1).check();
+        const enabled = page.getByRole("button", { name: /Compare.*2/ });
+        await expect(enabled).toBeEnabled();
+        const normal = await enabled.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return [style.color, style.backgroundColor, style.borderColor];
+        });
+        for (const [index, value] of muted.entries())
+          expect(value).not.toBe(normal[index]);
+      }
+      if (route.startsWith("datasets?")) {
+        const row = page.locator(".column-panel tbody tr").first();
+        const size = await row
+          .locator("td")
+          .first()
+          .evaluate((el) => getComputedStyle(el).fontSize);
+        await expect(row.locator("th")).toHaveCSS("font-size", size);
+      }
+    }
+  }
 });
