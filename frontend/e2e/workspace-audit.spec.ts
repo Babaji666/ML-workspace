@@ -89,17 +89,26 @@ test("200-run explorer searches IDs, resets pagination and orders both ways", as
   ).items[0].id;
   const ids: string[] = [],
     failed: string[] = [];
+  // Insertion order is the expected chronology in this fixture. Give each POST
+  // a distinct, fixed UTC second and verify the server stored it verbatim.
+  const start = Date.UTC(2026, 0, 1);
   for (let i = 0; i < 200; i++) {
+    const startedAt = new Date(start + i * 1000)
+      .toISOString()
+      .replace(".000Z", "+00:00");
     const response = await request.post("/api/v1/runs", {
+      headers: { "X-Fixture-Time": startedAt },
       data: { dataset_version_id: dataset, experiment: group },
     });
     expect(response.status()).toBe(201);
-    const { id } = await response.json();
+    const { id, started_at } = await response.json();
+    expect(started_at).toBe(startedAt);
     ids.push(id);
     if (i % 10 === 0) {
       expect(
         (
           await request.post("/api/v1/runs/" + id + "/finish", {
+            headers: { "X-Fixture-Time": startedAt },
             data: { status: "FAILED" },
           })
         ).ok(),

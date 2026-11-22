@@ -3,8 +3,10 @@
 import json
 import runpy
 import sys
+from contextvars import ContextVar
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import httpx
 import uvicorn
@@ -12,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from ml_workspace import Client
 from ml_workspace.api import create_app
+from ml_workspace.service import timestamp
 from ml_workspace.storage import Workspace
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples/classification/train.py"
@@ -54,6 +57,18 @@ if __name__ == "__main__":
         directory = Path(folder)
         workspace = Workspace.initialize(directory / "workspace")
         app = create_app(workspace.root, local_port=port)
+        # Only the disposable browser fixture accepts a request-scoped clock.
+        fixed_time = ContextVar("fixture_time", default=None)
+
+        @app.middleware("http")
+        async def fixture_clock(request, call_next):
+            token = fixed_time.set(request.headers.get("X-Fixture-Time"))
+            try:
+                return await call_next(request)
+            finally:
+                fixed_time.reset(token)
+
         with TestClient(app) as http, Client(transport=httpx.MockTransport(http.send)) as sdk:
             seed(sdk, directory)
-        uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")
+        with patch("ml_workspace.service.timestamp", lambda: fixed_time.get() or timestamp()):
+            uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

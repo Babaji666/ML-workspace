@@ -24,6 +24,26 @@ def snapshot(client, folder, name="crops"):
     return client.ingest_csv(path, name)
 
 
+def test_tied_run_times_have_repeatable_reverse_page_order(client, tmp_path, monkeypatch):
+    version = snapshot(client, tmp_path)
+    instant = "2026-01-01T00:00:00.123456+00:00"
+    monkeypatch.setattr("ml_workspace.service.timestamp", lambda: instant)
+    runs = [client.create_run(version["id"], "tied") for _ in range(63)]
+    assert {run["started_at"] for run in runs} == {instant}
+    ids = sorted(run["id"] for run in runs)
+    for sort, expected in (("oldest", ids), ("newest", ids[::-1])):
+        for _ in range(2):
+            seen = []
+            for offset in range(0, 70, 10):
+                page = client.list_runs(sort=sort, limit=10, offset=offset)
+                assert page["total"] == 63
+                actual = [item["id"] for item in page["items"]]
+                assert actual == expected[offset : offset + 10]
+                seen.extend(actual)
+            assert seen == expected
+            assert len(set(seen)) == 63
+
+
 def test_explorer_pages_filters_and_counts(client, tmp_path):
     assert client.overview()["runs"] == 0
     assert client.list_runs()["items"] == []

@@ -171,7 +171,7 @@ export function Explorer({
 }) {
   const route = params.toString();
   const [search, setSearch] = useState(params.get("q") || ""),
-    [query, setQuery] = useState(search);
+    [query, setQuery] = useState(search.trim());
   const [status, setStatus] = useState(params.get("status") || ""),
     [sort, setSort] = useState("newest");
   const [offset, setOffset] = useState(0),
@@ -183,12 +183,14 @@ export function Explorer({
     setOffset(0);
   }, [route]);
   useEffect(() => {
+    const nextQuery = search.trim();
+    if (nextQuery === query) return;
     const id = setTimeout(() => {
-      setQuery(search.trim());
+      setQuery(nextQuery);
       setOffset(0);
     }, 180);
     return () => clearTimeout(id);
-  }, [search]);
+  }, [search, query]);
   const filters = new URLSearchParams({
     q: query,
     sort,
