@@ -9,19 +9,19 @@
   white-space: nowrap;
 }
 .workspace-dialog {
-  color: var(--palette-202638);
+  color: var(--neutral-26);
   background: var(--palette-fff);
-  border: 1px solid var(--palette-dcdfeb);
+  border: 1px solid var(--neutral-df);
   border-radius: 18px;
   padding: 26px;
   width: min(450px, calc(100% - 32px));
   max-height: 85dvh;
   overflow: auto;
-  box-shadow: 0 24px 80px var(--palette-10182d2b);
+  box-shadow: 0 24px 80px var(--neutral-182b);
   margin: auto;
 }
 .workspace-dialog::backdrop {
-  background: var(--palette-111c36a6);
+  background: var(--neutral-1ca6);
 }
 .action-heading {
   justify-content: space-between;
@@ -33,8 +33,8 @@
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  color: var(--palette-6355bb);
-  background: var(--palette-eeebff);
+  color: var(--neutral-5f);
+  background: var(--neutral-ed);
 }
 .workspace-dialog h2 {
   font-size: 24px;
@@ -43,7 +43,7 @@
 }
 .workspace-dialog p,
 .workspace-dialog small {
-  color: var(--palette-50586c);
+  color: var(--neutral-58);
   line-height: 1.55;
 }
 .workspace-dialog label {
@@ -55,11 +55,11 @@
 }
 .workspace-dialog input {
   padding: 10px 12px;
-  border: 1px solid var(--palette-bec5d2);
+  border: 1px solid var(--neutral-c4);
   border-radius: 8px;
   font: inherit;
   background: var(--palette-white);
-  color: var(--palette-1b2539);
+  color: var(--neutral-24);
   min-width: 0;
 }
 .workspace-dialog .action-file {

@@ -1,9 +1,9 @@
 .rv-view {
-  --rv-ink: var(--ink, var(--palette-232436));
-  --rv-muted: var(--muted, var(--palette-686c7c));
-  --rv-line: var(--line, var(--palette-e5e4ed));
-  --rv-accent: var(--accent, var(--palette-7051c7));
-  --rv-soft: var(--palette-f2effd);
+  --rv-ink: var(--ink, var(--neutral-25));
+  --rv-muted: var(--muted, var(--neutral-6c));
+  --rv-line: var(--line, var(--neutral-e5));
+  --rv-accent: var(--accent, var(--neutral-60));
+  --rv-soft: var(--neutral-f1);
   display: grid;
   gap: 22px;
   min-width: 0;
@@ -96,9 +96,9 @@
   word-break: break-all;
 }
 .rv-button {
-  border: 1px solid var(--palette-d5d7e2);
+  border: 1px solid var(--neutral-d7);
   background: var(--palette-white);
-  color: var(--palette-444454);
+  color: var(--neutral-45);
   text-decoration: none;
   border-radius: 8px;
   padding: 8px 12px;
@@ -197,7 +197,7 @@
   overflow-wrap: anywhere;
 }
 .rv-scores span {
-  color: var(--palette-5f5a78);
+  color: var(--neutral-5d);
   font-size: 12px;
 }
 .rv-scores strong {
@@ -287,12 +287,12 @@
   flex-shrink: 0;
 }
 .rv-light.ready {
-  background: var(--palette-338877);
-  box-shadow: 0 0 0 3px var(--palette-e8f4ef);
+  background: var(--neutral-75);
+  box-shadow: 0 0 0 3px var(--neutral-f1);
 }
 .rv-light.review {
-  background: var(--palette-b57625);
-  box-shadow: 0 0 0 3px var(--palette-fff3d8);
+  background: var(--neutral-7e);
+  box-shadow: 0 0 0 3px var(--neutral-f4);
 }
 .rv-fileicon,
 .rv-side {
@@ -376,13 +376,13 @@
   border-radius: 5px;
 }
 .rv-part-train {
-  background: var(--palette-8174c7);
+  background: var(--neutral-7d);
 }
 .rv-part-validation {
-  background: var(--palette-65aa9c);
+  background: var(--neutral-9a);
 }
 .rv-part-test {
-  background: var(--palette-c0c5d8);
+  background: var(--neutral-c5);
 }
 .rv-partition {
   display: grid;
@@ -424,7 +424,7 @@
 }
 .rv-lineage li {
   position: relative;
-  border-left: 2px solid var(--palette-dbd5ef);
+  border-left: 2px solid var(--neutral-d8);
   margin-left: 6px;
   padding: 0 0 20px 18px;
 }
@@ -440,8 +440,8 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--palette-8274b9);
-  border: 2px solid var(--palette-f0edf9);
+  background: var(--neutral-7c);
+  border: 2px solid var(--neutral-ef);
 }
 .rv-lineage li > * {
   display: block;
@@ -513,7 +513,7 @@
 .rv-pickhead {
   padding: 14px 18px;
   justify-content: flex-start;
-  background: var(--palette-f6f4fc);
+  background: var(--neutral-f5);
 }
 .rv-pickhead .status {
   margin-left: auto;
@@ -521,7 +521,7 @@
 .rv-side {
   width: 27px;
   height: 27px;
-  background: var(--palette-e4dff5);
+  background: var(--neutral-e2);
   border-radius: 7px;
   font-size: 13px;
 }
@@ -532,8 +532,8 @@
   background: var(--palette-f0f7f5);
 }
 .rv-picker-b .rv-side {
-  background: var(--palette-d8ebe5);
-  color: var(--palette-337969);
+  background: var(--neutral-e7);
+  color: var(--neutral-69);
 }
 .rv-pickbody,
 .rv-picklist {
@@ -561,7 +561,7 @@
 }
 .rv-picklist input {
   width: 100%;
-  border: 1px solid var(--palette-bfc3d1);
+  border: 1px solid var(--neutral-c3);
   border-radius: 8px;
   padding: 8px 10px;
   font-size: 13px;
@@ -606,7 +606,7 @@
   margin-top: 2px;
 }
 .rv-empty {
-  border: 1px dashed var(--palette-c9c9db);
+  border: 1px dashed var(--neutral-ca);
   border-radius: 15px;
   padding: 38px 18px;
   text-align: center;

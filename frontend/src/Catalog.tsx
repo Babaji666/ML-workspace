@@ -77,9 +77,7 @@ export function Catalog({
                       : "#/runs?experiment_id=" + encodeURIComponent(item.id)
                   }
                 >
-                  <span
-                    className={"stat-icon " + (datasets ? "teal" : "violet")}
-                  >
+                  <span className="stat-icon neutral-icon">
                     <Icon name={datasets ? "data" : "layers"} />
                   </span>
                   <div>
