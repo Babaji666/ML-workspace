@@ -1,6 +1,7 @@
 """Exercise installed commands and SDK against a real local server."""
 
 import json
+import signal
 import socket
 import subprocess
 import sys
@@ -12,6 +13,7 @@ import httpx
 import pytest
 
 from ml_workspace import Client
+from ml_workspace.cli import main
 from ml_workspace.sdk import StorageIntegrityError
 
 
@@ -128,6 +130,96 @@ def test_serve_refuses_an_occupied_port_without_startup_banners(tmp_path):
     assert result.returncode != 0
     assert result.stdout == ""
     assert result.stderr == f"Port {port} is already in use. Start with --port <another number>.\n"
+
+
+@pytest.mark.parametrize("failure", [KeyboardInterrupt, RuntimeError])
+def test_serve_closes_listener_on_exit(tmp_path, monkeypatch, capsys, failure):
+    import uvicorn
+
+    workspace = tmp_path / "workspace"
+    command("init", "--workspace", str(workspace))
+    listeners = []
+
+    def fail_run(self, sockets):
+        listeners.extend(sockets)
+        raise failure("test shutdown")
+
+    monkeypatch.setattr(uvicorn.Server, "run", fail_run)
+    monkeypatch.setattr(sys, "argv", ["mlw", "serve", "--workspace", str(workspace), "--port", "0"])
+
+    if failure is KeyboardInterrupt:
+        try:
+            with pytest.raises(SystemExit) as exit_info:
+                raise SystemExit(main() or 0)
+        except KeyboardInterrupt:
+            pytest.fail("The CLI let KeyboardInterrupt escape")
+        assert exit_info.value.code == 0
+        assert capsys.readouterr().err == ""
+    else:
+        with pytest.raises(RuntimeError, match="test shutdown"):
+            main()
+
+    assert len(listeners) == 1
+    assert listeners[0].fileno() == -1
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Ctrl+Break is a Windows console event")
+def test_serve_shuts_down_quietly_on_ctrl_break(tmp_path):
+    import ctypes
+
+    attached = (ctypes.c_ulong * 1)()
+    if not ctypes.windll.kernel32.GetConsoleProcessList(attached, len(attached)):
+        pytest.skip("Ctrl+Break requires a shared Windows console")
+
+    workspace = tmp_path / "workspace"
+    command("init", "--workspace", str(workspace))
+    output = tmp_path / "server.txt"
+    with output.open("wb") as stream:
+        with subprocess.Popen(
+            [
+                sys.executable,
+                "-c",
+                "from ml_workspace.cli import main; main()",
+                "serve",
+                "--workspace",
+                str(workspace),
+                "--port",
+                "0",
+            ],
+            stdout=stream,
+            stderr=subprocess.STDOUT,
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,
+        ) as process:
+            try:
+                deadline = time.monotonic() + 10
+                with httpx.Client(timeout=0.3, trust_env=False) as client:
+                    while time.monotonic() < deadline:
+                        log = output.read_text(encoding="utf-8")
+                        assert process.poll() is None, log
+                        for line in log.splitlines():
+                            if line.startswith("Open the dashboard at "):
+                                url = line.removeprefix("Open the dashboard at ")
+                                break
+                        else:
+                            time.sleep(0.05)
+                            continue
+                        try:
+                            if client.get(url + "api/v1/health").status_code == 200:
+                                break
+                        except httpx.HTTPError:
+                            pass
+                        time.sleep(0.05)
+                    else:
+                        pytest.fail("Local server did not become ready")
+                process.send_signal(signal.CTRL_BREAK_EVENT)
+                code = process.wait(timeout=10)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+    transcript = output.read_text(encoding="utf-8")
+    assert "Application shutdown complete" in transcript
+    assert "Traceback" not in transcript
+    assert code == 0
 
 
 @contextmanager

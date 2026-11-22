@@ -128,3 +128,16 @@ This was a same-machine installation rehearsal. The second-machine install and s
 `mlw serve` binds its loopback socket before creating the app or printing startup messages, then passes the same socket to Uvicorn. An occupied port yields one plain error on standard error and exits with code 1. The subprocess regression holds a live listener and checks the exit code and both output streams. Before the fix it failed because the startup URL was printed. See the [operations guide](operations.md#troubleshooting) for the alternate-port command.
 
 Verification passed 45 Python tests with one Starlette deprecation warning, both Ruff checks, 26 Playwright tests, the TypeScript/Vite build, and Prettier.
+
+
+## 2026-11-22 · Windows checkout line endings
+
+The repository uses LF for text, CRLF for Windows batch scripts, and byte-preserving attributes for binary formats. The policy is in `ac2e6c4`. The renormalization preview and commit `aa75038` changed only `src/ml_workspace/static/third-party-notices.txt`. From `aa75038` onward, its packaged bytes use LF and its SHA-256 is `133e71d3411f2d6274e9e25b5621f2216f95efa39435b90fcac8938d45f81a64`. The original rc3 CRLF notice hash `b88a6a7622478843c6c8588bee59ce1d496e82454f32d85189e6c5bf884d16ab` remains a historical record for the tagged release. The tag still points to `6162de0`.
+
+A fresh Windows clone with `core.autocrlf=true` passed 45 Python tests with one Starlette deprecation warning, both Ruff checks, 26 Playwright tests, the TypeScript/Vite build and Prettier. The clone stayed clean after the build. A wheel built from its source archive matched all 11 production assets by path and SHA-256. The other ten assets also matched the tagged rc3 bytes.
+
+## 2026-11-22 · Quiet server shutdown
+
+Uvicorn still performs its normal shutdown on a console interrupt. If it replays the interrupt as `KeyboardInterrupt`, the CLI exits with code 0 and closes the listener in a finally block. A real Windows Ctrl+Break test waits for the health endpoint before sending the event. A separate check through the installed `mlw.exe` printed the normal shutdown lines and exited 0. The monkeypatch tests cover socket closure after both the interrupt and a propagated runtime error. The occupied-port regression still requires the exact single-line error and empty standard output.
+
+The shutdown changes passed 48 Python tests with one Starlette deprecation warning. Both Ruff checks passed.

@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import signal
 import socket
 from pathlib import Path
 
@@ -82,7 +83,8 @@ def execute(args) -> dict | None:
         from ml_workspace.api import create_app
 
         host = "127.0.0.1"
-        with socket.socket() as listener:
+        listener = socket.socket()
+        try:
             if os.name != "nt":
                 listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             try:
@@ -98,9 +100,22 @@ def execute(args) -> dict | None:
             app = create_app(args.workspace, local_port=port)
             server = uvicorn.Server(uvicorn.Config(app, host=host, port=port))
             print(f"Open the dashboard at http://{host}:{port}/", flush=True)
-            server.run(sockets=[listener])
+            # Uvicorn restores and replays the console signal after graceful shutdown.
+            ctrl_break = getattr(signal, "SIGBREAK", None)
+            previous_break_handler = None
+            if ctrl_break is not None:
+                previous_break_handler = signal.signal(ctrl_break, signal.default_int_handler)
+            try:
+                server.run(sockets=[listener])
+            except KeyboardInterrupt:
+                return None
+            finally:
+                if ctrl_break is not None and previous_break_handler is not None:
+                    signal.signal(ctrl_break, previous_break_handler)
             if not server.started:
                 raise SystemExit(STARTUP_FAILURE)
+        finally:
+            listener.close()
         return None
     with Client(args.url) as client:
         if args.command == "ingest":
