@@ -196,3 +196,12 @@ Dataset quality messages and Q&A now agree with singular and plural counts, back
 The light Run health dots measure 4.80:1 completed, 4.44:1 running, and 4.81:1 failed against white. Light stat icons measure 6.67:1 on the card white, up from 5.62:1. Dark dots and tile colors retain the previous values. Import CSV is primary on the Run explorer and Dataset library. The disabled Compare treatment is flatter in both themes. Column profile body cells share one font size.
 
 The refreshed contrast audit checks Run health dots and stat icons. A browser test verifies import priority, tile surfaces, disabled Compare differentiation, and uniform profile typography. Existing heading expectations are unchanged. All 50 Python tests, both Ruff checks, all 35 browser tests, the production build, and Prettier passed. npm audit returned zero vulnerabilities. All 11 wheel assets match production by path and SHA-256. Eight updated screenshots are under the ignored work/theme-audit/review directory.
+
+
+## 2026-11-23 · Release candidate 0.2.0rc4
+
+RC4 packages the changes already on main since v0.2.0rc3. They include early occupied-port reporting and quiet Ctrl+C shutdown, LF checkout normalization, stable explorer pagination with deterministic test seeds, the Wine and RandomForest measurement harness, and the dashboard theme and accessibility work. The dashboard changes include neutral themes, solid ink headings, keyboard focus and contrast checks, non-color chart cues, and the final dataset-quality copy and sidebar polish.
+
+A clean Windows checkout passed 50 Python tests with one Starlette deprecation warning, both Ruff checks, 35 browser tests, the production build and Prettier. npm audit found zero vulnerabilities. The release wheel's 11 static assets matched the production build by path and SHA-256.
+
+The same-machine tester rehearsal used a new Python 3.12.10 virtual environment and a no-cache install of the wheel with the ML extra. Pip check reported no broken requirements. The Wine example ran from the unpacked source archive. The dashboard's Rerun locally action reproduced validation accuracy and macro-F1 with absolute errors of 0 and 0. A second server on the same port exited 1 with the documented single-line message. A real Windows Ctrl+C event produced a normal shutdown and exit 0. The wheel, source archive and verification output are under the ignored work/rc4 directory. Independent installation on a second machine and the student pilot remain separate evidence.
