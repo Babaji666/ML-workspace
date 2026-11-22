@@ -26,15 +26,30 @@ Keep validation scores separate from usability and platform reproducibility resu
 
 ## Second-machine installation and pilot handoff
 
-Give the tester the release-candidate wheel, the matching source archive (or checkout) for the examples, and a fresh folder. In that folder, place the wheel and create a Python 3.12 environment. The initial dependency installation needs an internet connection or a prepared local package cache.
+Give the tester the release-candidate wheel and the matching source archive. The initial dependency installation needs an internet connection.
+
+Install Python 3.12 first from the [Python for Windows downloads](https://www.python.org/downloads/windows/) or run `winget install --id Python.Python.3.12 --exact --scope user`. If you use the python.org installer, keep the Python launcher selected. Open a new normal PowerShell window without administrator privileges and work in a writable local folder such as `$env:LOCALAPPDATA\MLWorkspaceTest`. Put the wheel and matching source archive in that folder.
+
+Run `py -3.12 --version` and check that it prints `Python 3.12.x`. If you see **No suitable Python runtime found**, install Python 3.12 for your user, reopen PowerShell, and run `py -0p` to check that the launcher lists 3.12. If `py` itself is missing, install or repair the Python launcher before continuing.
 
 ```powershell
+py -3.12 --version
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install ".\ml_workspace_local-0.2.0rc2-py3-none-any.whl[ml]"
+.\.venv\Scripts\python.exe -m pip install --no-cache-dir ".\ml_workspace_local-0.2.0rc3-py3-none-any.whl[ml]"
+.\.venv\Scripts\python.exe -m pip freeze > pip-freeze.txt
+tar -xf .\ml_workspace_local-0.2.0rc3.tar.gz
 .\.venv\Scripts\mlw.exe init
 .\.venv\Scripts\mlw.exe serve
 ```
 
-Open the dashboard at `http://127.0.0.1:8000/`. In a second terminal in the same folder, run the checkout's `examples/classification/train.py` with this environment's Python. The tester can now trace a model, compare the two Wine runs and use **Rerun locally**. Restart the server in the original folder and confirm that the same IDs, scores and log messages are still available. A successful same-machine rehearsal is recorded separately from a second-machine observation.
+Keep the server terminal open. Once Uvicorn reports that it is running, open [the local dashboard](http://127.0.0.1:8000/). If you see **port already in use** or a bind error, run `.\.venv\Scripts\mlw.exe serve --port 8010` or choose another free port. Use that same port in the browser and in the example's `--url`.
+
+In a second normal PowerShell window in the same folder, run the Wine example from the unpacked archive. Replace the URL if you changed the server port.
+
+```powershell
+.\.venv\Scripts\python.exe .\ml_workspace_local-0.2.0rc3\examples\classification\train.py --url http://127.0.0.1:8000
+```
+
+Open the logistic regression run in the dashboard and select **Rerun locally**. Record the absolute validation accuracy and macro-F1 errors from the rerun result. Keep `pip-freeze.txt` with the results. Restart the server from the same folder and confirm that the run IDs, scores and logs are still available. Record a same-machine rehearsal separately from a second-machine observation.
 
 For each pilot task, record an anonymous participant code, tool and version, task order, success, seconds, incorrect conclusions, and help requested. Record installation or dependency failures as outcomes. Keep machine details and raw timings alongside the summary so the study can be repeated.
