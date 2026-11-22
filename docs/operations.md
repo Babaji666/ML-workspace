@@ -11,7 +11,7 @@ Use this runbook for the single-user workspace. The [first-run guide](first-run.
 
 ## Upgrade and rollback
 
-Stop the API, back up the workspace, install the desired app revision, and start it. Startup applies pending SQLite migrations. Verify integrity and read back a run created before the upgrade. If the upgrade fails, keep the affected directory for diagnosis, restore the backup into a fresh directory, and start the previous app revision against it. The backup reflects the workspace as of the time it was copied.
+Stop the running `mlw serve` process, back up the workspace, install the desired app revision, and restart `mlw serve` after the upgrade. Startup applies pending SQLite migrations. Verify integrity and read back a run created before the upgrade. If the upgrade fails, keep the affected directory for diagnosis, restore the backup into a fresh directory, and start the previous app revision against it. The backup reflects the workspace as of the time it was copied.
 
 Version `0.2.0rc1` upgrades the database from schema 3 to 4. Older runs can have an empty Logs tab. For a release check, open a restored copy, read an existing run and compare its scores and artifact fingerprints with the original. A failed run recorded through `Client.tracked_run` should retain its final error when the server restarts.
 

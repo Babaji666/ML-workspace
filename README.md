@@ -11,9 +11,9 @@ Run `py -3.12 --version` and check that it prints `Python 3.12.x`. If you see **
 ```powershell
 py -3.12 --version
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-cache-dir ".\ml_workspace_local-0.2.0rc3-py3-none-any.whl[ml]"
+.\.venv\Scripts\python.exe -m pip install --no-cache-dir ".\ml_workspace_local-0.2.0rc4-py3-none-any.whl[ml]"
 .\.venv\Scripts\python.exe -m pip freeze > pip-freeze.txt
-tar -xf .\ml_workspace_local-0.2.0rc3.tar.gz
+tar -xf .\ml_workspace_local-0.2.0rc4.tar.gz
 .\.venv\Scripts\mlw.exe init
 .\.venv\Scripts\mlw.exe serve
 ```
@@ -23,7 +23,7 @@ Keep the server terminal open. Once Uvicorn reports that it is running, open [th
 In a second PowerShell window in the same folder, run the Wine example. Replace the URL if you changed the server port.
 
 ```powershell
-.\.venv\Scripts\python.exe .\ml_workspace_local-0.2.0rc3\examples\classification\train.py --url http://127.0.0.1:8000
+.\.venv\Scripts\python.exe .\ml_workspace_local-0.2.0rc4\examples\classification\train.py --url http://127.0.0.1:8000
 ```
 
 Open the logistic regression run and select **Rerun locally**. [Tester walkthrough](docs/evaluation.md#second-machine-installation-and-pilot-handoff)
