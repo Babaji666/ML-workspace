@@ -178,3 +178,12 @@ On theme-audit, the baseline recorded three light-mode contrast failures and 104
 The final browser matrix passed at 360×800 and 1366×768 in both themes. Its lowest measured focus ratios were 5.01:1 in light and 5.42:1 in dark, with form-control boundaries at 3.84:1 and 4.05:1 respectively. The dark-mode PNG test verified an opaque chart background on white, and history uses dash patterns, markers and a labeled values table. The heading retains its gradient with a single solid-ink switch.
 
 Verification on Windows passed 50 pytest tests, both Ruff checks, all 33 browser tests, the production build and Prettier. npm audit reported zero vulnerabilities. A wheel built from the source archive matched all 11 static asset paths and SHA-256 hashes. The 51.2-second browser run was 18.8 seconds longer than the 32.4-second pre-audit run. Production CSS grew by 9,144 bytes and JavaScript by 173 bytes over the theme baseline, with the latter covering runtime chart tokens, chart cues and the failed icon class. Fonts, logo and notices retained their original bytes.
+
+
+## 2026-11-23 · Theme design review
+
+The dashboard uses solid ink headings, neutral overview tiles, and restrained neutral control and chart styling. Violet identifies primary actions, active navigation, links, and focus. Status labels and banners carry the semantic colors. A shared radius scale, table and card border, faint surface lift, and neutral row hover keep surfaces consistent. Counts, scores, and dates use tabular numerals in the explorer.
+
+Previous tile icon contrast in Tracked runs, Experiments, Dataset versions, and Artifacts order was 4.72:1, 3.96:1, 4.18:1, and 3.44:1 in light mode, and 5.62:1, 7.27:1, 8.11:1, and 7.95:1 in dark. All four now measure 5.62:1 in light mode and 6.54:1 in dark using the requested values. The former metallic-heading test now verifies solid ink and the absence of a heading gradient in both themes.
+
+Verification passed 50 pytest tests with one Starlette deprecation warning, both Ruff checks, all 33 browser tests, the production build, and Prettier. npm audit reported zero vulnerabilities. The source-archive wheel matched all 11 production static files by path and SHA-256. There are 26 review PNGs at 1366×768 under the ignored work/theme-audit/review directory. The theme-audit branch is ready for screenshot review.
