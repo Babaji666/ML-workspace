@@ -25,7 +25,7 @@ npm run test:browser
 Pop-Location
 ```
 
-The build type-checks the source and replaces the bundle under `src/ml_workspace/static/`. Commit the source, lockfile and updated bundle together. Keep third-party notices with distributed assets. End users only install the Python package.
+The build type-checks the source and replaces the bundle under `src/ml_workspace/static/`. Commit the source, lockfile and updated bundle together. Git checks out text as LF, uses CRLF for Windows batch scripts, and preserves binary files byte-for-byte. Keep third-party notices with distributed assets. End users only install the Python package.
 
 Playwright starts an isolated local workspace on port 18546, trains two Wine baselines and a 20-epoch Iris classifier, and adds an intentionally incompatible split and a real failed fit. To use another free port, set `$env:MLW_TEST_PORT` first. No user workspace is needed. For distribution checks, build a source distribution with `uv build --sdist`, then pass that archive to `uv build --wheel` to exclude stale files from previous local builds. Install the resulting wheel with the ML extra in a fresh environment and open its dashboard against a temporary workspace. Compare its bundled assets with the production build and confirm that the database migrations are present.
 
