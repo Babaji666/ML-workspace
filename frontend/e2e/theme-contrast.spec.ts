@@ -322,54 +322,25 @@ for (const theme of ["light", "dark"] as const) {
   }
 }
 
-test("metallic heading stops meet 4.5:1", async ({ page }) => {
-  const luminance = (rgb: number[]) =>
-    rgb.reduce((sum, value, index) => {
-      const s = value / 255;
-      const linear = s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-      return sum + linear * [0.2126, 0.7152, 0.0722][index];
-    }, 0);
-  for (const theme of ["light", "dark"]) {
+test("page headings use solid ink in both themes", async ({ page }) => {
+  for (const [theme, ink] of [
+    ["light", "rgb(36, 37, 34)"],
+    ["dark", "rgb(241, 241, 237)"],
+  ] as const) {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/#/runs");
-    const heading = page.getByRole("heading", { level: 1 });
-    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
-    const colors = await heading.evaluate((element) => {
-      const foreground = getComputedStyle(element);
-      let surface: Element | null = element.parentElement;
-      while (
-        surface &&
-        getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)"
-      ) {
-        surface = surface.parentElement;
-      }
-      return {
-        stops: foreground.backgroundImage.match(/rgb\([^)]+\)/g) ?? [
-          foreground.backgroundClip === "text" &&
-          foreground.backgroundColor !== "rgba(0, 0, 0, 0)"
-            ? foreground.backgroundColor
-            : foreground.color,
-        ],
-        surface: surface
-          ? getComputedStyle(surface).backgroundColor
-          : "rgb(255, 255, 255)",
-      };
-    });
-    const light = (color: string) =>
-      luminance(color.match(/\d+/g)!.slice(0, 3).map(Number));
-    for (const stop of new Set(colors.stops)) {
-      const pair = [light(stop), light(colors.surface)].sort((a, b) => b - a);
-      const ratio = (pair[0] + 0.05) / (pair[1] + 0.05);
-      console.log(
-        theme +
-          " " +
-          stop +
-          " over " +
-          colors.surface +
-          " = " +
-          ratio.toFixed(2),
-      );
-      expect.soft(ratio).toBeGreaterThanOrEqual(4.5);
+    for (const route of [
+      "runs",
+      "experiments",
+      "datasets",
+      "compare",
+      "help",
+      "qa",
+    ]) {
+      await page.goto("/#/" + route);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      const heading = page.getByRole("heading", { level: 1 });
+      await expect(heading).toHaveCSS("color", ink);
+      await expect(heading).toHaveCSS("background-image", "none");
     }
   }
 });

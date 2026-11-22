@@ -782,8 +782,8 @@ kbd {
   padding: 8px 0;
 }
 .hero h1 {
-  font-size: clamp(28px, 3vw, 36px);
-  letter-spacing: -0.045em;
+  font-size: clamp(36px, 3vw, 40px);
+  letter-spacing: -0.04em;
 }
 .hero p {
   color: var(--muted);
@@ -793,24 +793,11 @@ kbd {
   background: var(--palette-39885e);
 }
 
-/* Page titles use a red highlight between deeper tones for a metallic finish. */
 h1 {
-  /* Set this token to var(--ink) for solid headings in both themes. */
-  --heading-fill: var(--heading-metallic);
-  color: var(--heading-red);
-}
-@supports (background-clip: text) {
-  h1 {
-    background: var(--heading-fill);
-    background-clip: text;
-    color: var(--palette-transparent);
-  }
-}
-@media (forced-colors: active) {
-  h1 {
-    background-image: none;
-    color: CanvasText;
-  }
+  color: var(--heading-fill);
+  font-size: clamp(36px, 3vw, 40px);
+  font-weight: 675;
+  letter-spacing: -0.04em;
 }
 
 :is(
@@ -906,4 +893,10 @@ input[type="checkbox"]:checked {
   input[type="checkbox"] {
     appearance: auto;
   }
+}
+
+:where(.main-shell) :is(h1, .page-title) {
+  font-size: clamp(36px, 3vw, 40px);
+  font-weight: 675;
+  letter-spacing: -0.04em;
 }
