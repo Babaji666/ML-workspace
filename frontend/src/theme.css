@@ -262,7 +262,13 @@
   --line: #dedfda;
   --canvas: #f7f7f4;
   --card: #fff;
-  --radius: 14px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+  --surface-lift: 0 1px 1px #0000000a;
+  --row-hover: #f0f0ed;
   --rail: #f0f0ed;
   --subtle: #efefec;
   --tint: #eee8fa;
@@ -275,6 +281,8 @@
   --heading-fill: var(--ink);
 }
 :root[data-theme="dark"] {
+  --surface-lift: 0 1px 1px #00000026;
+  --row-hover: #2c2d2e;
   --tile-bg: #2e2f31;
   --tile-icon: #b4b6ae;
   --focus-ring: #baa2f5;

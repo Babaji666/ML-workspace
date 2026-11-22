@@ -129,13 +129,13 @@ svg {
   width: 37px;
   height: 39px;
   background: linear-gradient(150deg, var(--neutral-b0), var(--neutral-76));
-  border-radius: 11px;
+  border-radius: var(--radius-lg);
   box-shadow: inset 0 0 0 1px var(--neutral-d050);
   transform: rotate(-5deg);
 }
 .brand-badge i {
   background: var(--neutral-26);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   transform: skew(-12deg);
   height: 14px;
 }
@@ -165,7 +165,7 @@ svg {
   padding: 0 13px;
   margin: 3px 0;
   font-weight: 530;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   transition:
     background 0.15s,
     color 0.15s;
@@ -195,7 +195,7 @@ svg {
   height: 35px;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--neutral-2d);
   color: var(--neutral-c8);
 }
@@ -264,7 +264,7 @@ svg {
 .row-open,
 .pager button {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--palette-fff);
   width: 33px;
   height: 33px;
@@ -281,7 +281,7 @@ svg {
 .button {
   border: 1px solid var(--neutral-db);
   background: var(--palette-fff);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   min-height: 36px;
   justify-content: center;
   padding: 8px 13px;
@@ -329,7 +329,7 @@ main {
   outline: none;
 }
 .hero {
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -375,8 +375,8 @@ main {
 .panel {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: 0 2px 4px var(--neutral-2703);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--surface-lift);
 }
 .stat {
   background: var(--tile-bg);
@@ -397,7 +397,7 @@ main {
   flex: none;
   width: 39px;
   height: 39px;
-  border-radius: 11px;
+  border-radius: var(--radius-lg);
 }
 .stat span {
   display: block;
@@ -442,7 +442,7 @@ main {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 100px;
+  border-radius: var(--radius-pill);
   font-size: 11px;
   font-weight: 660;
   color: var(--neutral-58);
@@ -465,7 +465,7 @@ main {
 .ask-row input {
   border: 1px solid var(--neutral-df);
   background: var(--palette-fff);
-  border-radius: 7px;
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -605,7 +605,7 @@ td {
   padding: 3px 7px;
   font-size: 10px;
   text-transform: capitalize;
-  border-radius: 30px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--palette-dee0e6);
   background: var(--palette-f8f8fa);
 }
@@ -655,7 +655,7 @@ td {
 .pager button {
   width: 26px;
   height: 26px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 .insight-rail {
   display: grid;
@@ -702,7 +702,7 @@ td {
 .mini-icon {
   width: 31px;
   height: 31px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
 }
 .mini-icon svg {
   width: 15px;
@@ -789,7 +789,7 @@ td {
   gap: 10px;
   background: var(--neutral-ef);
   border: 1px solid var(--neutral-d8);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .notice p {
   margin-top: 4px;
@@ -891,7 +891,7 @@ td {
 .faq pre {
   padding: 12px 16px;
   background: var(--palette-f6f4f9);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 12px;
@@ -904,7 +904,7 @@ td {
 }
 .suggestions button {
   border: 1px solid var(--neutral-d9);
-  border-radius: 22px;
+  border-radius: var(--radius-xl);
   padding: 7px 11px;
   background: var(--neutral-f5);
   color: var(--neutral-56);
@@ -1222,7 +1222,7 @@ td {
   display: inline-flex;
   background: var(--neutral-f4);
   color: var(--neutral-55);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   font-size: 11px;
   padding: 3px 6px;
   white-space: nowrap;
@@ -1252,13 +1252,13 @@ td {
 .ask-row input {
   padding: 8px 12px;
   border: 1px solid var(--neutral-c0);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .pill {
   font-size: 12px;
   background: var(--neutral-f3);
   color: var(--neutral-5d);
-  border-radius: 100px;
+  border-radius: var(--radius-pill);
   padding: 4px 10px;
 }
 @media (max-width: 580px) {

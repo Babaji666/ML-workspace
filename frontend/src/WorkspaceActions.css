@@ -12,12 +12,12 @@
   color: var(--neutral-26);
   background: var(--palette-fff);
   border: 1px solid var(--neutral-df);
-  border-radius: 18px;
+  border-radius: var(--radius-xl);
   padding: 26px;
   width: min(450px, calc(100% - 32px));
   max-height: 85dvh;
   overflow: auto;
-  box-shadow: 0 24px 80px var(--neutral-182b);
+  box-shadow: var(--surface-lift);
   margin: auto;
 }
 .workspace-dialog::backdrop {
@@ -32,7 +32,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--radius-xl);
   color: var(--neutral-5f);
   background: var(--neutral-ed);
 }
@@ -56,7 +56,7 @@
 .workspace-dialog input {
   padding: 10px 12px;
   border: 1px solid var(--neutral-c4);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font: inherit;
   background: var(--palette-white);
   color: var(--neutral-24);
@@ -75,7 +75,7 @@
   display: grid;
   gap: 4px;
   background: var(--palette-f1f5fa);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   padding: 14px;
   font-size: 14px;
 }

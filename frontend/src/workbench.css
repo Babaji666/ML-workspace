@@ -36,7 +36,7 @@
   background: var(--card);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .jump-launch {
   display: flex;
@@ -56,7 +56,7 @@ kbd {
   color: var(--muted);
   padding: 2px 5px;
   border: 1px solid var(--line);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   white-space: nowrap;
 }
 .jump-launch kbd {
@@ -72,8 +72,8 @@ kbd {
   background: var(--card);
   color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: 0 24px 96px var(--neutral-1038);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--surface-lift);
 }
 .jump-dialog[open] {
   display: flex;
@@ -117,7 +117,7 @@ kbd {
   gap: 12px;
   align-items: center;
   padding: 9px 11px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 .jump-body [role="option"][aria-selected="true"] {
@@ -127,7 +127,7 @@ kbd {
 .node-icon {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: grid;
   place-items: center;
   background: var(--subtle);
@@ -201,7 +201,7 @@ kbd {
 }
 .chart-note {
   background: var(--subtle);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   padding: 14px 16px;
 }
 .chart-note p {
@@ -257,12 +257,12 @@ kbd {
   top: 48px;
   max-width: 80%;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--card);
   color: var(--ink);
   padding: 8px 10px;
   font-size: 12px;
-  box-shadow: 0 3px 16px var(--neutral-1c2b);
+  box-shadow: var(--surface-lift);
 }
 .chart-tooltip.at-left {
   left: 11%;
@@ -304,7 +304,7 @@ kbd {
   justify-content: space-between;
   background: var(--subtle);
   padding: 7px 11px;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
 }
 .bar-values dd {
   font-weight: 720;
@@ -317,7 +317,7 @@ kbd {
   align-items: center;
   background: var(--subtle);
   padding: 13px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
 }
 .step-readout label,
 .step-readout caption {
@@ -358,7 +358,7 @@ kbd {
   color: var(--ink);
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 10px;
   min-width: 0;
 }
@@ -405,7 +405,7 @@ kbd {
 .node-detail {
   padding: 16px;
   background: var(--subtle);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .node-detail .rv-fields,
 .passport .rv-fields {
@@ -696,7 +696,7 @@ kbd {
 }
 .linked .history-plot {
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 10px;
 }
 .history-plot .step-readout {
@@ -814,7 +814,7 @@ input[type="checkbox"] {
   height: 14px;
   flex-shrink: 0;
   border: 1px solid var(--control-border);
-  border-radius: 3px;
+  border-radius: var(--radius-sm);
   background-color: var(--card);
   vertical-align: middle;
 }
@@ -879,8 +879,28 @@ input[type="checkbox"]:checked {
   }
 }
 
-:where(.main-shell) :is(h1, .page-title) {
+:is(.main-shell h1, .rv-titlebar h1, .hero h1) {
   font-size: clamp(36px, 3vw, 40px);
   font-weight: 675;
   letter-spacing: -0.04em;
+}
+
+.stat,
+.panel,
+.rv-card,
+.runs-table :is(th, td),
+.rv-table :is(th, td) {
+  border-color: var(--line);
+}
+.runs-table tbody tr:hover,
+[data-theme="dark"] .runs-table tbody tr:hover {
+  background: var(--row-hover);
+}
+.runs-table :is(.metric, time),
+.runs-table td:nth-last-child(2),
+.stat strong,
+.legend b,
+.count,
+.pager {
+  font-variant-numeric: tabular-nums;
 }
