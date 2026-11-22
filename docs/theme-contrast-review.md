@@ -116,3 +116,7 @@ Measured computed foreground colors against composited ancestor background color
 | dark | 1366 | runs/<fixture>?tab=logs | bgGradient | Stochastic gradient classifier | h1 | 6.37 | 4.5 | untestable by axe, independently measured |
 | dark | 1366 | Search workspace | nonBmp | ↑ | span:nth-child(1) > kbd:nth-child(1) | 6.68 | 4.5 | untestable by axe, independently measured |
 | dark | 1366 | Search workspace | nonBmp | ↓ | kbd:nth-child(2) | 6.68 | 4.5 | untestable by axe, independently measured |
+
+## Token extraction evidence
+
+Captured the same seeded workspace before and after extraction at 1366×768. PNGs were byte-identical in all 18 pairs. In each theme, the captured views were Runs, Experiments, Datasets, Compare, Help, Q&A, run lineage, run charts and dataset details. Captures and SHA-256 values are under the ignored work/theme-audit directory.

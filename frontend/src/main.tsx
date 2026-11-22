@@ -11,6 +11,7 @@ import { ErrorBox, Icon, Overview, useData } from "./shared";
 import { PanelLeftClose, PanelLeftOpen, Moon, Sun } from "lucide-react";
 import { CommandPalette } from "./CommandPalette";
 import { useShellPreferences } from "./preferences";
+import "./theme.css";
 import "./style.css";
 import "./workbench.css";
 

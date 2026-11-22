@@ -1,37 +1,8 @@
 :root {
   color-scheme: light;
-  --ink: #242522;
-  --canvas: #f7f7f4;
-  --muted: #62645f;
-  --line: #dedfda;
-  --rail: #f0f0ed;
-  --accent: #6945bd;
-  --subtle: #efefec;
-  --tint: #eee8fa;
-  --good-bg: #edf7f1;
-  --good-fg: #285f4d;
-  --warn-bg: #fff5df;
-  --warn-fg: #765218;
-  --bad-bg: #fff0f1;
-  --bad-fg: #963c50;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --rail: #161718;
-  --ink: #f1f1ed;
-  --muted: #b4b5af;
-  --accent: #baa2f5;
-  --line: #414243;
-  --canvas: #191a1b;
-  --card: #232425;
-  --subtle: #2c2d2e;
-  --tint: #383149;
-  --good-bg: #213c38;
-  --good-fg: #9de4c6;
-  --warn-bg: #403528;
-  --warn-fg: #f1ce90;
-  --bad-bg: #442e39;
-  --bad-fg: #ffb6c2;
 }
 .topbar {
   position: sticky;
@@ -102,14 +73,14 @@ kbd {
   color: var(--ink);
   border: 1px solid var(--line);
   border-radius: 16px;
-  box-shadow: 0 24px 96px #100d2c38;
+  box-shadow: 0 24px 96px var(--palette-100d2c38);
 }
 .jump-dialog[open] {
   display: flex;
   flex-direction: column;
 }
 .jump-dialog::backdrop {
-  background: #13142787;
+  background: var(--palette-13142787);
 }
 .jump-input,
 .jump-foot {
@@ -125,7 +96,7 @@ kbd {
   min-width: 0;
   flex: 1;
   color: var(--ink);
-  background: transparent;
+  background: var(--palette-transparent);
   border: 0;
   font-size: 16px;
   outline-offset: 1px;
@@ -194,7 +165,7 @@ kbd {
   align-items: center;
   width: 100%;
   padding: 16px 18px;
-  background: transparent;
+  background: var(--palette-transparent);
   border: 0;
   font-weight: 660;
   text-align: left;
@@ -291,7 +262,7 @@ kbd {
   color: var(--ink);
   padding: 8px 10px;
   font-size: 12px;
-  box-shadow: 0 3px 16px #191a342b;
+  box-shadow: 0 3px 16px var(--palette-191a342b);
 }
 .chart-tooltip.at-left {
   left: 11%;
@@ -532,7 +503,7 @@ kbd {
   ) {
   background: var(--good-bg);
   color: var(--good-fg);
-  border-color: #37564c;
+  border-color: var(--palette-37564c);
 }
 [data-theme="dark"]
   :is(
@@ -544,12 +515,12 @@ kbd {
   ) {
   background: var(--warn-bg);
   color: var(--warn-fg);
-  border-color: #5a4936;
+  border-color: var(--palette-5a4936);
 }
 [data-theme="dark"] :is(.notice.error, .status.failed) {
   background: var(--bad-bg);
   color: var(--bad-fg);
-  border-color: #65414a;
+  border-color: var(--palette-65414a);
 }
 [data-theme="dark"] .column-findings small {
   color: var(--good-fg);
@@ -561,8 +532,8 @@ kbd {
   color: var(--warn-fg);
 }
 [data-theme="dark"] .blue {
-  background: #28394c;
-  color: #aacff4;
+  background: var(--palette-28394c);
+  color: var(--palette-aacff4);
 }
 [data-theme="dark"] .rv-view {
   --rv-soft: var(--tint);
@@ -571,9 +542,9 @@ kbd {
   background: var(--good-bg);
 }
 [data-theme="dark"] :is(.rv-primary.rv-button, .button.primary) {
-  background: #7355b7;
-  color: white;
-  border-color: #9e80df;
+  background: var(--palette-7355b7);
+  color: var(--palette-white);
+  border-color: var(--palette-9e80df);
 }
 [data-theme="dark"]
   :is(
@@ -631,9 +602,9 @@ kbd {
     justify-content: space-between;
     margin: 14px 6px 0;
     padding: 6px;
-    background: #282c3f;
-    color: #e7e7ef;
-    border-color: #494960;
+    background: var(--palette-282c3f);
+    color: var(--palette-e7e7ef);
+    border-color: var(--palette-494960);
   }
 }
 @media (max-width: 650px) {
@@ -804,7 +775,7 @@ kbd {
 }
 .hero {
   min-height: auto;
-  background: transparent;
+  background: var(--palette-transparent);
   color: var(--ink);
 }
 .hero-copy {
@@ -819,18 +790,10 @@ kbd {
   margin: 8px 0 0;
 }
 .legend .completed {
-  background: #39885e;
+  background: var(--palette-39885e);
 }
 
 /* Page titles use a red highlight between deeper tones for a metallic finish. */
-:root {
-  --heading-red: #8c1c2c;
-  --heading-red-highlight: #a83242;
-}
-:root[data-theme="dark"] {
-  --heading-red: #ed7986;
-  --heading-red-highlight: #ffb0b8;
-}
 h1 {
   color: var(--heading-red);
 }
@@ -843,7 +806,7 @@ h1 {
       var(--heading-red) 76%
     );
     background-clip: text;
-    color: transparent;
+    color: var(--palette-transparent);
   }
 }
 @media (forced-colors: active) {
