@@ -52,7 +52,7 @@ input:focus-visible,
 select:focus-visible,
 summary:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid var(--palette-9e79f2);
+  outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
 h1,
@@ -498,7 +498,7 @@ main {
 }
 .searchbox:focus-within,
 .select-wrap:focus-within {
-  outline: 2px solid var(--palette-a38acb);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 .searchbox input,
@@ -513,7 +513,7 @@ main {
   height: 30px;
 }
 .searchbox input::placeholder {
-  color: var(--palette-777a88);
+  color: var(--placeholder);
 }
 .select-wrap {
   flex: 0 0 auto;

@@ -120,3 +120,26 @@ Measured computed foreground colors against composited ancestor background color
 ## Token extraction evidence
 
 Captured the same seeded workspace before and after extraction at 1366×768. PNGs were byte-identical in all 18 pairs. In each theme, the captured views were Runs, Experiments, Datasets, Compare, Help, Q&A, run lineage, run charts and dataset details. Captures and SHA-256 values are under the ignored work/theme-audit directory.
+
+## Contrast corrections
+
+| Foreground role | Light before | Light after | Contrast before | Contrast after |
+|---|---|---|---:|---:|
+| Table labels | `#737387` | `#707083` | 4.37:1 | 4.57:1 |
+| Section labels | `#8267aa` | `#7d62a4` | 4.37:1 | 4.71:1 |
+| Workspace breadcrumb | `#85869a` | `#6e7081` | 3.57:1 | 4.89:1 |
+| Comparison badge B | `#337969` | `#285f4d` | 4.15:1 | 5.97:1 |
+
+Baseline targeted checks reported 126 low-contrast or unmeasurable focus indicators in light mode and 12 in dark mode, 10 low-contrast input boundaries and five native checkboxes per matrix cell, and three low-contrast placeholders per light-mode cell and five per dark-mode cell. Focus was measured on the focused element initially. Final measurement also recognizes the focus outline of a containing search or select control. Baseline status text passed.
+
+| Targeted role | Before | After | Measured minimum after |
+|---|---|---|---|
+| Light focus outline | `#9e79f2`, compound control `#a38acb` | `#7650bf` | 5.01:1 |
+| Dark focus outline | Same original values | `#baa2f5` | 5.42:1 |
+| Input and checkbox borders | Multiple light and dark borders and native checkbox appearance | `#81837c` | Light 3.84:1, dark 4.05:1 |
+| Placeholder foreground | Search `#777a88` and browser defaults | Light `#64665f`, dark `#b4b5af` | Light 5.82:1, dark 7.53:1 |
+| Disabled Compare | Control opacity 0.5 | Muted text on the subtle surface | Light 5.20:1, dark 6.68:1 |
+
+Completed uses `#285f4d` in light mode and `#9de4c6` in dark. Running uses `#765218` and `#f1ce90`. Failed uses `#963c50` and `#ffb6c2`. The comparison banners use the compatible and caution colors. Review failed runs uses the failed token. The heading fill remains metallic and has a single switch to solid ink.
+
+History lines use dash patterns and point shapes alongside color. Score bars use direct labels and numeric values. The named lineage nodes and arrows provide direction and identity. The export check composites the downloaded dark PNG over white in Chromium and verifies the opaque graphite background and light chart text pixels.

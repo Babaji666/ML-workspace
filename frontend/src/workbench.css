@@ -795,16 +795,13 @@ kbd {
 
 /* Page titles use a red highlight between deeper tones for a metallic finish. */
 h1 {
+  /* Set this token to var(--ink) for solid headings in both themes. */
+  --heading-fill: var(--heading-metallic);
   color: var(--heading-red);
 }
 @supports (background-clip: text) {
   h1 {
-    background-image: linear-gradient(
-      175deg,
-      var(--heading-red) 20%,
-      var(--heading-red-highlight) 44%,
-      var(--heading-red) 76%
-    );
+    background: var(--heading-fill);
     background-clip: text;
     color: var(--palette-transparent);
   }
@@ -813,5 +810,100 @@ h1 {
   h1 {
     background-image: none;
     color: CanvasText;
+  }
+}
+
+:is(
+  .searchbox,
+  .select-wrap,
+  .jump-input,
+  .ask-row input,
+  .rv-picklist input,
+  .workspace-dialog input
+) {
+  border-color: var(--control-border);
+}
+.workspace-dialog input {
+  border-color: var(--control-border);
+}
+.jump-input {
+  border: 1px solid var(--control-border);
+}
+:is(input, textarea)::placeholder,
+.searchbox input::placeholder {
+  color: var(--placeholder);
+  opacity: 1;
+}
+:is(.searchbox, .select-wrap):focus-within {
+  outline-color: var(--focus-ring);
+}
+input[type="checkbox"] {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 3px;
+  background-color: var(--card);
+  vertical-align: middle;
+}
+input[type="checkbox"]:checked {
+  background-color: var(--focus-ring);
+  box-shadow: inset 0 0 0 2px var(--card);
+}
+.status.completed,
+.rv-agree,
+.rv-picker-b .rv-side {
+  color: var(--completed);
+}
+.status.running,
+.rv-review {
+  color: var(--running);
+}
+.status.failed,
+.mini-icon.failed {
+  color: var(--failed);
+}
+.mini-icon.failed {
+  background: var(--bad-bg);
+}
+:is(.status.completed i, .legend .completed) {
+  background: var(--completed);
+}
+:is(.status.running i, .legend .running) {
+  background: var(--running);
+}
+:is(.status.failed i, .legend .failed) {
+  background: var(--failed);
+}
+[data-theme="dark"]
+  :is(
+    .searchbox,
+    .select-wrap,
+    .jump-input,
+    .ask-row input,
+    .rv-picklist input,
+    .workspace-dialog input
+  ) {
+  border-color: var(--control-border);
+}
+[data-theme="dark"] :is(.status.completed, .rv-agree, .rv-picker-b .rv-side) {
+  color: var(--completed);
+}
+[data-theme="dark"] :is(.status.running, .rv-review) {
+  color: var(--running);
+}
+[data-theme="dark"] .status.failed {
+  color: var(--failed);
+}
+
+.results-panel .button:disabled {
+  opacity: 1;
+  color: var(--muted);
+  background: var(--subtle);
+}
+@media (forced-colors: active) {
+  input[type="checkbox"] {
+    appearance: auto;
   }
 }

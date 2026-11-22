@@ -94,13 +94,17 @@ function Plot({
       type: "line",
       data: {
         labels: h.steps.slice(start, end + 1),
-        datasets: series.map((s) => ({
+        datasets: series.map((s, index) => ({
           label: s.name,
           hidden: hidden.includes(s.name),
           data: s.values.slice(start, end + 1),
           borderColor: s.color,
           backgroundColor: s.color,
           borderWidth: 2,
+          borderDash: [[], [7, 4], [2, 3], [9, 3, 2, 3]][index % 4],
+          pointStyle: ["circle", "rect", "triangle", "crossRot"][
+            Math.floor(index / 4) % 4
+          ] as "circle" | "rect" | "triangle" | "crossRot",
           pointRadius: length > 150 ? 1 : 3,
           spanGaps: false,
           tension: 0,

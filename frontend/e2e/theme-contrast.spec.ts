@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -55,6 +56,7 @@ for (const theme of ["light", "dark"] as const) {
         view: string;
         violations: unknown[];
         incomplete: unknown[];
+        targeted: { ratio: number | null; target: number }[];
       }[] = [];
       const settle = async () => {
         await expect(page.locator("main h1")).toBeVisible();
@@ -104,10 +106,159 @@ for (const theme of ["light", "dark"] as const) {
             return { ...node, measured };
           }),
         );
+        await page.keyboard.press("Tab");
+        const targeted = await page.evaluate(() => {
+          const channel = (value: number) => {
+            const s = value / 255;
+            return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          };
+          const rgb = (s: string) => (s.match(/[\d.]+/g) ?? []).map(Number);
+          const blend = (top: number[], below: number[]) =>
+            below.map(
+              (value, index) =>
+                (top[3] ?? 1) * top[index] + (1 - (top[3] ?? 1)) * value,
+            );
+          const surface = (element: Element | null): number[] =>
+            element
+              ? blend(
+                  rgb(getComputedStyle(element).backgroundColor),
+                  surface(element.parentElement),
+                )
+              : [255, 255, 255];
+          const ratio = (raw: string, bg: number[]) => {
+            const luminance = (values: number[]) =>
+              values.reduce(
+                (sum, value, i) =>
+                  sum + channel(value) * [0.2126, 0.7152, 0.0722][i],
+                0,
+              );
+            const [high, low] = [
+              luminance(blend(rgb(raw), bg)),
+              luminance(bg),
+            ].sort((a, b) => b - a);
+            return (high + 0.05) / (low + 0.05);
+          };
+          const modal = document.querySelector("dialog[open]");
+          const visible = (element: Element) =>
+            element.checkVisibility({
+              visibilityProperty: true,
+              opacityProperty: true,
+            }) && element.getBoundingClientRect().width > 0;
+          const results = [];
+          const active = document.activeElement;
+          const add = (
+            element: Element,
+            kind: string,
+            value: number | null,
+            target: number,
+          ) => {
+            results.push({
+              name:
+                element.getAttribute("aria-label") ||
+                element.textContent?.trim().slice(0, 48),
+              element: element.tagName + "." + element.className,
+              kind,
+              ratio: value,
+              target,
+            });
+          };
+          const scope = modal ?? document;
+          for (const control of scope.querySelectorAll<HTMLElement>(
+            "a[href], button, input, select, summary, textarea, [tabindex]",
+          )) {
+            if (
+              !visible(control) ||
+              control.closest("[inert]") ||
+              control.matches(":disabled") ||
+              control.tabIndex < 0
+            )
+              continue;
+            const adjacent = surface(control.parentElement);
+            const border =
+              control.closest(".searchbox, .select-wrap, .jump-input") ??
+              control;
+            const borderStyle = getComputedStyle(border);
+            if (control.matches("input,select,textarea")) {
+              add(
+                control,
+                "control boundary",
+                borderStyle.appearance === "auto" &&
+                  control.matches('[type="checkbox"]')
+                  ? null
+                  : parseFloat(borderStyle.borderTopWidth)
+                    ? ratio(
+                        borderStyle.borderTopColor,
+                        surface(border.parentElement),
+                      )
+                    : 0,
+                3,
+              );
+            }
+            if (control.matches("input[placeholder], textarea[placeholder]")) {
+              add(
+                control,
+                "placeholder",
+                ratio(
+                  getComputedStyle(control, "::placeholder").color,
+                  surface(control),
+                ),
+                4.5,
+              );
+            }
+            control.focus({ preventScroll: true });
+            const focus = getComputedStyle(
+              getComputedStyle(control).outlineStyle === "none" &&
+                border !== control
+                ? border
+                : control,
+            );
+            add(
+              control,
+              "focus",
+              document.activeElement === control &&
+                focus.outlineStyle !== "none" &&
+                parseFloat(focus.outlineWidth)
+                ? ratio(focus.outlineColor, adjacent)
+                : 0,
+              3,
+            );
+          }
+          if (active instanceof HTMLElement)
+            active.focus({ preventScroll: true });
+          for (const pill of scope.querySelectorAll(".status")) {
+            if (visible(pill))
+              add(
+                pill,
+                "status",
+                ratio(getComputedStyle(pill).color, surface(pill)),
+                4.5,
+              );
+          }
+          for (const button of scope.querySelectorAll(
+            ".results-panel button:disabled",
+          )) {
+            if (button.textContent?.trim() === "Compare" && visible(button)) {
+              const style = getComputedStyle(button);
+              const alpha = Number(style.opacity);
+              const rgbColor = rgb(style.color);
+              add(
+                button,
+                "disabled compare",
+                ratio(
+                  `rgba(${rgbColor.slice(0, 3).join(",")}, ${alpha})`,
+                  surface(button),
+                ),
+                4.5,
+              );
+            }
+          }
+          return results;
+        });
         results.push({
           view,
           violations: nodes(violations),
           incomplete: reviewed,
+          targeted,
         });
       };
       for (const view of views) {
@@ -129,11 +280,40 @@ for (const theme of ["light", "dark"] as const) {
         await page.keyboard.press("Escape");
         await expect(page.getByRole("dialog")).toBeHidden();
       }
+      if (width === 360) {
+        await page.goto("/#/runs");
+        await settle();
+        await page.getByRole("button", { name: "Toggle navigation" }).click();
+        await expect(
+          page.getByRole("link", { name: "Experiments" }).first(),
+        ).toBeVisible();
+        await scan("expanded mobile navigation");
+        await page.keyboard.press("Escape");
+      }
+
+      const runsList = /\/api\/v1\/runs\?.*limit=10(?:&|$)/;
+      await page.route(runsList, async (route) => {
+        const response = await route.fetch();
+        const data = await response.json();
+        data.items[0].status = "RUNNING";
+        await route.fulfill({ response, json: data });
+      });
+      await page.reload();
+      await settle();
+      await expect(page.locator("tbody .status.running").first()).toBeVisible();
+      await scan("running status");
+      await page.unroute(runsList);
       const report = JSON.stringify({ theme, width, height, results }, null, 2);
       await info.attach("contrast", {
         body: report,
         contentType: "application/json",
       });
+      const failedTargeted = results.flatMap(({ targeted, view }) =>
+        targeted
+          .filter((entry) => entry.ratio === null || entry.ratio < entry.target)
+          .map((entry) => ({ view, ...entry })),
+      );
+      expect.soft(failedTargeted, "Targeted contrast").toEqual([]);
       expect(
         results.reduce((count, view) => count + view.violations.length, 0),
         "See contrast attachment",
@@ -156,7 +336,7 @@ test("metallic heading stops meet 4.5:1", async ({ page }) => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     const colors = await heading.evaluate((element) => {
       const foreground = getComputedStyle(element);
-      let surface: Element | null = element;
+      let surface: Element | null = element.parentElement;
       while (
         surface &&
         getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)"
@@ -165,7 +345,10 @@ test("metallic heading stops meet 4.5:1", async ({ page }) => {
       }
       return {
         stops: foreground.backgroundImage.match(/rgb\([^)]+\)/g) ?? [
-          foreground.color,
+          foreground.backgroundClip === "text" &&
+          foreground.backgroundColor !== "rgba(0, 0, 0, 0)"
+            ? foreground.backgroundColor
+            : foreground.color,
         ],
         surface: surface
           ? getComputedStyle(surface).backgroundColor
@@ -189,4 +372,45 @@ test("metallic heading stops meet 4.5:1", async ({ page }) => {
       expect.soft(ratio).toBeGreaterThanOrEqual(4.5);
     }
   }
+});
+
+test("dark chart PNG remains legible on a white page", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (
+    await request.get("/api/v1/runs?q=iris-learning-curve")
+  ).json();
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/#/runs/" + items[0].id + "?tab=charts");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export PNG" }).first().click();
+  const bytes = await readFile((await (await download).path())!);
+  const evidence = await page.evaluate(async (encoded) => {
+    const img = new Image();
+    img.src = "data:image/png;base64," + encoded;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0);
+    const bg = ctx.getImageData(0, 0, 1, 1).data;
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let brightInk = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      if (
+        pixels[index] > 220 &&
+        pixels[index + 1] > 220 &&
+        pixels[index + 2] > 220
+      )
+        brightInk++;
+    }
+    return { background: [...bg], brightInk };
+  }, bytes.toString("base64"));
+  expect(evidence.background).toEqual([35, 36, 37, 255]);
+  expect(evidence.brightInk).toBeGreaterThan(100);
 });

@@ -111,7 +111,7 @@ function NextSteps({
                   : "#/help?topic=first-run"
             }
           >
-            <span className="mini-icon teal">
+            <span className={"mini-icon " + (failed ? "failed" : "teal")}>
               <Icon
                 name={failed ? "alert" : latestDataset ? "microscope" : "flask"}
               />
