@@ -108,3 +108,16 @@ Both browser failures were recorded in the preceding audit. Next action: address
 The Import CSV and Check storage integrity dialogs use the native modal to keep background controls inert. Tab and Shift+Tab now wrap between the first and last available dialog controls. Escape closes either idle dialog and returns focus to its launcher. Save snapshot stays disabled before a CSV is selected and has visible guidance linked through its accessible description. Selecting a file removes that guidance.
 
 Before implementation, the two updated regression tests failed on their assertions for forward Tab wrapping and visible CSV guidance. The targeted run reported two failures without a test timeout. After rebuilding, all 25 Chromium tests passed, including the existing Escape regression. The TypeScript/Vite production build and Prettier passed. Python validation reported 44 tests passed with one upstream Starlette deprecation warning.
+
+
+## 2026-11-22 · Release candidate 0.2.0rc3
+
+This release includes the read-only storage report (`99a870c`) and workspace dialog fixes (`312eb7e`). An older server can continue returning a two-field storage result while it serves the updated dashboard. The dialog now shows the available counts and asks the user to restart for the full report. An unexpected response produces a visible error. The compatibility regression reproduced the missing report before implementation and passed afterward. A Chromium check against the already-running server on port 8000 showed the older report with zero page errors.
+
+The [README](../README.md#windows-release-candidate-installation) and [evaluation handoff](evaluation.md#second-machine-installation-and-pilot-handoff) document the rc3 wheel and source archive, Python 3.12 setup, non-administrator PowerShell, and recovery from launcher and port errors. The first clean Windows checkout exposed CRLF differences in five Prettier inputs and two packaged files. Checkout rules now pin the formatting inputs to LF, and the packaged files match the clean build (`f2a84e3`).
+
+Verification from a clean checkout on Windows with Python 3.12.10 passed 44 Python tests, Ruff lint and formatting, 26 Playwright tests, the TypeScript/Vite build and Prettier. The existing Starlette and Node deprecation warnings were present. All 11 static assets in the wheel matched the production build by relative path and SHA-256.
+
+A fresh non-administrator install used `py -3.12 -m venv` and pip with `--no-cache-dir` and the ML extra. The freeze was saved, pip reported no broken requirements, and the installed server ran on a spare loopback port. The packaged dashboard showed a healthy storage report with all four categories. The Wine script from the unpacked source fitted both baselines. Using **Rerun locally** on logistic regression returned absolute errors of **0 for validation accuracy** and **0 for validation macro-F1** on 36 validation rows at tolerance `1e-9`.
+
+This was a same-machine installation rehearsal. The second-machine install and student workflow pilot remain the next evaluation checkpoint.
