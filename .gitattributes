@@ -1,9 +1,16 @@
-# Keep the offline assets byte-identical to the frontend build on every platform.
-src/ml_workspace/static/** binary
-frontend/src/** text eol=lf
-frontend/e2e/*.ts text eol=lf
-frontend/playwright.config.ts text eol=lf
-frontend/vite.config.js text eol=lf
-frontend/index.html text eol=lf
-frontend/public/*.txt text eol=crlf
+# Use LF for text and preserve the bytes of binary files.
+* text=auto eol=lf
+
 *.png binary
+*.woff binary
+*.woff2 binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.ico binary
+*.whl binary
+*.tar.gz binary
+
+# Windows batch files use CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
