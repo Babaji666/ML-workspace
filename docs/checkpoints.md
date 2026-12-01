@@ -205,3 +205,19 @@ RC4 packages the changes already on main since v0.2.0rc3. They include early occ
 A clean Windows checkout passed 50 Python tests with one Starlette deprecation warning, both Ruff checks, 35 browser tests, the production build and Prettier. npm audit found zero vulnerabilities. The release wheel's 11 static assets matched the production build by path and SHA-256.
 
 The same-machine tester rehearsal used a new Python 3.12.10 virtual environment and a no-cache install of the wheel with the ML extra. Pip check reported no broken requirements. The Wine example ran from the unpacked source archive. The dashboard's Rerun locally action reproduced validation accuracy and macro-F1 with absolute errors of 0 and 0. A second server on the same port exited 1 with the documented single-line message. A real Windows Ctrl+C event produced a normal shutdown and exit 0. The wheel, source archive and verification output are under the ignored work/rc4 directory. Independent installation on a second machine and the student pilot remain separate evidence.
+
+
+## 2026-12-02 · README screenshot set
+
+Captured five 1366×768 Playwright screenshots from a fresh workspace under work/demo-shots. The classification example generated and imported Wine and trained the logistic regression and decision tree. The learning-curve example trained the Iris classifier. The captures show both explorer themes, the compatible Wine comparison, the logistic run lineage, and the recorded Iris training curve. Rendered content and images were checked for visible paths and usernames.
+
+The image-only commit is `00a3f62`. Image sizes were run-explorer-light.png 117,563 bytes, run-explorer-dark.png 122,753 bytes, compare.png 102,586 bytes, lineage.png 97,814 bytes, charts.png 88,142 bytes. Pytest passed 50 tests with one Starlette deprecation warning. Ruff lint and format checks passed, and Playwright passed 35 tests. The README was outside this change.
+
+
+## 2026-12-02 · Chart series color and screenshot
+
+The neutral-palette pass had changed all eight chart tokens to gray. The chart palette now uses distinct hues in both themes, with blue and orange as the first pair. The eight light/dark contrast ratios against the canvas are 4.70/3.31, 4.13/3.76, 4.48/3.47, 4.65/3.35, 5.11/3.04, 4.42/3.52, 4.84/3.21, and 4.85/3.21. Chromium protanopia and deuteranopia emulation kept the first pair distinct and above 3:1 against the transformed canvas. History lines retain dash and point cues. The legend and Visible series swatches use small matching fills.
+
+The chart browser test checks that the swatches match their distinct tokens and are 8 px wide. The axe matrix's targeted extension checks all series against the chart surface. The refreshed light-mode chart screenshot is 1366×1354 and 146,153 bytes. It shows the title, tabs, full chart card and Epoch readout from the original disposable Iris demo workspace.
+
+Pytest passed 50 tests, Ruff lint and format passed, and all 35 browser tests passed. The dashboard build and Prettier passed, npm audit returned zero vulnerabilities, and all 11 packaged static files matched the production build by path and SHA-256. Verification output is under work/demo-shots.
