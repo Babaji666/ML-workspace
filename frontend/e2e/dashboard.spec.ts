@@ -353,6 +353,28 @@ test("recorded history supports shared inspection, zoom, pan, series selection a
   await page.goto("/#/runs/" + run.id + "?tab=charts");
   const plot = page.getByRole("img", { name: /Log loss by Epoch/ });
   await expect(plot).toBeVisible();
+  const markers = page.locator(".series-controls i");
+  await expect(markers).toHaveCount(2);
+  const swatches = await markers.evaluateAll((elements) =>
+    elements.map((element, index) => {
+      const style = getComputedStyle(element);
+      const probe = document.createElement("span");
+      probe.style.color = `var(--chart-series-${index + 1})`;
+      document.body.append(probe);
+      const series = getComputedStyle(probe).color;
+      probe.remove();
+      return {
+        actual: style.backgroundColor,
+        series,
+        size: element.getBoundingClientRect().width,
+      };
+    }),
+  );
+  expect(new Set(swatches.map(({ actual }) => actual)).size).toBe(2);
+  for (const { actual, series, size } of swatches) {
+    expect(actual).toBe(series);
+    expect(size).toBe(8);
+  }
   const slider = page.getByRole("slider", { name: "Inspect a recorded step" });
   await slider.focus();
   await slider.press("End");

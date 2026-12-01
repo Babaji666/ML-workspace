@@ -1,8 +1,19 @@
 import { useCallback, useMemo, useState } from "react";
-import type { ChartConfiguration } from "chart.js";
+import type { ChartConfiguration, PointStyle } from "chart.js";
 import { Figure, seriesColors } from "./Figure";
 import { unitValue, type History, type Measurement } from "./history";
 import { shortId } from "../runs/presentation";
+
+const seriesMarkers: PointStyle[] = [
+  "circle",
+  "rect",
+  "triangle",
+  "crossRot",
+  "rectRot",
+  "star",
+  "cross",
+  "line",
+];
 
 function nearest(steps: number[], value: number, first: number, last: number) {
   let low = first,
@@ -102,9 +113,7 @@ function Plot({
           backgroundColor: s.color,
           borderWidth: 2,
           borderDash: [[], [7, 4], [2, 3], [9, 3, 2, 3]][index % 4],
-          pointStyle: ["circle", "rect", "triangle", "crossRot"][
-            Math.floor(index / 4) % 4
-          ] as "circle" | "rect" | "triangle" | "crossRot",
+          pointStyle: seriesMarkers[index],
           pointRadius: length > 150 ? 1 : 3,
           spanGaps: false,
           tension: 0,
@@ -120,7 +129,7 @@ function Plot({
           legend: {
             display: true,
             onClick: (_, item) => toggle(item.text),
-            labels: { usePointStyle: true, boxWidth: 8 },
+            labels: { usePointStyle: true, pointStyleWidth: 8, boxHeight: 8 },
           },
           title: { display: true, text: m.name + " · Run " + shortId(runId) },
         },

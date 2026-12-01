@@ -273,6 +273,22 @@ for (const theme of ["light", "dark"] as const) {
                 4.5,
               );
           }
+          if (scope.querySelector(".chart-surface canvas")) {
+            const probe = document.createElement("span");
+            document.body.append(probe);
+            const card = surface(scope.querySelector(".chart-surface"));
+            for (let i = 1; i <= 8; i++) {
+              probe.style.color = `var(--chart-series-${i})`;
+              probe.setAttribute("aria-label", `Chart series ${i}`);
+              add(
+                probe,
+                "chart series",
+                ratio(getComputedStyle(probe).color, card),
+                3,
+              );
+            }
+            probe.remove();
+          }
           return results;
         });
         results.push({
