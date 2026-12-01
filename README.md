@@ -1,63 +1,183 @@
 # ML Workspace
 
-ML Workspace helps students and individual developers trace a model back to its exact data, settings, and evaluation. Training runs on the user's CPU. A local FastAPI process records experiment metadata in SQLite and preserves files by SHA-256 digest. Installation requires the package dependencies. The supported workflow runs offline after setup.
+**A local-first workspace that traces a trained model back to the exact data, settings and evaluation that produced it.**
 
-## Windows release-candidate installation
+Machine-learning projects pile up files like `dataset_final_v2.csv` and `model_best.pkl`, and weeks later nobody can say which data produced which score. ML Workspace records every run against an immutable dataset snapshot, checks whether two results can be fairly compared, and repeats supported experiments to confirm that the scores match.
 
-Install Python 3.12 first from the [Python for Windows downloads](https://www.python.org/downloads/windows/) or run `winget install --id Python.Python.3.12 --exact --scope user`. If you use the python.org installer, keep the Python launcher selected. Open a new normal PowerShell window without administrator privileges and work in a writable local folder such as `$env:LOCALAPPDATA\MLWorkspaceTest`. Put the wheel and matching source archive in that folder.
+It runs entirely on your machine: a local FastAPI process, a SQLite database, and files stored by SHA-256 digest. Training happens in your own Python process on your CPU. After installation, the supported workflow needs no internet connection.
 
-Run `py -3.12 --version` and check that it prints `Python 3.12.x`. If you see **No suitable Python runtime found**, install Python 3.12 for your user, reopen PowerShell, and run `py -0p` to check that the launcher lists 3.12. If `py` itself is missing, install or repair the Python launcher before continuing.
+> **Status:** release candidate `0.2.0rc4`. Verified on one Windows machine. Independent installation and a user study are still pending. See [Evidence and limits](#evidence-and-limits).
+
+<table>
+  <tr>
+    <td><img src="docs/images/run-explorer-light.png" alt="Run explorer in light mode" /></td>
+    <td><img src="docs/images/run-explorer-dark.png" alt="Run explorer in dark mode" /></td>
+  </tr>
+</table>
+
+## The three questions it answers
+
+1. **Which exact data and settings produced this model?** Each run links to an immutable dataset snapshot, its split, preprocessing, parameters, environment and saved files.
+2. **Can these two results be compared fairly?** The service checks that both runs finished, used the same dataset bytes, target, validation rows and metric definitions. When they did not, the dashboard explains why and withholds the score difference.
+3. **Can I repeat this experiment and get the same result?** A supported run can be rerun locally. The new run is linked to its parent and reports whether both validation scores match within a declared tolerance.
+
+## Features
+
+- **Immutable dataset snapshots.** Import a CSV (up to 100 MiB) and the exact bytes are preserved under their SHA-256 digest. Identical bytes are stored once, however many versions point to them.
+- **Dataset profiling.** Row and column counts, inferred types, finite ranges, blank cells, constant columns and NaN or infinity values, each with a filter in the dashboard.
+- **Run tracking** through a Python SDK, a CLI and a REST API: parameters, metrics, artifacts and logs. A failed training run keeps its exception message and final status, and both survive a server restart.
+- **Fair comparison.** Compatible pairs show signed differences and fixed-scale score bars. Incompatible pairs show the reason instead.
+- **Verified reruns** of the two supported Wine classifiers (logistic regression and decision tree), with a recorded parent, child and match result.
+- **Lineage and reproducibility record.** A selectable map from the input snapshot through settings and the run to the saved model and files.
+- **Charts on request.** Learning curves from recorded training history with synchronized plots, zoom, pan and PNG export, plus exact-count histograms for numeric columns.
+- **Storage integrity check.** A read-only scan that reports missing, damaged, unreferenced and temporary files separately. It never deletes anything.
+- **A dashboard built for daily use.** Keyboard search (`Ctrl+K`), light and dark themes, responsive down to a 360 px screen, and a contrast audit across every page.
+- **Offline help.** A rule-based Q&A panel answers questions such as "Which dataset trained this model?" from the saved records only.
+
+## How it works
+
+```mermaid
+flowchart LR
+    BROWSER["Browser dashboard"] --> API
+    CLI["mlw CLI"] --> API["FastAPI on localhost"]
+    TRAIN["Your training script"] --> SDK["Python SDK"]
+    SDK --> API
+    API --> SERVICE["Workspace service"]
+    SERVICE --> DB[("SQLite metadata")]
+    SERVICE --> STORE["Filesystem blob store<br/>named by SHA-256"]
+```
+
+- The local API owns all writes, so storage rules live in one place. It binds to `127.0.0.1` and checks the browser origin on writes.
+- A file is published to storage before the database records it. If the process stops in between, the leftover file is an unreferenced blob that the integrity check reports and that is safe to leave.
+- Imports carry an operation ID, so a retried request creates one dataset version, not two.
+- Models and other outputs are stored as opaque files. The dashboard never loads a model into Python.
+
+The [architecture guide](docs/architecture.md) and the [decision records](docs/decisions/001-local-foundation.md) give the reasoning behind each choice.
+
+## Quick start (Windows)
+
+The commands below install the release-candidate wheel. Download the wheel and the matching source archive from the [Releases page](../../releases), which carries the example scripts.
+
+1. Install Python 3.12 from the [Python for Windows downloads](https://www.python.org/downloads/windows/), or run `winget install --id Python.Python.3.12 --exact --scope user`. Keep the Python launcher selected.
+2. Open a **new, normal** PowerShell window (not as administrator) in a writable local folder such as `$env:LOCALAPPDATA\MLWorkspaceTest`. Put the wheel and the source archive in it. Avoid OneDrive-synced folders, because storage relies on hard links.
+3. Check the launcher:
 
 ```powershell
 py -3.12 --version
+```
+
+It should print `Python 3.12.x`. If it prints **No suitable Python runtime found**, run `py -0p` to see what the launcher found, then install Python 3.12 and reopen PowerShell.
+
+4. Install and start:
+
+```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --no-cache-dir ".\ml_workspace_local-0.2.0rc4-py3-none-any.whl[ml]"
-.\.venv\Scripts\python.exe -m pip freeze > pip-freeze.txt
 tar -xf .\ml_workspace_local-0.2.0rc4.tar.gz
 .\.venv\Scripts\mlw.exe init
 .\.venv\Scripts\mlw.exe serve
 ```
 
-Keep the server terminal open. Once Uvicorn reports that it is running, open [the local dashboard](http://127.0.0.1:8000/). If you see **port already in use** or a bind error, run `.\.venv\Scripts\mlw.exe serve --port 8010` or choose another free port. Use that same port in the browser and in the example's `--url`.
+Keep this window open and go to <http://127.0.0.1:8000/>. If the port is taken, the command prints one line saying so. Start on another port with `mlw serve --port 8010` and use that port everywhere below.
 
-In a second PowerShell window in the same folder, run the Wine example. Replace the URL if you changed the server port.
+5. In a second PowerShell window in the same folder, train the two example classifiers:
 
 ```powershell
 .\.venv\Scripts\python.exe .\ml_workspace_local-0.2.0rc4\examples\classification\train.py --url http://127.0.0.1:8000
 ```
 
-Open the logistic regression run and select **Rerun locally**. [Tester walkthrough](docs/evaluation.md#second-machine-installation-and-pilot-handoff)
+The script imports the Wine dataset (178 rows, split 106 train, 36 validation and 36 held out), trains both models and prints their validation macro-F1 scores and run IDs.
 
-## Windows development setup
+6. In the dashboard, open the logistic regression run, trace its data and settings on the **Lineage** tab, compare it with the decision tree, then choose **Rerun locally** and watch the new run report that the parent scores reproduced.
 
-From the project root in PowerShell, with Python 3.12 and uv available:
+To upgrade, stop `mlw serve` first, install the new wheel and start the server again. See [local operations](docs/operations.md) for backups and recovery. Use `Ctrl+C` to stop the server.
+
+## Using it from your own code
+
+Start the server, then point the SDK at its address and log a run from your training script. The [first-run guide](docs/first-run.md) shows a small tracking example that does not need the `ml` extra. The [classification walkthrough](docs/classification.md) shows full training with saved splits and models. To record a learning curve, attach a `metric-history.json` artifact as described in the [chart guide](docs/scientific-charts.md). To keep training logs and failures, see the [run log guide](docs/run-logs.md).
+
+## Evidence and limits
+
+**Checked automatically at `0.2.0rc4`:**
+
+- 50 Python tests and 35 browser tests that drive the real dashboard against a real local API.
+- An accessibility scan with axe on every page and run tab, in light and dark themes, at 360×800 and 1366×768, plus targeted checks for focus indicators, control borders and chart readability.
+- Ruff, Prettier and the TypeScript build, and `npm audit` with no known vulnerabilities.
+- All 11 packaged dashboard files in the wheel match the production build byte for byte (SHA-256).
+- Regression tests for faults found during an audit of the dashboard: rejected imports leaving stray files, a search callback resetting the page, focus escaping dialogs, and incomplete storage reports.
+
+**Measured on one machine:** `scripts/measure_overhead.py` times tracking overhead, storage deduplication and the integrity check. Tracking adds a fixed cost per run and did not change model fit time in any run. Method and numbers are in [docs/measurements.md](docs/measurements.md).
+
+**Reproduction:** the supported reruns matched the parent validation accuracy and macro-F1 with an absolute error of 0 on the development machine and in a fresh `pip` install of the release wheel. The declared tolerance is `1e-9`.
+
+**Not yet established:**
+
+- Installation and reruns on a second, independent machine.
+- Whether the workflow saves students time or mistakes compared with other tools. The [evaluation protocol](docs/evaluation.md) describes the planned study.
+
+**Known limits:**
+
+- Reruns work only for the two supported Wine recipes, not for arbitrary scripts.
+- CSV data and scikit-learn models on the CPU. No deep learning, GPUs or remote execution.
+- One trusted user on one machine. There is no authentication, and the server accepts only loopback addresses.
+- Pickle model files carry the usual risk: load a model only if you trust whoever produced it.
+- Developed and tested on Windows. Other platforms may work but are untested.
+- Runs started in the same microsecond can share a timestamp. The run list breaks ties by run ID, so paging stays stable.
+
+## Related tools
+
+MLflow, DVC, ClearML and Weights & Biases are mature projects that cover far more than this one: team features, model registries, pipelines and cloud services. ML Workspace is a small local workflow built around three explicit checks (traceability, comparability and reproducibility) and a short install. A direct comparison with an existing tool on the same tasks is planned and not yet done.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `src/ml_workspace/` | CLI, SDK, API, workspace service, storage, profiling, comparison, reruns and the packaged dashboard |
+| `frontend/` | React and TypeScript dashboard sources and the Playwright tests |
+| `examples/` | Wine classification and Iris learning-curve examples |
+| `scripts/` | The measurement harness |
+| `tests/` | Python tests |
+| `docs/` | Guides, architecture, decisions and the project checkpoint log |
+
+## Documentation
+
+| Find | Read |
+| --- | --- |
+| Verified status, evidence and next checkpoint | [Project checkpoints](docs/checkpoints.md) |
+| Find a run, inspect data quality and compare models | [Dashboard guide](docs/dashboard.md) |
+| Record training progress and recover a failed run | [Run log guide](docs/run-logs.md) |
+| Scientific charts, learning curves and lineage | [Chart guide](docs/scientific-charts.md) |
+| Compare two runs or repeat a Wine model | [Comparison and rerun guide](docs/comparison-and-rerun.md) |
+| Timing and storage measurements | [Measurements](docs/measurements.md) |
+| MVP scope and acceptance criteria | [Development plan](docs/development-plan.md) |
+| Components, data flow and storage constraints | [Architecture](docs/architecture.md) |
+| REST endpoints, errors and SDK access | [API reference](docs/api.md) |
+| Backups, upgrades and recovery | [Local operations](docs/operations.md) |
+| Academic validation and evidence collection | [Evaluation protocol](docs/evaluation.md) |
+
+## Development
+
+With Python 3.12 and [uv](https://docs.astral.sh/uv/) installed, from the project root in PowerShell:
 
 ```powershell
-uv sync --locked --extra ml --python 3.12
+uv sync --locked --extra dev --extra ml --python 3.12
 .\.venv\Scripts\mlw.exe init
 .\.venv\Scripts\mlw.exe serve
 ```
 
-Open [the local dashboard](http://127.0.0.1:8000/) in your browser. To populate a new workspace with two real baseline runs, run the following in a second PowerShell terminal from the same directory.
+The checks used before each release:
 
 ```powershell
-.\.venv\Scripts\python.exe examples\classification\train.py
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m ruff format --check .
+npm --prefix frontend run test:browser
+npm --prefix frontend run build
+npm --prefix frontend run format:check
 ```
 
-The example trains two classifiers from one saved Wine CSV snapshot and prints their validation scores and run IDs. Use the [classification walkthrough](docs/classification.md) to inspect their artifacts. The [first-run guide](docs/first-run.md) also offers a smaller tracking example that works without the ML extra.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, the line-ending policy and how to record a checkpoint.
 
-## Project reference
+## Roadmap
 
-| Find | Read |
-| --- | --- |
-| Verified status, evidence, and next checkpoint | [Project checkpoints](docs/checkpoints.md) |
-| Find a run, inspect data quality and compare models in the browser | [Dashboard guide](docs/dashboard.md) |
-| Record training progress and recover a failed run | [Run log guide](docs/run-logs.md) |
-| Open scientific charts, record a real learning curve and inspect lineage | [Chart guide](docs/scientific-charts.md) |
-| Compare two runs or repeat a Wine model | [Comparison and rerun guide](docs/comparison-and-rerun.md) |
-| MVP scope and acceptance criteria | [Development plan](docs/development-plan.md) |
-| Components, data flow, and storage constraints | [Architecture](docs/architecture.md) and [decision record](docs/decisions/001-local-foundation.md) |
-| REST endpoints, errors, and SDK access | [API reference](docs/api.md) |
-| Backups, upgrades, and recovery | [Local operations](docs/operations.md) |
-| Academic validation and evidence collection | [Evaluation protocol](docs/evaluation.md) |
-| Developer setup, checks, and documentation updates | [Contributing](CONTRIBUTING.md) |
+Planned, not built: an independent second-machine install and student pilot, a documented comparison with an existing tool's workflow, reruns for arbitrary scripts, data checks such as leakage and schema drift, Firefox and screen-reader testing, and an assistant that answers only from recorded evidence.
