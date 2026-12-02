@@ -34,6 +34,20 @@ It runs entirely on your machine: a local FastAPI process, a SQLite database, an
 - **A dashboard built for daily use.** Keyboard search (`Ctrl+K`), light and dark themes, responsive down to a 360 px screen, and a contrast audit across every page.
 - **Offline help.** A rule-based Q&A panel answers questions such as "Which dataset trained this model?" from the saved records only.
 
+## A short tour
+
+**Trace a model back to its data.** The Lineage tab follows the arrows from the input dataset and training settings, through the run, to the saved model and files. Select any box to see its IDs, settings or file fingerprints.
+
+![Lineage tab of a logistic regression run](docs/images/lineage.png)
+
+**Compare only what can be compared.** Both runs here used the same recorded data, split rows, target and metric definitions, so the differences are shown. If any of those differed, the page would give the reason and show no difference.
+
+![Comparison of logistic regression and a decision tree on the Wine data](docs/images/compare.png)
+
+**Inspect measured training history.** A learning curve recorded during training, with a shared cursor across series and a PNG export.
+
+![Training and validation log loss over 20 epochs](docs/images/charts.png)
+
 ## How it works
 
 ```mermaid
