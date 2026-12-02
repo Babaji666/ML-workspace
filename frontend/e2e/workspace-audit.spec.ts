@@ -404,7 +404,28 @@ test("an unfinished run links to manual recovery and preserves its logs", async 
       },
     });
     expect(message.ok()).toBe(true);
-    await page.goto("/#/runs/" + run.id);
+    await page.goto("/#/runs");
+    await page.getByRole("button", { name: "Search workspace" }).waitFor();
+    await page.keyboard.press("Control+k");
+    const search = page.getByRole("combobox", { name: "Search workspace" });
+    await search.fill(run.id);
+    await expect(
+      page.getByRole("option", { name: new RegExp(run.id.slice(0, 8)) }),
+    ).toBeVisible();
+    await page.keyboard.press("Shift+Tab");
+    await expect(
+      page.getByRole("button", { name: "Close search" }),
+    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(search).toBeFocused();
+    await page.route("**" + runPath + "/detail", (route) =>
+      route.fulfill({ status: 503, body: "Temporarily unavailable" }),
+    );
+    await search.press("Enter");
+    const retry = page.getByRole("button", { name: "Try again" });
+    await expect(retry).toBeVisible();
+    await page.unroute("**" + runPath + "/detail");
+    await retry.press("Enter");
     await page
       .getByRole("link", { name: "Recover an interrupted run" })
       .click();

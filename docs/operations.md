@@ -15,7 +15,9 @@ Stop the running `mlw serve` process, back up the workspace, install the desired
 
 Version `0.2.0rc1` upgrades the database from schema 3 to 4. Older runs can have an empty Logs tab. For a release check, open a restored copy, read an existing run and compare its scores and artifact fingerprints with the original. A failed run recorded through `Client.tracked_run` should retain its final error when the server restarts.
 
-The rerun reliability update upgrades schema 4 to 5. Restore the pre-upgrade backup before using an older application version.
+The schema 4 to 5 upgrade is one-way. Stop the server and back up the entire workspace before opening it with the updated application. To return to rc4, use a fresh copy of the pre-upgrade backup. Changes made after the upgrade belong to the schema-5 workspace.
+
+The ownership lock applies to `mlw serve`. The `init` command opens the directory directly and can apply migrations, so stop the server before using a newer CLI on an existing workspace. Commands such as `show-run`, `start-run` and `check-storage` use the API at the global `--url` address.
 
 ## Troubleshooting
 

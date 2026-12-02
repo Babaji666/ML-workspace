@@ -131,6 +131,7 @@ Start the server, then point the SDK at its address and log a run from your trai
 
 **Known limits:**
 
+- Opening a dataset detail profiles the whole CSV on every visit. A 90–99 MiB file took about 12–13 seconds on the development machine. Profiles are not cached.
 - Reruns work only for the two supported Wine recipes, not for arbitrary scripts.
 - CSV data and scikit-learn models on the CPU. No deep learning, GPUs or remote execution.
 - One trusted user on one machine. There is no authentication, and the server accepts only loopback addresses.
