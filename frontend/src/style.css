@@ -51,7 +51,8 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 summary:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+.table-scroll:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
@@ -513,6 +514,12 @@ main {
   background: var(--palette-f7f5fb);
   padding: 6px 18px;
   font-size: 12px;
+}
+.scroll-hint {
+  margin: 0.5rem 1rem;
+}
+.table-scroll:focus-visible {
+  outline-offset: -3px;
 }
 .table-scroll {
   width: 100%;

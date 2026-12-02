@@ -484,3 +484,44 @@ test("dashboard polish keeps import priority and neutral surfaces route-specific
     }
   }
 });
+
+test("chart axes repaint on both theme switches", async ({ page, request }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.addInitScript(() => {
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      if (text === "Epoch" || /^0\.\d+$/.test(text)) {
+        this.canvas.dataset[text === "Epoch" ? "axisTitleInk" : "axisTickInk"] =
+          String(this.fillStyle);
+      }
+      fillText.call(this, text, ...args);
+    };
+  });
+  const { items } = await (
+    await request.get("/api/v1/runs?q=iris-learning-curve")
+  ).json();
+  await page.goto("/#/runs/" + items[0].id + "?tab=charts");
+  const chart = page.getByRole("img", { name: /Log loss by Epoch/ });
+  for (const [theme, next] of [
+    ["light", "dark"],
+    ["dark", "light"],
+    ["light", null],
+  ] as const) {
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const ink = await page
+      .locator("html")
+      .evaluate((el) => getComputedStyle(el).getPropertyValue("--ink").trim());
+    await expect(chart).toHaveAttribute(
+      "data-axis-title-ink",
+      ink.toLowerCase(),
+    );
+    await expect(chart).toHaveAttribute(
+      "data-axis-tick-ink",
+      ink.toLowerCase(),
+    );
+    if (next)
+      await page
+        .getByRole("button", { name: "Switch to " + next + " theme" })
+        .click();
+  }
+});

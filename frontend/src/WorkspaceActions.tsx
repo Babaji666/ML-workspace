@@ -1,6 +1,7 @@
-import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { FileUp, ShieldCheck, Upload, X } from "lucide-react";
 import "./WorkspaceActions.css";
+import { wrapFocus } from "./focus";
 
 type Check = {
   status: "healthy" | "warnings" | "faults";
@@ -62,26 +63,6 @@ function isFullCheck(value: unknown): value is Check {
     isStringList(value.temporary_files) &&
     isLegacyCheck(value)
   );
-}
-
-function wrapDialogFocus(event: KeyboardEvent<HTMLDialogElement>) {
-  if (event.key !== "Tab" || event.defaultPrevented) return;
-  const controls = event.currentTarget.querySelectorAll<HTMLElement>(
-    "button:enabled, input:enabled, a[href], summary",
-  );
-  const first = controls[0];
-  const last = controls[controls.length - 1];
-  const boundary = event.shiftKey ? first : last;
-
-  // The native modal makes the page inert. Wrap before focus reaches browser chrome.
-  if (
-    !boundary ||
-    event.target === boundary ||
-    event.target === event.currentTarget.querySelector("h2")
-  ) {
-    event.preventDefault();
-    (event.shiftKey ? last : first)?.focus();
-  }
 }
 
 function FileGroup({
@@ -278,7 +259,7 @@ export default function WorkspaceActions({
         className="workspace-dialog"
         ref={dialog}
         aria-labelledby="action-title"
-        onKeyDown={wrapDialogFocus}
+        onKeyDown={wrapFocus}
         onCancel={(event) => {
           if (busy) event.preventDefault();
         }}

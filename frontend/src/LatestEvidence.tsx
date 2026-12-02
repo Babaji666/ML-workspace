@@ -13,10 +13,16 @@ import {
 import type { RunRecord } from "./runs/types";
 
 export function LatestEvidence({
+  reportedErrors,
+  refresh,
+  datasetError,
   emptyWorkspace,
   latest,
   revision,
 }: {
+  reportedErrors: (string | undefined)[];
+  refresh: () => void;
+  datasetError?: string;
   emptyWorkspace: boolean;
   latest?: Dataset;
   revision: number;
@@ -38,6 +44,13 @@ export function LatestEvidence({
     revision,
   );
   const profile = snapshot.data;
+  function failure(message: string, fallback: string) {
+    return reportedErrors.includes(message) ? (
+      <p className="evidence-body">{fallback}</p>
+    ) : (
+      <ErrorBox message={message} onRetry={refresh} />
+    );
+  }
   return (
     <div className="evidence-grid">
       <section className="panel evidence-card">
@@ -53,7 +66,7 @@ export function LatestEvidence({
           )}
         </div>
         {newest.error || detail.error ? (
-          <ErrorBox message={newest.error || detail.error || ""} />
+          failure(newest.error || detail.error!, "Model health unavailable.")
         ) : run ? (
           <div className="evidence-body">
             <div className="evidence-owner">
@@ -130,7 +143,9 @@ export function LatestEvidence({
           )}
         </div>
         <div className="evidence-body">
-          {latest ? (
+          {datasetError ? (
+            failure(datasetError, "Data quality unavailable.")
+          ) : latest ? (
             <>
               <div className="evidence-owner">
                 <span className="stat-icon neutral-icon">
@@ -142,7 +157,7 @@ export function LatestEvidence({
                 </div>
               </div>
               {snapshot.error ? (
-                <ErrorBox message={snapshot.error} />
+                failure(snapshot.error, "Dataset profile unavailable.")
               ) : profile ? (
                 <>
                   <div className="evidence-values">

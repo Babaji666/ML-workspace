@@ -222,6 +222,12 @@ The chart browser test checks that the swatches match their distinct tokens and 
 
 Pytest passed 50 tests, Ruff lint and format passed, and all 35 browser tests passed. The dashboard build and Prettier passed, npm audit returned zero vulnerabilities, and all 11 packaged static files matched the production build by path and SHA-256. Verification output is under work/demo-shots.
 
+## 2026-12-02 — Dashboard recovery and keyboard navigation
+
+The explorer consolidates matching run-list and model-health failures and offers a read-only retry. Connection failures identify the local server and give a recovery step. Catalog and profile retries keep the current view. The command palette and mobile navigation now wrap keyboard focus in both directions. An overflowing column profile has a named, focusable scrolling region and a visible keyboard hint.
+
+Four new Playwright regressions failed against the previous bundle and passed against the rebuilt dashboard. The full Chromium suite passed 40 tests in 58.1 seconds, including the existing chart theme-switch test. The column-profile check covered widths of 390, 768, 1024, 1366 and 1920 pixels. Python passed 50 tests with one existing Starlette deprecation warning. Ruff lint and format, Prettier and the TypeScript production build passed. An independent production build matched all 11 packaged files by relative path and SHA-256. Tests used disposable workspaces. Keyboard checks used Chromium automation. An independent screen-reader walkthrough remains useful.
+
 ## 2026-12-02 · Rerun recovery and workspace ownership
 
 The dashboard remembers a pending rerun across reloads and recovers its original child after a lost response. Schema 5 binds the operation UUID and child in one transaction. Existing rerun callers can still omit the UUID. Each `mlw serve` process takes an OS-backed lock on the canonical workspace path. Removal of the lock file is unnecessary. The run overview links to manual recovery when training is interrupted, with the saved logs available.

@@ -649,3 +649,113 @@ test("HTTP startup has zero console errors or file-opening instructions", async 
   await expect(page.getByText("Open your local dashboard")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("audit recovery retries the run list and dependent evidence together", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/runs?*", (route) =>
+    route.abort("connectionrefused"),
+  );
+  await page.goto("/#/runs");
+  const alert = page.getByRole("alert");
+  await expect(alert).toHaveCount(1);
+  await expect(alert).toContainText("mlw serve");
+  await page.unroute("**/api/v1/runs?*");
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: /Inspect run/ }).first(),
+  ).toBeVisible();
+});
+
+test("audit recovery retries library and profile reads in place", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/dataset-versions?*", (route) =>
+    route.fulfill({ status: 503, body: "Unavailable" }),
+  );
+  await page.goto("/#/datasets");
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("503");
+  await page.unroute("**/api/v1/dataset-versions?*");
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await page.route("**/profile", (route) =>
+    route.fulfill({
+      status: 500,
+      json: { detail: "Workspace storage operation failed." },
+    }),
+  );
+  await page.locator(".catalog-list a").first().click();
+  await expect(alert).toContainText("Workspace storage operation failed.");
+  await page.unroute("**/profile");
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Column profile" }),
+  ).toBeVisible();
+});
+
+test("audit keyboard wraps search and mobile navigation in both directions", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/#/runs");
+  const toggle = page.getByRole("button", { name: "Toggle navigation" });
+  await toggle.click();
+  const menu = page.locator("#dashboard-nav");
+  const first = menu.getByRole("link").first(),
+    last = menu.getByRole("link").last();
+  await first.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(last).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(first).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press("Control+k");
+  const input = page.getByRole("combobox", { name: "Search workspace" });
+  await expect(input).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(
+    page.getByRole("button", { name: "Close search" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(input).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+});
+
+test("audit column profile gives keyboard guidance only when columns overflow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/#/datasets");
+  await page.locator(".catalog-list a").first().click();
+  const region = page.getByRole("region", { name: "Column profile table" });
+  await expect(region).toHaveAccessibleDescription(/arrow keys/);
+  await page.getByRole("combobox", { name: "Filter columns" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(region).toBeFocused();
+  const last = region.getByRole("columnheader", { name: "Checks" });
+  for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(() =>
+      last.evaluate(
+        (el) =>
+          el.getBoundingClientRect().right <=
+          el.closest(".table-scroll")!.getBoundingClientRect().right + 1,
+      ),
+    )
+    .toBe(true);
+  for (const width of [768, 1024, 1366, 1920]) {
+    await page.setViewportSize({ width, height: 768 });
+    const overflow = await region.evaluate(
+      (el) => el.scrollWidth > el.clientWidth,
+    );
+    await expect(region).toHaveAccessibleDescription(
+      overflow ? /arrow keys/ : "",
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+});

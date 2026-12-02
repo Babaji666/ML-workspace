@@ -50,3 +50,9 @@ One browser-triggered fit can run at a time. If the environment differs, use the
 ## Get an answer from the saved evidence
 
 **Help center** explains common workflows. **Workspace Q&A** interprets supported questions locally. Open it from a run, dataset or comparison to carry that context into the answer. Try “Which dataset trained this model?”, “Which columns need attention?” or “Can I compare these two runs?”. The answer includes the relevant counts, fingerprint or compatibility reason and a link back to the record. An unsupported question brings up the available topics. This feature uses rules and recorded evidence and works offline.
+
+## Recovering a view and navigating by keyboard
+
+If the dashboard loses contact with the local API, check that `mlw serve` is running at the address open in your browser. Use **Try again** beside the error to reload the affected view. The run explorer refreshes its summary and evidence together. Dataset library and profile retries repeat the read in place. For a missing dataset version, **Dataset library** takes you back to the saved snapshots.
+
+Tab and Shift+Tab cycle inside the open mobile menu or workspace search. Escape returns focus to the launcher. When a column profile is wider than the screen, tab from **Filter columns** to the table and use the left and right arrow keys to see the remaining columns.

@@ -64,7 +64,7 @@ export function Catalog({
           </label>
         </div>
         {list.error ? (
-          <ErrorBox message={list.error} />
+          <ErrorBox message={list.error} onRetry={list.retry} />
         ) : list.data ? (
           <>
             <div className="catalog-list">

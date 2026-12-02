@@ -1,3 +1,4 @@
+import { wrapFocus } from "./focus";
 import { useEffect, useRef, useState } from "react";
 import {
   type Dataset,
@@ -134,6 +135,7 @@ export function CommandPalette({ close }: { close: () => void }) {
       className="jump-dialog"
       aria-label="Search workspace"
       onCancel={close}
+      onKeyDown={wrapFocus}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           const box = e.currentTarget.getBoundingClientRect();
@@ -191,7 +193,7 @@ export function CommandPalette({ close }: { close: () => void }) {
           <Icon name="x" size={17} />
         </button>
       </div>
-      <div className="jump-body">
+      <div className="jump-body" tabIndex={-1}>
         <div className="jump-label">
           {text.trim() ? "Search results" : "Pages and recent records"}
         </div>

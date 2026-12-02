@@ -159,10 +159,14 @@ function NextSteps({
 }
 
 export function Explorer({
+  refresh,
+  overviewError,
   revision,
   overview,
   params,
 }: {
+  refresh: () => void;
+  overviewError?: string;
   revision: number;
   overview?: Overview;
   params: URLSearchParams;
@@ -294,7 +298,11 @@ export function Explorer({
             </div>
           )}
           {error ? (
-            <ErrorBox message={error} />
+            error === overviewError ? (
+              <p className="empty-state">Run list unavailable.</p>
+            ) : (
+              <ErrorBox message={error} onRetry={refresh} />
+            )
           ) : data ? (
             <>
               <div className="table-scroll">
@@ -404,6 +412,9 @@ export function Explorer({
         </aside>
       </div>
       <LatestEvidence
+        refresh={refresh}
+        reportedErrors={[error, overviewError]}
+        datasetError={latest.error}
         emptyWorkspace={overview?.runs === 0}
         latest={latest.data?.items[0]}
         revision={revision}
