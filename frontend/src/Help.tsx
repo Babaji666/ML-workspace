@@ -42,6 +42,13 @@ const topics = [
       "Open a Wine run and choose Rerun locally. A Python process on this computer verifies the saved recipe and software versions before training on the original rows. Open the new run to see its parent and whether the scores matched. To use a different environment, copy the CLI command from the original run.",
   },
   {
+    id: "interrupted-run",
+    title: "How do I recover an interrupted run?",
+    answer:
+      "Open the run’s Logs tab and check the last saved message. Confirm that the trainer has stopped. Then replace RUN_ID with the run’s ID in the command below. If the dashboard is using a custom port, add --url with the dashboard address before finish-run. Refresh the run after the command succeeds.",
+    code: 'mlw finish-run RUN_ID --status FAILED --error-message "Trainer stopped before completion"',
+  },
+  {
     id: "artifacts",
     title: "Where are my models and artifacts?",
     answer:

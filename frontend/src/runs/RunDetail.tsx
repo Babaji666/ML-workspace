@@ -106,25 +106,52 @@ function RerunAction({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const storageKey = "mlw.rerun." + run.id;
+  const [pending, setPending] = useState(() => {
+    try {
+      return localStorage.getItem(storageKey);
+    } catch {
+      return null;
+    }
+  });
+  function rememberAttempt(operation: string | null) {
+    setPending(operation);
+    try {
+      if (operation) localStorage.setItem(storageKey, operation);
+      else localStorage.removeItem(storageKey);
+    } catch {
+      // This visit can still recover the same operation in memory.
+    }
+  }
   const command = "mlw --url " + location.origin + " rerun " + run.id;
   async function repeat() {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/v1" + apiRun(run.id) + "/rerun", {
-        method: "POST",
-      });
+      const operation = pending ?? crypto.randomUUID();
+      rememberAttempt(operation);
+      const query = new URLSearchParams({ operation_id: operation });
+      const response = await fetch(
+        "/api/v1" + apiRun(run.id) + "/rerun?" + query,
+        {
+          method: "POST",
+        },
+      );
       const report = await response.json();
-      if (!response.ok)
-        throw Error(
+      if (!response.ok) {
+        if (response.status === 422) rememberAttempt(null);
+        setError(
           typeof report.detail === "string" ? report.detail : "Rerun failed.",
         );
+        return;
+      }
+      if (typeof report.run_id !== "string")
+        throw Error("Missing rerun result.");
+      rememberAttempt(null);
       onCreated(report.run_id);
-    } catch (cause) {
+    } catch {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : "Check the local connection and inspect the parent for new attempts.",
+        "The rerun result could not be confirmed. Choose Recover rerun to check the same attempt.",
       );
     } finally {
       setBusy(false);
@@ -139,7 +166,11 @@ function RerunAction({
           onClick={repeat}
         >
           <Icon name="refresh" size={15} />
-          {busy ? "Retraining locally…" : "Rerun locally"}
+          {busy
+            ? "Checking rerun…"
+            : pending
+              ? "Recover rerun"
+              : "Rerun locally"}
         </button>
       )}
       <details className="rv-disclosure">
@@ -351,11 +382,21 @@ function Overview({
             <>
               <p>
                 {run.status === "RUNNING"
-                  ? "Refresh after training finishes to inspect the completed record."
+                  ? "If training is still active, refresh after it finishes. If it stopped, open the recovery instructions."
                   : run.evidence_issue
                     ? "Review the saved inputs and confirm which evidence the trainer recorded."
                     : "Inspect the feature types and missing values in this run’s dataset."}
               </p>
+              {run.status === "RUNNING" && (
+                <p>
+                  <a
+                    className="rv-textlink"
+                    href="#/help?topic=interrupted-run"
+                  >
+                    Recover an interrupted run
+                  </a>
+                </p>
+              )}
               <a className="rv-textlink" href={datasetLink}>
                 Inspect dataset →
               </a>

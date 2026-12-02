@@ -19,6 +19,7 @@ WINE_TRAINING_SOURCES = {
     "a1033cf46fedd833e518828bd5cfc87a229151b04be37c5c85e59ee763aaf094",  # with run logs
 }
 PRE_LOGS_RERUN_SOURCE = "7efe006e10292bc0284c87f47651a42eef49b14d97ba6ed2e87f85be40526ebb"
+RC4_RERUN_SOURCE = "ccf15df1ed49dcd1fbd7748208c81c9ccc8860e1385e16f9eea93dafbd8ff788"
 ABS_TOLERANCE = 1e-9
 PACKAGES = ("scikit-learn", "numpy", "scipy", "joblib", "threadpoolctl")
 
@@ -40,7 +41,7 @@ def verify_runtime(manifest):
             )
 
 
-def rerun(client, run_id: str) -> dict:
+def rerun(client, run_id: str, *, operation_id: str | None = None) -> dict:
     parent = client.get_run(run_id)
     manifest, split, source = evidence(parent, client.artifact_bytes)
     try:
@@ -58,7 +59,7 @@ def rerun(client, run_id: str) -> dict:
     allowed_digests = (
         WINE_TRAINING_SOURCES
         if source["name"] == "train.py"
-        else {PRE_LOGS_RERUN_SOURCE, source_digest(recipe_path.read_bytes())}
+        else {PRE_LOGS_RERUN_SOURCE, RC4_RERUN_SOURCE, source_digest(recipe_path.read_bytes())}
     )
     if (
         source["size_bytes"] > 1024 * 1024
@@ -112,7 +113,10 @@ def rerun(client, run_id: str) -> dict:
         raise InvalidInput("Training or validation labels disagree with the Wine protocol.")
 
     with client.tracked_run(
-        manifest.dataset_version_id, parent["experiment_name"], parent_run_id=run_id
+        manifest.dataset_version_id,
+        parent["experiment_name"],
+        parent_run_id=run_id,
+        rerun_operation_id=operation_id,
     ) as child:
         client.log_message(
             child, f"Repeating {manifest.classifier} on {len(split.train)} training rows."

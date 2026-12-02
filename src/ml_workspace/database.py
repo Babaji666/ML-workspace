@@ -33,6 +33,7 @@ class Database:
                 "002_artifacts.sql",
                 "003_reruns.sql",
                 "004_run_logs.sql",
+                "005_rerun_operations.sql",
             ]
             if version > len(migrations):
                 raise InvalidInput("Database was created by a newer application version.")

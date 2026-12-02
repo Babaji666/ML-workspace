@@ -15,18 +15,21 @@ Stop the running `mlw serve` process, back up the workspace, install the desired
 
 Version `0.2.0rc1` upgrades the database from schema 3 to 4. Older runs can have an empty Logs tab. For a release check, open a restored copy, read an existing run and compare its scores and artifact fingerprints with the original. A failed run recorded through `Client.tracked_run` should retain its final error when the server restarts.
 
+The rerun reliability update upgrades schema 4 to 5. Restore the pre-upgrade backup before using an older application version.
+
 ## Troubleshooting
 
 | Symptom | Checks and recovery |
 | --- | --- |
 | `Port <n> is already in use. Start with --port <another number>.` | Start the same workspace on a free port, for example `mlw serve --port 8010`. Use that port in the browser and in any CLI or SDK URL. The failed command exits before printing a dashboard link or startup confirmation. |
+| This workspace already has a running server | Reuse the existing server or stop it before restarting. A separate workspace can run on another port. The OS releases the workspace lock when the serving process exits. Leave the lock file in place. |
 | Browser reports `ERR_CONNECTION_REFUSED` | Start `mlw serve` from a PowerShell window you control and keep it running. Use the workspace path and port from the [dashboard guide](dashboard.md). Startup errors appear in that terminal. |
 | Opening `frontend/index.html` shows startup instructions | Follow the local dashboard link and keep `mlw serve` running. FastAPI serves the built interface and its data from the same address. |
 | API unreachable from the SDK or CLI | Open `/api/v1/health` on the server's local port. Verify the SDK base URL or CLI `--url`. |
 | Browser shows 404 at the workspace root | Verify the port and restart the API using the dashboard-enabled project revision. |
 | Dashboard is empty | Check the workspace path used by the server. A new workspace starts with zero runs. Run the Wine example against the same local URL to populate it. |
 | Browser rerun is unavailable | Open a completed supported Wine baseline, install the ML extra and start the server with `mlw serve`. Match the Python and dependency versions shown under Configuration. The run page also gives the CLI command for a separately installed environment. |
-| Browser rerun returns busy, times out or loses its connection | One browser fit can run at a time. Reopen the parent and check its Lineage tab for a new child before retrying. A worker times out after 180 seconds. Inspect interrupted runs before manually marking one failed. |
+| Browser rerun returns busy, times out or loses its connection | One browser fit can run at a time. Choose **Recover rerun** on the parent to check the same attempt, even after a page reload. A worker times out after 180 seconds. If the attempt is still running, inspect its saved logs and confirm the trainer stopped before manually marking it failed. |
 | Dashboard rejects a hostname or write | Open the dashboard using `127.0.0.1` or `localhost` on its configured port. Use the same origin for reads and writes. |
 | Windows cannot replace `mlw.exe` | Stop the running API before syncing or reinstalling. |
 | `Run does not exist` | Use the actual returned ID and confirm the API is serving the intended workspace. |

@@ -10,7 +10,7 @@ The default base URL is `http://127.0.0.1:8000`. The browser dashboard opens at 
 | `GET /dataset-versions` | Search and pagination | 200 with saved versions, dataset names, sizes, digests and associated run counts |
 | `GET /runs` | Search, pagination, status, experiment ID, dataset version ID, parent run ID and sort order | 200 with run summaries and a filtered total |
 | `GET /runs/{run_id}/detail` | Run ID | 200 with the full run, available manifest, split counts, evidence status and rerun relationships |
-| `POST /runs/{run_id}/rerun` | Existing run ID, empty body | 201 with child and parent IDs, absolute metric errors, tolerance and match result |
+| `POST /runs/{run_id}/rerun` | Existing run ID, empty body, optional UUID query parameter `operation_id` | 201 with child and parent IDs, absolute metric errors, tolerance and match result |
 | `POST /dataset-versions` | Multipart `name`, `operation_id` UUID, and CSV `file` | 200 with version and blob metadata |
 | `GET /dataset-versions/{version_id}` | Version ID | 200 with metadata and parsing settings |
 | `GET /dataset-versions/{version_id}/content` | Version ID | 200 with verified CSV bytes |
@@ -49,7 +49,7 @@ Run responses include a nullable `parent_run_id`. Comparison returns HTTP 200 fo
 - All three list endpoints return `items`, `total`, `limit` and `offset`. The default page size is 25, the maximum is 100, and offsets start at zero. The optional `q` parameter accepts up to 200 characters. Search treats SQL wildcard characters as literal text.
 - Run search covers run ID, experiment name, dataset name and the logged `model` parameter. Combine it with `status`, `experiment_id`, `dataset_version_id` or `parent_run_id`. Set `sort` to `newest` (default) or `oldest`. Experiment search covers name and ID. Snapshot search covers dataset name, source filename, version ID and digest.
 - Run detail returns nullable `manifest`, `split_counts`, `evidence_issue`, `reproduction` and `reproduction_issue` fields. It includes `local_runner_available`, the latest 25 `child_runs` and the full `child_count`. Page through further attempts with the run list. A verified reproduction result checks the saved report against the parent, child and actual score differences.
-- A browser rerun waits for the installed local worker. A successful fit can return `matched: false`. Inspect the returned report. Rerun requests create distinct attempts. If a response is lost, check the parent's children before sending another request.
+- A browser rerun waits for the installed local worker. A successful fit can return `matched: false`. Inspect the returned report. With an operation UUID, the server binds the child to that UUID in the same transaction that creates the child. A replay returns the original completed report, refuses an unfinished attempt with 409, or reports a failed attempt with 422. Use a new UUID for a deliberate new fit. Requests without a UUID retain their original behavior.
 
 - Uploads accept files up to 100 MiB. The HTTP request body limit is 101 MiB including multipart overhead. Artifact names accept ASCII letters, digits, underscores, dots, and hyphens, with an alphanumeric first character and a maximum length of 128.
 - Retry an import with the original UUID, dataset name, and bytes. A new UUID creates a new logical version. Each run creation request makes a new attempt.

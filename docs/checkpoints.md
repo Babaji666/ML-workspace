@@ -221,3 +221,11 @@ The neutral-palette pass had changed all eight chart tokens to gray. The chart p
 The chart browser test checks that the swatches match their distinct tokens and are 8 px wide. The axe matrix's targeted extension checks all series against the chart surface. The refreshed light-mode chart screenshot is 1366×1354 and 146,153 bytes. It shows the title, tabs, full chart card and Epoch readout from the original disposable Iris demo workspace.
 
 Pytest passed 50 tests, Ruff lint and format passed, and all 35 browser tests passed. The dashboard build and Prettier passed, npm audit returned zero vulnerabilities, and all 11 packaged static files matched the production build by path and SHA-256. Verification output is under work/demo-shots.
+
+## 2026-12-02 · Rerun recovery and workspace ownership
+
+The dashboard remembers a pending rerun across reloads and recovers its original child after a lost response. Schema 5 binds the operation UUID and child in one transaction. Existing rerun callers can still omit the UUID. Each `mlw serve` process takes an OS-backed lock on the canonical workspace path. Removal of the lock file is unnecessary. The run overview links to manual recovery when training is interrupted, with the saved logs available.
+
+The browser regression reproduced a second child before the fix and verified that recovery reopens the original child afterward. Python checks cover duplicate binding rollback, replay across app restart, and real Windows server ownership and reacquisition after termination. The unfinished-run browser test opens the recovery guide, reads the saved log, and verifies that viewing it leaves the status intact.
+
+Pytest passed 52 tests with the existing Starlette warning. Playwright passed 37 tests. Ruff lint and format, Prettier, TypeScript and the production build passed. npm audit found zero vulnerabilities. The wheel contained migration 005 and all 11 dashboard files matched by path and SHA-256. Seven CLI tests also passed in a fresh environment installed from that wheel. These were same-machine tests against disposable workspaces. The next release candidate and independent installation remain separate.

@@ -113,6 +113,35 @@ def command(*args):
     return json.loads(result.stdout)
 
 
+def test_serve_exclusively_owns_a_workspace_until_process_exit(tmp_path):
+    workspace = tmp_path / "workspace"
+    other = tmp_path / "other"
+    command("init", "--workspace", str(workspace))
+    command("init", "--workspace", str(other))
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+    with server(workspace, port):
+        refused = subprocess.run(
+            [str(CLI), "serve", "--workspace", str(workspace / "."), "--port", "0"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        assert refused.returncode == 1
+        assert refused.stdout == ""
+        assert "This workspace already has a running server." in refused.stderr
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            other_port = listener.getsockname()[1]
+        with server(other, other_port):
+            pass
+
+    # The server fixture forcibly terminates the process on Windows.
+    with server(workspace, other_port) as url, Client(url) as client:
+        assert client.overview()["runs"] == 0
+
+
 def test_serve_refuses_an_occupied_port_without_startup_banners(tmp_path):
     workspace = tmp_path / "workspace"
     command("init", "--workspace", str(workspace))
