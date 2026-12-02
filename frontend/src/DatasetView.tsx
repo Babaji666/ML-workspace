@@ -6,7 +6,7 @@ import {
   quantity,
 } from "./dataset-quality";
 import { ChartPanel } from "./charts/ChartPanel";
-import { lazy, useState } from "react";
+import { lazy, useEffect, useRef, useState } from "react";
 import {
   ErrorBox,
   Icon,
@@ -46,6 +46,18 @@ function ColumnTable({ profile, id }: { profile: Profile; id: string }) {
   const flagged = columns.filter(([, col]) => needsReview(col));
   const visible = columns.filter(([, col]) => matchesFilter(col, filter));
   const stats = profile.summary;
+  const scroll = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  useEffect(() => {
+    const container = scroll.current!;
+    const measure = () =>
+      setOverflow(container.scrollWidth > container.clientWidth);
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    observer.observe(container.querySelector("table")!);
+    measure();
+    return () => observer.disconnect();
+  }, []);
   return (
     <>
       <div className="quality-stats">
@@ -145,7 +157,20 @@ function ColumnTable({ profile, id }: { profile: Profile; id: string }) {
             </select>
           </label>
         </div>
-        <div className="table-scroll">
+        {overflow && (
+          <p className="scroll-hint muted" id="column-scroll-hint">
+            Scroll sideways or use the left and right arrow keys to see all
+            columns.
+          </p>
+        )}
+        <div
+          ref={scroll}
+          className="table-scroll"
+          role="region"
+          aria-label="Column profile table"
+          tabIndex={overflow ? 0 : undefined}
+          aria-describedby={overflow ? "column-scroll-hint" : undefined}
+        >
           <table>
             <thead>
               <tr>
@@ -241,7 +266,7 @@ export function DatasetView({
           {meta.data?.source_name} · <code>{id}</code>
         </p>
       </div>
-      {meta.error && <ErrorBox message={meta.error} />}
+      {meta.error && <ErrorBox message={meta.error} onRetry={meta.retry} />}
       {!meta.error && !meta.data && <p role="status">Loading dataset…</p>}
       {meta.data && (
         <>
@@ -266,7 +291,7 @@ export function DatasetView({
             </a>
           </div>
           {profile.error ? (
-            <ErrorBox message={profile.error} />
+            <ErrorBox message={profile.error} onRetry={profile.retry} />
           ) : profile.data ? (
             <ColumnTable key={id} id={id} profile={profile.data} />
           ) : (

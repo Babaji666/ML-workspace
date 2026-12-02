@@ -1,3 +1,4 @@
+import { wrapFocus } from "./focus";
 import "@fontsource-variable/dm-sans/wght.css";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -79,7 +80,7 @@ function Dashboard() {
     };
     viewport.addEventListener("change", wide);
     const close = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
         setMobile(false);
         requestAnimationFrame(() => navToggle.current?.focus());
       }
@@ -131,6 +132,7 @@ function Dashboard() {
     >
       <a
         className="skip-link"
+        inert={mobile || undefined}
         href="#main-content"
         onClick={(e) => {
           e.preventDefault();
@@ -153,6 +155,7 @@ function Dashboard() {
       <aside
         className={"sidebar " + (mobile ? "mobile-open" : "")}
         id="dashboard-nav"
+        onKeyDown={mobile ? wrapFocus : undefined}
       >
         <a
           className="brand"
@@ -288,7 +291,10 @@ function Dashboard() {
         </header>
         <main id="main-content" ref={main} tabIndex={-1}>
           {overview.error && (
-            <ErrorBox message={"Workspace overview: " + overview.error} />
+            <ErrorBox
+              message={"Workspace overview: " + overview.error}
+              onRetry={refresh}
+            />
           )}
           {section === "runs" ? (
             id ? (
@@ -307,6 +313,8 @@ function Dashboard() {
               />
             ) : (
               <Explorer
+                refresh={refresh}
+                overviewError={overview.error}
                 revision={revision}
                 overview={overview.data}
                 params={params}

@@ -85,22 +85,36 @@ export function Icon({
   return <Symbol size={size} strokeWidth={1.7} aria-hidden="true" />;
 }
 export async function api<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch("/api/v1" + path, {
-    signal,
-    headers: { Accept: "application/json" },
-  });
+  let response: Response;
+  try {
+    response = await fetch("/api/v1" + path, {
+      signal,
+      headers: { Accept: "application/json" },
+    });
+  } catch (error) {
+    if (signal?.aborted || !(error instanceof TypeError)) throw error;
+    throw Error(
+      "Cannot reach the local workspace. Check that mlw serve is running at this address, then try again.",
+    );
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
     throw Error(
       typeof body?.detail === "string"
         ? body.detail
-        : "Request failed (HTTP " + response.status + ").",
+        : response.status >= 500
+          ? "The workspace server could not complete the request (HTTP " +
+            response.status +
+            ")."
+          : "Request failed (HTTP " + response.status + ").",
     );
   }
   return response.json();
 }
 export function useData<T>(path: string | null, revision = 0) {
-  const key = revision + " " + path;
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt((value) => value + 1);
+  const key = revision + ":" + attempt + " " + path;
   const [state, setState] = useState<{ key: string; data?: T; error?: string }>(
     { key: "" },
   );
@@ -115,7 +129,10 @@ export function useData<T>(path: string | null, revision = 0) {
       });
     return () => controller.abort();
   }, [key, path]);
-  return state.key === key ? state : { data: undefined, error: undefined };
+  return {
+    ...(state.key === key ? state : { data: undefined, error: undefined }),
+    retry,
+  };
 }
 export type Page<T> = {
   items: T[];
@@ -248,11 +265,22 @@ export function Status({ value }: { value: string }) {
     </span>
   );
 }
-export function ErrorBox({ message }: { message: string }) {
+export function ErrorBox({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry?: () => void;
+}) {
   return (
     <div className="notice error" role="alert">
       <Icon name="alert" />
       <span>{message}</span>
+      {onRetry && (
+        <button className="button" onClick={onRetry}>
+          Try again
+        </button>
+      )}
     </div>
   );
 }

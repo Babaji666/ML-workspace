@@ -221,3 +221,9 @@ The neutral-palette pass had changed all eight chart tokens to gray. The chart p
 The chart browser test checks that the swatches match their distinct tokens and are 8 px wide. The axe matrix's targeted extension checks all series against the chart surface. The refreshed light-mode chart screenshot is 1366×1354 and 146,153 bytes. It shows the title, tabs, full chart card and Epoch readout from the original disposable Iris demo workspace.
 
 Pytest passed 50 tests, Ruff lint and format passed, and all 35 browser tests passed. The dashboard build and Prettier passed, npm audit returned zero vulnerabilities, and all 11 packaged static files matched the production build by path and SHA-256. Verification output is under work/demo-shots.
+
+## 2026-12-02 — Dashboard recovery and keyboard navigation
+
+The explorer consolidates matching run-list and model-health failures and offers a read-only retry. Connection failures identify the local server and give a recovery step. Catalog and profile retries keep the current view. The command palette and mobile navigation now wrap keyboard focus in both directions. An overflowing column profile has a named, focusable scrolling region and a visible keyboard hint.
+
+Four new Playwright regressions failed against the previous bundle and passed against the rebuilt dashboard. The full Chromium suite passed 40 tests in 58.1 seconds, including the existing chart theme-switch test. The column-profile check covered widths of 390, 768, 1024, 1366 and 1920 pixels. Python passed 50 tests with one existing Starlette deprecation warning. Ruff lint and format, Prettier and the TypeScript production build passed. An independent production build matched all 11 packaged files by relative path and SHA-256. Tests used disposable workspaces. Keyboard checks used Chromium automation. An independent screen-reader walkthrough remains useful.

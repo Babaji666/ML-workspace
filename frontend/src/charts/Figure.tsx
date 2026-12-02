@@ -84,10 +84,29 @@ export function Figure<T extends ChartType>({
       muted = css.getPropertyValue("--muted").trim(),
       grid = css.getPropertyValue("--line").trim(),
       background = css.getPropertyValue("--card").trim();
-    Chart.defaults.color = ink;
-    Chart.defaults.borderColor = grid;
+    const source = config.options as ChartConfiguration<
+      "line" | "bar"
+    >["options"];
     const chart = new Chart<T>(el, {
       ...config,
+      // Chart.js resolves scales in place. Give each render fresh themed options.
+      options: {
+        ...source,
+        color: ink,
+        borderColor: grid,
+        scales: Object.fromEntries(
+          Object.entries(source?.scales ?? {}).map(([axis, scale]) => [
+            axis,
+            {
+              ...scale,
+              ticks: { ...scale?.ticks, color: ink },
+              title: { ...scale?.title, color: ink },
+              grid: { ...scale?.grid, color: grid, tickColor: grid },
+              border: { ...scale?.border, color: grid },
+            },
+          ]),
+        ),
+      } as ChartConfiguration<T>["options"],
       plugins: [
         ...(config.plugins ?? []),
         {
