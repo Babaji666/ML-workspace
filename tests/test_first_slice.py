@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import io
+import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
@@ -102,6 +103,47 @@ def test_parent_must_be_completed_and_share_dataset_and_experiment(workspace):
             api.post("/api/v1/runs", json={**body, "parent_run_id": "missing"}).status_code == 404
         )
         assert api.post("/api/v1/runs", json=body).json()["parent_run_id"] == parent
+
+
+def test_rerun_operation_binding_rolls_back_duplicates_and_survives_restart(workspace):
+    base = "http://127.0.0.1"
+    with TestClient(create_app(workspace.root), base_url=base) as api:
+        version = upload(api).json()["id"]
+        parent = start(api, version)
+        other = start(api, version)
+        for run_id in (parent, other):
+            api.post(f"/api/v1/runs/{run_id}/finish", json={}).raise_for_status()
+        token = str(uuid4())
+        body = {
+            "dataset_version_id": version,
+            "parent_run_id": parent,
+            "rerun_operation_id": token,
+        }
+        child = api.post("/api/v1/runs", json=body).json()["id"]
+        assert api.post("/api/v1/runs", json=body).status_code == 409
+        endpoint = f"/api/v1/runs/{parent}/rerun"
+        params = {"operation_id": token}
+        assert api.post(endpoint, params=params).status_code == 409
+        assert api.post(f"/api/v1/runs/{other}/rerun", params=params).status_code == 409
+        result = {
+            "run_id": child,
+            "parent_run_id": parent,
+            "absolute_errors": {},
+            "absolute_tolerance": 1e-9,
+            "matched": True,
+        }
+        api.post(
+            f"/api/v1/runs/{child}/artifacts",
+            data={"name": "reproduction.json"},
+            files={"file": ("reproduction.json", json.dumps(result), "application/json")},
+        ).raise_for_status()
+        api.post(f"/api/v1/runs/{child}/finish", json={}).raise_for_status()
+
+    with TestClient(create_app(workspace.root), base_url=base) as api:
+        recovered = api.post(endpoint, params=params)
+        assert recovered.status_code == 201
+        assert recovered.json() == result
+        assert api.get("/api/v1/runs", params={"parent_run_id": parent}).json()["total"] == 1
 
 
 @pytest.mark.parametrize(

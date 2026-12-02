@@ -9,6 +9,7 @@ from threading import Lock
 from fastapi import HTTPException
 
 from ml_workspace.errors import WorkspaceError
+from ml_workspace.reproduce import rerun
 from ml_workspace.sdk import Client, WorkspaceAPIError
 
 logger = logging.getLogger(__name__)
@@ -19,7 +20,7 @@ class LocalRunner:
         self.port = port
         self._active = Lock()
 
-    def repeat(self, run_id: str) -> dict:
+    def repeat(self, run_id: str, *, operation_id: str | None = None) -> dict:
         if not self.port:
             raise HTTPException(503, "Start the dashboard with mlw serve to enable local reruns.")
         if not self._active.acquire(blocking=False):
@@ -27,8 +28,18 @@ class LocalRunner:
         try:
             # The caller supplies only an existing run ID. Neither artifact contents nor the
             # incoming Host header can select an executable, script, or network destination.
+            command = [
+                sys.executable,
+                "-I",
+                "-m",
+                "ml_workspace.local_runner",
+                str(self.port),
+                run_id,
+            ]
+            if operation_id is not None:
+                command.append(operation_id)
             result = subprocess.run(
-                [sys.executable, "-I", "-m", "ml_workspace.local_runner", str(self.port), run_id],
+                command,
                 capture_output=True,
                 encoding="utf-8",
                 timeout=180,
@@ -57,13 +68,13 @@ class LocalRunner:
         return payload
 
 
-def _worker(port: int, run_id: str) -> dict:
+def _worker(port: int, run_id: str, operation_id: str | None = None) -> dict:
     with Client(f"http://127.0.0.1:{port}") as client:
         try:
-            return client.rerun(run_id)
+            return rerun(client, run_id, operation_id=operation_id)
         except (WorkspaceError, WorkspaceAPIError) as error:
             return {"status": error.status_code, "detail": str(error)}
 
 
 if __name__ == "__main__":
-    print(json.dumps(_worker(int(sys.argv[1]), sys.argv[2])))
+    print(json.dumps(_worker(int(sys.argv[1]), *sys.argv[2:])))

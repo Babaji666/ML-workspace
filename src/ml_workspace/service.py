@@ -63,8 +63,15 @@ class WorkspaceService:
         return {**dict(row), "format": "csv", "encoding": "utf-8-sig", "delimiter": ","}
 
     def create_run(
-        self, version_id: str, experiment: str, parent_run_id: str | None = None
+        self,
+        version_id: str,
+        experiment: str,
+        parent_run_id: str | None = None,
+        *,
+        rerun_operation_id: str | None = None,
     ) -> dict:
+        if rerun_operation_id is not None and parent_run_id is None:
+            raise InvalidInput("A rerun operation requires a parent run.")
         version = self.dataset_version(version_id)
         self.store.verify(version["digest"])
         run_id = uuid4().hex
@@ -93,7 +100,37 @@ class WorkspaceService:
                 started_at, parent_run_id) VALUES (?, ?, ?, 'RUNNING', ?, ?)""",
                 (run_id, experiment_id, version_id, timestamp(), parent_run_id),
             )
+            if rerun_operation_id is not None:
+                inserted = connection.execute(
+                    "INSERT OR IGNORE INTO rerun_operations(operation_id, run_id) VALUES (?, ?)",
+                    (rerun_operation_id, run_id),
+                )
+                if inserted.rowcount != 1:
+                    raise Conflict(
+                        "This rerun operation already has a child. Retry the original request."
+                    )
         return self.run(run_id)
+
+    def rerun_result(self, parent_run_id: str, operation_id: str) -> dict | None:
+        with self.database.connect(read_only=True) as connection:
+            child = connection.execute(
+                """SELECT r.id, r.parent_run_id, r.status FROM rerun_operations op
+                JOIN runs r ON r.id = op.run_id WHERE op.operation_id = ?""",
+                (operation_id,),
+            ).fetchone()
+        if child is None:
+            return None
+        if child["parent_run_id"] != parent_run_id:
+            raise Conflict("This rerun operation belongs to a different parent run.")
+        if child["status"] == "FAILED":
+            raise InvalidInput(
+                f"The previous rerun failed. Open run {child['id']} to inspect its logs."
+            )
+        if child["status"] != "COMPLETED":
+            raise Conflict(
+                f"Run {child['id']} already exists. Check its status and logs before retrying."
+            )
+        return json.loads(self.read_artifact(child["id"], "reproduction.json"))
 
     def run(self, run_id: str) -> dict:
         with self.database.connect() as connection:

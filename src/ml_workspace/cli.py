@@ -81,6 +81,8 @@ def execute(args) -> dict | None:
         from uvicorn.config import STARTUP_FAILURE
 
         from ml_workspace.api import create_app
+        from ml_workspace.storage import Workspace
+        from ml_workspace.workspace_lock import serve_lock
 
         host = "127.0.0.1"
         listener = socket.socket()
@@ -97,23 +99,25 @@ def execute(args) -> dict | None:
 
             # Keep the listener open so another process cannot take the port during startup.
             port = listener.getsockname()[1]
-            app = create_app(args.workspace, local_port=port)
-            server = uvicorn.Server(uvicorn.Config(app, host=host, port=port))
-            print(f"Open the dashboard at http://{host}:{port}/", flush=True)
-            # Uvicorn restores and replays the console signal after graceful shutdown.
-            ctrl_break = getattr(signal, "SIGBREAK", None)
-            previous_break_handler = None
-            if ctrl_break is not None:
-                previous_break_handler = signal.signal(ctrl_break, signal.default_int_handler)
-            try:
-                server.run(sockets=[listener])
-            except KeyboardInterrupt:
-                return None
-            finally:
-                if ctrl_break is not None and previous_break_handler is not None:
-                    signal.signal(ctrl_break, previous_break_handler)
-            if not server.started:
-                raise SystemExit(STARTUP_FAILURE)
+            workspace = Workspace.open(args.workspace)
+            with serve_lock(workspace.root):
+                app = create_app(workspace.root, local_port=port)
+                server = uvicorn.Server(uvicorn.Config(app, host=host, port=port))
+                print(f"Open the dashboard at http://{host}:{port}/", flush=True)
+                # Uvicorn restores and replays the console signal after graceful shutdown.
+                ctrl_break = getattr(signal, "SIGBREAK", None)
+                previous_break_handler = None
+                if ctrl_break is not None:
+                    previous_break_handler = signal.signal(ctrl_break, signal.default_int_handler)
+                try:
+                    server.run(sockets=[listener])
+                except KeyboardInterrupt:
+                    return None
+                finally:
+                    if ctrl_break is not None and previous_break_handler is not None:
+                        signal.signal(ctrl_break, previous_break_handler)
+                if not server.started:
+                    raise SystemExit(STARTUP_FAILURE)
         finally:
             listener.close()
         return None

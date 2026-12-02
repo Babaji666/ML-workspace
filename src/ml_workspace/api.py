@@ -59,6 +59,7 @@ class RunInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     dataset_version_id: str
     parent_run_id: str | None = None
+    rerun_operation_id: UUID | None = None
     experiment: Name = "default"
 
 
@@ -204,11 +205,17 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
         return {**explorer.detail(run_id), "local_runner_available": bool(local_port)}
 
     @app.post("/api/v1/runs/{run_id}/rerun", status_code=201)
-    def rerun(run_id: str, request: Request):
+    def rerun(run_id: str, request: Request, operation_id: UUID | None = None):
         if request.url.hostname not in LOOPBACK_HOSTS:
             raise HTTPException(403, "Use the local dashboard address for this action.")
         service.run(run_id)
-        return runner.repeat(run_id)
+        if operation_id is None:
+            return runner.repeat(run_id)
+        token = str(operation_id)
+        result = service.rerun_result(run_id, token)
+        if result is not None:
+            return result
+        return runner.repeat(run_id, operation_id=token)
 
     @app.get("/api/v1/dataset-versions/{version_id}")
     def dataset_version(version_id: str):
@@ -216,7 +223,12 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
 
     @app.post("/api/v1/runs", status_code=201)
     def create_run(body: RunInput):
-        return service.create_run(body.dataset_version_id, body.experiment, body.parent_run_id)
+        return service.create_run(
+            body.dataset_version_id,
+            body.experiment,
+            body.parent_run_id,
+            rerun_operation_id=str(body.rerun_operation_id) if body.rerun_operation_id else None,
+        )
 
     @app.get("/api/v1/comparisons")
     def comparison(left: str, right: str):

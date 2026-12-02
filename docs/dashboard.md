@@ -45,7 +45,7 @@ Open **Logs** on a run to see saved messages in chronological order. The overvie
 
 Open the Wine logistic regression or decision tree and choose **Rerun locally**. Keep the page open while the installed Python environment checks the recipe and fits a new model on the same training rows. A successful request opens the new run. Its lineage points back to the original, and its health panel reports whether both validation scores match within an absolute tolerance of `1e-9`. A different score is a recorded outcome.
 
-One browser-triggered fit can run at a time. If the environment differs, use the CLI command shown on the run with the matching environment. If the browser disconnects mid-fit, inspect the original run's **Lineage** before repeating the action. Each accepted rerun can create another child. [Rerun prerequisites](comparison-and-rerun.md#read-a-rerun)
+One browser-triggered fit can run at a time. If the environment differs, use the CLI command shown on the run with the matching environment. If the browser loses the result, open the original run at the same dashboard address and choose **Recover rerun**. It retrieves the same attempt, including after reload. If the browser has cleared its saved attempt, check the parent's **Lineage** before starting another fit. A run that stays **Running** links to instructions for confirming the trainer stopped and inspecting its saved logs. [Rerun prerequisites](comparison-and-rerun.md#read-a-rerun)
 
 ## Get an answer from the saved evidence
 

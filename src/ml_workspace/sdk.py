@@ -97,10 +97,13 @@ class Client:
         experiment: str = "default",
         *,
         parent_run_id: str | None = None,
+        rerun_operation_id: str | None = None,
     ) -> dict:
         body = {"dataset_version_id": dataset_version_id, "experiment": experiment}
         if parent_run_id is not None:
             body["parent_run_id"] = parent_run_id
+        if rerun_operation_id is not None:
+            body["rerun_operation_id"] = rerun_operation_id
         return self._request(
             "POST",
             "/runs",
@@ -144,9 +147,15 @@ class Client:
         experiment: str = "default",
         *,
         parent_run_id: str | None = None,
+        rerun_operation_id: str | None = None,
     ) -> Iterator[str]:
         """Close a run on success, or atomically record a training exception and failed status."""
-        run_id = self.create_run(dataset_version_id, experiment, parent_run_id=parent_run_id)["id"]
+        run_id = self.create_run(
+            dataset_version_id,
+            experiment,
+            parent_run_id=parent_run_id,
+            rerun_operation_id=rerun_operation_id,
+        )["id"]
         try:
             yield run_id
         except BaseException as error:

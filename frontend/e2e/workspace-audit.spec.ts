@@ -324,3 +324,97 @@ test("storage dialog stays usable with an older API", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(launcher).toBeFocused();
 });
+
+test("a lost rerun response recovers the committed child after reload", async ({
+  page,
+  request,
+}) => {
+  const runs = await (await request.get("/api/v1/runs?limit=100")).json();
+  const parent = runs.items.find(
+    (r: { parameters: { model?: string }; parent_run_id: string | null }) =>
+      r.parameters.model === "logistic" && !r.parent_run_id,
+  );
+  const path = "/api/v1/runs?parent_run_id=" + parent.id;
+  const before = (await (await request.get(path)).json()).total;
+  let child: string;
+  await page.route(
+    "**/rerun?*",
+    async (route) => {
+      const response = await route.fetch();
+      expect(response.status()).toBe(201);
+      child = (await response.json()).run_id;
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  // Intercept the legacy endpoint too so the test fails on unsafe retry, even before UUID support.
+  await page.route(
+    "**/rerun",
+    async (route) => {
+      const response = await route.fetch();
+      expect(response.status()).toBe(201);
+      child = (await response.json()).run_id;
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  const url = "/#/runs/" + parent.id;
+  await page.goto(url);
+  const rerun = page.getByRole("button", { name: "Rerun locally" });
+  await rerun.click();
+  const status = page.getByRole("alert");
+  await expect(status).toBeVisible();
+  await page.reload();
+  await page
+    .getByRole("button", { name: /Rerun locally|Recover rerun/ })
+    .click();
+  await expect
+    .poll(async () => {
+      const result = await (await request.get(path)).json();
+      return result.total;
+    })
+    .toBe(before + 1);
+  await expect(page).toHaveURL(new RegExp("/runs/" + child! + "(?:[?]|$)"));
+  await page.goto(url);
+  await rerun.click();
+  await expect
+    .poll(async () => (await (await request.get(path)).json()).total)
+    .toBe(before + 2);
+});
+
+test("an unfinished run links to manual recovery and preserves its logs", async ({
+  page,
+  request,
+}) => {
+  const versions = await (await request.get("/api/v1/dataset-versions")).json();
+  const run = await (
+    await request.post("/api/v1/runs", {
+      data: {
+        dataset_version_id: versions.items[0].id,
+        experiment: "interruption-guidance",
+      },
+    })
+  ).json();
+  const runPath = "/api/v1/runs/" + run.id;
+  try {
+    const message = await request.post(runPath + "/logs", {
+      data: {
+        event_id: crypto.randomUUID(),
+        message: "Last durable training message",
+      },
+    });
+    expect(message.ok()).toBe(true);
+    await page.goto("/#/runs/" + run.id);
+    await page
+      .getByRole("link", { name: "Recover an interrupted run" })
+      .click();
+    await expect(
+      page.getByText(/Confirm that the trainer has stopped/),
+    ).toBeVisible();
+    await page.goto("/#/runs/" + run.id + "?tab=logs");
+    await expect(page.getByText("Last durable training message")).toBeVisible();
+    expect((await (await request.get(runPath)).json()).status).toBe("RUNNING");
+  } finally {
+    await request.post(runPath + "/finish", { data: { status: "FAILED" } });
+  }
+});
