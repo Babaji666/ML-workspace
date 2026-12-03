@@ -19,9 +19,17 @@ Use **Search workspace** or **Ctrl+K** (**Cmd+K** on Mac) to find a run, dataset
 1. Open **Run explorer** and search by experiment, dataset, logged model name or part of a run ID. Combine the search with a status filter or switch between newest and oldest first. **Experiments** groups attempts by experiment name. **Datasets** lists immutable snapshots and the number of runs linked to each.
 2. Open a run. **Overview** shows its recorded scores, evaluation evidence, snapshot fingerprint and split sizes. **Configuration** shows the algorithm, feature list, preprocessing, estimator settings, seed and environment when the training manifest contains them.
 3. Use **Lineage** to trace the input snapshot, output files, parent and subsequent reruns. Use **Artifacts** to preview a small text file or download a verified copy. Text previews are limited to 256 KiB. A saved model is available as a file. The dashboard never loads it into Python.
-4. Follow **Next step** when evidence is missing or a run needs attention. **Model health** summarizes the recorded run state, evaluation evidence and any verified reproduction result. A completed fit or high validation score alone cannot establish deployment readiness or detect drift.
+4. Follow **Next step** when evidence is missing or a run needs attention. **Recorded evidence** summarizes the recorded run state, evaluation evidence and any verified reproduction result. A completed fit or high validation score alone cannot establish deployment readiness or detect drift.
 
 A tracking-only run can have a score without an algorithm, split or fitted model. You can still browse everything that was recorded. The detail page explains which evidence is missing.
+
+### Run identity and evidence
+
+The generated label combines the stored UTC start time to the second and the first eight characters of the run ID. Both inputs are fixed at creation. Changing the experiment's display name would leave the label intact. Two labels can coincide. Use **Copy run ID** in the detail view for the unique identifier. Explorer search and Ctrl+K accept the label or full ID. Opening a parent link always uses its full ID.
+
+**Original** identifies an independent run. **Rerun of** links to its immediate parent. A completed rerun can **Differ** even though training completed successfully. Expand **Verification details** for the last successful check or the reason an outcome is unavailable. After a restart, open the child and use **Verify evidence** for a fresh check. Displayed dates use local time. Open the date with Enter or a tap for the UTC offset, zone and original timestamp with stored fractional precision.
+
+Use **Metric columns** to choose up to three recorded keys or clear every column. **Reset columns** restores the workspace default. Choices belong to this browser and workspace. A dash means the run did not record that key. Arbitrary scalar values retain their recorded scale. Use Compare to check whether two evaluations support a difference.
 
 ## Compare two runs fairly
 
@@ -43,7 +51,7 @@ Open **Logs** on a run to see saved messages in chronological order. The overvie
 
 ## Repeat a supported run
 
-Open the Wine logistic regression or decision tree and choose **Rerun locally**. Keep the page open while the installed Python environment checks the recipe and fits a new model on the same training rows. A successful request opens the new run. Its lineage points back to the original, and its health panel reports whether both validation scores match within an absolute tolerance of `1e-9`. A different score is a recorded outcome.
+Open the Wine logistic regression or decision tree and choose **Rerun locally**. Keep the page open while the installed Python environment checks the recipe and fits a new model on the same training rows. A successful request opens the new run. Its lineage points back to the original, and its evidence panel reports whether both validation scores match within an absolute tolerance of `1e-9`. A different score is a recorded outcome.
 
 One browser-triggered fit can run at a time. If the environment differs, use the CLI command shown on the run with the matching environment. If the browser loses the result, open the original run at the same dashboard address and choose **Recover rerun**. It retrieves the same attempt, including after reload. If the browser has cleared its saved attempt, check the parent's **Lineage** before starting another fit. A run that stays **Running** links to instructions for confirming the trainer stopped and inspecting its saved logs. [Rerun prerequisites](comparison-and-rerun.md#read-a-rerun)
 

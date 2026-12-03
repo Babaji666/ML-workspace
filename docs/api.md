@@ -72,6 +72,14 @@ Run responses include a nullable `parent_run_id`. Comparison returns HTTP 200 fo
 A completed storage scan with HTTP 409 returns the report below. Other application errors return a JSON `detail` string. Request validation can return a `detail` list with `loc`, `msg`, and `type` per error. The SDK raises `WorkspaceAPIError` for HTTP errors. Transport failures use httpx exceptions.
 
 
+### Run discovery and verified evidence
+
+Run list and detail responses add `display_label`, `parent_label`, `metric_units` and `reproduction_summary`. Use the full run ID for lookup. Labels are derived from immutable creation metadata, are searchable and may coincide. List and detail retain raw numeric metrics. Known classification recipe source digests declare the storage scale of validation accuracy (fraction) and macro-F1 (unitless). Detail also checks the recorded evaluation files. Missing unit metadata means use the raw value.
+
+Originals have a null summary. A child summary contains `outcome` (reproduced, differs or not_checked), `verified_at` (last successful check, or null) and `reason`. Successful checks include the absolute tolerance. Completion attempts a best-effort check. Reading completed child detail rechecks the report against its parent. Failed checks invalidate the cached outcome. Each workspace server holds at most 512 checked outcomes, evicting the least recently checked. Verification runs serially. List requests read the summaries without waiting for artifact verification. Eviction and process restart discard cached timestamps and outcomes. An unchecked completed run can be verified again from detail.
+
+`GET /workspace` returns an opaque browser preference scope and a nullable default metric. A different database path or filesystem identity gets a separate scope. `GET /metric-keys` returns distinct recorded names in the standard paginated envelope, accepting q, experiment_id, limit (maximum 100) and offset. Opening the chooser loads the catalog. Returning a small page bounds response size, though discovering distinct names can still examine many SQLite metadata rows.
+
 ### Storage integrity report
 
 Every completed scan returns the same fields. `status` is `healthy`, `warnings` or `faults`. `verified_blobs` counts referenced files whose SHA-256 matched. `counts` contains integer totals named `missing`, `damaged`, `unreferenced` and `temporary`. The four lists are always present and sorted. Empty categories have zero counts and empty lists.
