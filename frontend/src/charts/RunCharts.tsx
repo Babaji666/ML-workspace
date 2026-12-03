@@ -43,6 +43,7 @@ export function RunCharts({ run }: { run: RunRecord }) {
   const source = run.artifacts.find((a) => a.name === historyFile);
   const keys = ["validation_accuracy", "validation_f1_macro"].filter(
     (key) =>
+      Boolean(run.metric_units?.[key]) &&
       Object.hasOwn(run.metrics, key) &&
       run.metrics[key] >= 0 &&
       run.metrics[key] <= 1,

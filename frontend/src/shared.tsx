@@ -141,6 +141,14 @@ export type Page<T> = {
   offset: number;
 };
 export type Run = {
+  display_label?: string;
+  parent_label?: string | null;
+  reproduction_summary?: {
+    outcome: string;
+    reason?: string | null;
+    verified_at: string | null;
+  } | null;
+  metric_units?: Record<string, string>;
   id: string;
   experiment_name: string;
   experiment_id: string;

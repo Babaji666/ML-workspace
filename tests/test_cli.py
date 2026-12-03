@@ -81,6 +81,8 @@ def test_training_uses_shared_split_and_stores_fitted_models(tmp_path):
             assert "Repeating" in client.run_logs(child["id"])["items"][0]["message"]
             assert child["parent_run_id"] == original["id"]
             assert child["status"] == "COMPLETED"
+            listed = client.list_runs(q=child["id"])["items"][0]
+            assert listed["reproduction_summary"]["outcome"] == "reproduced"
             assert client.run_detail(child["id"])["reproduction"] == report
             assert client.compare_runs(original["id"], child["id"])["comparable"]
             assert json.loads(client.artifact_bytes(child["id"], "reproduction.json")) == report
@@ -101,7 +103,16 @@ def test_training_uses_shared_split_and_stores_fitted_models(tmp_path):
         client.finish_run(copied_id)
         mismatch = client.rerun(copied_id)
         assert not mismatch["matched"] and mismatch["absolute_errors"]["validation_accuracy"] > 0
-        assert client.run_detail(mismatch["run_id"])["reproduction"] == mismatch
+        detail = client.run_detail(mismatch["run_id"])
+        assert detail["reproduction"] == mismatch
+        assert detail["reproduction_summary"]["outcome"] == "differs"
+        report_file = next(a for a in detail["artifacts"] if a["name"] == "reproduction.json")
+        digest = report_file["digest"]
+        (workspace / "blobs" / digest[:2] / digest).write_bytes(b"damaged")
+        checked = client.run_detail(detail["id"])["reproduction_summary"]
+        assert checked["reason"] == "evidence_invalid"
+        assert checked["verified_at"] == detail["reproduction_summary"]["verified_at"]
+        assert client.list_runs(q=detail["id"])["items"][0]["reproduction_summary"] == checked
 
 
 CLI = Path(sys.executable).with_name("mlw.exe" if sys.platform == "win32" else "mlw")

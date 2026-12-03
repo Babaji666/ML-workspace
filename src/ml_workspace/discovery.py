@@ -2,11 +2,13 @@
 
 import json
 from collections import OrderedDict
+from pathlib import Path
 from threading import Lock
 from typing import Literal
 
 from pydantic import FiniteFloat
 
+from ml_workspace import reproduce
 from ml_workspace.comparison import (
     METRICS,
     Record,
@@ -20,10 +22,31 @@ from ml_workspace.errors import IntegrityFailure, InvalidInput
 from ml_workspace.reproduce import ABS_TOLERANCE
 from ml_workspace.service import WorkspaceService, timestamp
 
+IRIS_TRAINING_SOURCE = "1abec325d3937c0be888001ac98b60639dbca20598f3d206633e19c95c315f58"
+CLASSIFICATION_SOURCE_DIGESTS = reproduce.WINE_TRAINING_SOURCES | {
+    IRIS_TRAINING_SOURCE,
+    reproduce.RC4_RERUN_SOURCE,
+    reproduce.PRE_LOGS_RERUN_SOURCE,
+    reproduce.source_digest(Path(reproduce.__file__).read_bytes()),
+}
+
+
+def metric_units(run, digest):
+    if (
+        digest in CLASSIFICATION_SOURCE_DIGESTS
+        and run["status"] == "COMPLETED"
+        and all(0 <= run["metrics"].get(key, -1) <= 1 for key in METRICS)
+    ):
+        return {"validation_accuracy": "fraction", "validation_f1_macro": "unitless"}
+    return {}
+
 
 # Version-one labels use only immutable creation time (UTC) and run ID.
 def label_sql(alias: str) -> str:
-    return f"'Run ' || replace(substr({alias}.started_at,1,19),'T',' ') || ' UTC · ' || upper(substr({alias}.id,1,8))"
+    return (
+        f"'Run ' || replace(substr({alias}.started_at,1,19),'T',' ')"
+        f" || ' UTC · ' || upper(substr({alias}.id,1,8))"
+    )
 
 
 RUN_TABLES = """
@@ -37,6 +60,8 @@ RUN_TABLES = """
 RUN_COLUMNS = f"""
     {label_sql("r")} AS display_label, {label_sql("parent")} AS parent_label,
     r.*, e.name AS experiment_name, d.name AS dataset_name,
+    (SELECT digest FROM artifacts WHERE run_id=r.id AND name=CASE WHEN r.parent_run_id IS NULL
+        THEN 'train.py' ELSE 'reproduce.py' END) AS source_digest,
     (SELECT count(*) FROM artifacts WHERE run_id = r.id) AS artifact_count
 """
 
@@ -81,7 +106,11 @@ class WorkspaceExplorer:
             previous = self.summary(run)
             summary = {
                 "outcome": "not_checked",
-                "reason": "evidence_invalid",
+                "reason": (
+                    "evidence_invalid"
+                    if any(a["name"] == "reproduction.json" for a in run["artifacts"])
+                    else "missing_report"
+                ),
                 "verified_at": previous["verified_at"],
             }
             try:
@@ -113,6 +142,7 @@ class WorkspaceExplorer:
             if include_run_values and items:
                 self._attach_run_values(conn, items)
                 for row in items:
+                    row["metric_units"] = metric_units(row, row.pop("source_digest"))
                     row["reproduction_summary"] = self.summary(row)
         return {
             "items": items,
@@ -168,10 +198,15 @@ class WorkspaceExplorer:
         params = {}
         if q.strip():
             filters.append(f"""(
-                {label_sql("r")} LIKE :q ESCAPE '!' OR {label_sql("parent")} LIKE :q ESCAPE '!' OR
+                {label_sql("r")} LIKE :q ESCAPE '!' OR
                 e.name LIKE :q ESCAPE '!' OR d.name LIKE :q ESCAPE '!' OR r.id LIKE :q ESCAPE '!'
                 OR EXISTS (SELECT 1 FROM parameters p WHERE p.run_id=r.id AND p.name='model'
-                    AND json_extract(p.value_json, '$') LIKE :q ESCAPE '!')
+                    AND (json_extract(p.value_json, '$') LIKE :q ESCAPE '!'
+                    OR CASE json_extract(p.value_json, '$')
+                        WHEN 'logistic' THEN 'Logistic regression'
+                        WHEN 'tree' THEN 'Decision tree'
+                        WHEN 'SGDClassifier' THEN 'Stochastic gradient classifier'
+                    END LIKE :q ESCAPE '!'))
             )""")
             params["q"] = search_pattern(q)
         for field, value in (
@@ -261,8 +296,9 @@ class WorkspaceExplorer:
             }
         except (InvalidInput, IntegrityFailure) as exc:
             issues.append(str(exc))
+        source = {}
         try:
-            source_for_evaluation(run)
+            source = source_for_evaluation(run)
         except InvalidInput as exc:
             issues.append(str(exc))
 
@@ -276,20 +312,23 @@ class WorkspaceExplorer:
         with self.service.database.connect() as conn:
             conn.execute("BEGIN")
             identity = conn.execute(
-                f"SELECT {label_sql('r')} AS display_label, {label_sql('parent')} AS parent_label {RUN_TABLES} WHERE r.id=?",
+                f"""SELECT {label_sql("r")} AS display_label, {label_sql("parent")} AS parent_label
+                    {RUN_TABLES} WHERE r.id=?""",
                 (run_id,),
             ).fetchone()
             child_count = conn.execute(
                 "SELECT count(*) FROM runs WHERE parent_run_id=?", (run_id,)
             ).fetchone()[0]
             children = conn.execute(
-                f"""SELECT id, status, started_at, {label_sql("runs")} AS display_label FROM runs WHERE parent_run_id=?
+                f"""SELECT id, status, started_at, {label_sql("runs")} AS display_label
+                FROM runs WHERE parent_run_id=?
                 ORDER BY started_at DESC, id DESC LIMIT 25""",
                 (run_id,),
             ).fetchall()
         return {
             **run,
             **dict(identity),
+            "metric_units": metric_units(run, source.get("digest")) if not issues else {},
             "manifest": manifest,
             "split_counts": split_counts,
             "evidence_issue": " ".join(issues) or None,

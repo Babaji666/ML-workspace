@@ -25,7 +25,7 @@ export type RunRecord = Omit<RunRow, "dataset_name" | "artifact_count"> & {
   ended_at: string | null;
   parent_run_id: string | null;
   child_count: number;
-  child_runs: Pick<RunRow, "id" | "status" | "started_at">[];
+  child_runs: Pick<RunRow, "id" | "status" | "started_at" | "display_label">[];
   artifacts: { name: string; digest: string; size_bytes: number }[];
   manifest: Manifest | null;
   split_counts: Record<string, number> | null;

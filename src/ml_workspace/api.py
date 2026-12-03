@@ -171,7 +171,14 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     def workspace_identity():
         file = workspace.database
         identity = f"{file.resolve()}|{file.stat().st_ino}"
-        return {"preference_scope": hashlib.sha256(identity.encode()).hexdigest()}
+        with service.database.connect(read_only=True) as conn:
+            default = conn.execute(
+                "SELECT name FROM metrics WHERE name='validation_f1_macro' LIMIT 1"
+            ).fetchone()
+        return {
+            "preference_scope": hashlib.sha256(identity.encode()).hexdigest(),
+            "default_metric": default[0] if default else None,
+        }
 
     @app.get("/api/v1/metric-keys")
     def metric_keys(

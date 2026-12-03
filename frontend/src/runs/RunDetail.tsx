@@ -1,3 +1,5 @@
+import { metricValue } from "../MetricColumns";
+import { RunTime, Relationship } from "../RunIdentity";
 import { RunCharts } from "../charts/RunCharts";
 import { RunLogs } from "./RunLogs";
 import { LineageMap } from "./LineageMap";
@@ -18,10 +20,8 @@ import {
   Notice,
   apiRun,
   cmpHref,
-  date,
   label,
   runHref,
-  score,
   shortId,
   size,
   useRecord,
@@ -30,15 +30,17 @@ import {
 function RunLinks({
   items,
 }: {
-  items: Pick<RunRow, "id" | "status" | "started_at">[];
+  items: Pick<RunRow, "id" | "status" | "started_at" | "display_label">[];
 }) {
   return (
     <ul className="rv-runlinks">
       {items.map((child) => (
         <li key={child.id}>
           <a href={runHref(child.id)}>
-            <code>{shortId(child.id)}</code>{" "}
-            <span>{date(child.started_at)}</span>
+            <code>{child.display_label ?? shortId(child.id)}</code>{" "}
+            <span>
+              <RunTime value={child.started_at} expanded />
+            </span>
           </a>
           <Status value={child.status} />
         </li>
@@ -212,10 +214,10 @@ function Overview({
       <Card title="Evaluation metrics">
         {Object.keys(run.metrics).length ? (
           <div className="rv-scores">
-            {Object.entries(run.metrics).map(([key, value]) => (
+            {Object.keys(run.metrics).map((key) => (
               <div key={key}>
                 <span>{label(key)}</span>
-                <strong>{score(key, value)}</strong>
+                <strong>{metricValue(run, key)}</strong>
               </div>
             ))}
           </div>
@@ -230,7 +232,7 @@ function Overview({
           </p>
         )}
       </Card>
-      <Card title="Model health">
+      <Card title="Recorded evidence">
         <ul className="rv-checks">
           <li>
             <span
@@ -462,7 +464,7 @@ function Lineage({ run }: { run: RunRecord }) {
           {run.parent_run_id ? (
             <>
               <a className="rv-textlink" href={runHref(run.parent_run_id)}>
-                Open parent {shortId(run.parent_run_id)} ↗
+                Open parent {run.parent_label ?? shortId(run.parent_run_id)} ↗
               </a>
               <p>
                 <a
@@ -496,11 +498,12 @@ type RunActions = {
   onCreated: (id: string) => void;
 };
 function LoadedRun({
+  verify,
   run,
   tab,
   onCompare,
   onCreated,
-}: { run: RunRecord } & RunActions) {
+}: { run: RunRecord; verify: () => void } & RunActions) {
   const section =
     sections.find((item) => item.toLowerCase() === tab) || "Overview";
   return (
@@ -514,11 +517,18 @@ function LoadedRun({
             {run.experiment_name} <Status value={run.status} />
           </div>
           <h1 className="page-title">{labelModel(run, run.manifest)}</h1>
+          <Relationship run={run} />
           <p className="rv-sub">
-            <code>{run.id}</code> · {date(run.started_at)}
+            {run.display_label} · <code>{run.id}</code> ·{" "}
+            <RunTime value={run.started_at} expanded />
           </p>
         </div>
         <div className="rv-actions">
+          {run.parent_run_id && run.status === "COMPLETED" && (
+            <button className="rv-button" onClick={verify}>
+              Verify evidence
+            </button>
+          )}
           <Copy text={run.id} name="Copy run ID" />
           <a
             className="rv-button"
@@ -574,6 +584,7 @@ export function RunDetail({
   return state.data ? (
     <LoadedRun
       key={id}
+      verify={state.retry}
       run={state.data}
       tab={tab}
       onCompare={onCompare}

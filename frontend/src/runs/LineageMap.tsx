@@ -1,14 +1,8 @@
 import { useState } from "react";
+import { metricValue } from "../MetricColumns";
+import { timeParts } from "../RunIdentity";
 import { Icon, labelModel } from "../shared";
-import {
-  Card,
-  Fields,
-  label,
-  runHref,
-  score,
-  shortId,
-  size,
-} from "./presentation";
+import { Card, Fields, label, runHref, shortId, size } from "./presentation";
 import type { RunRecord, Values } from "./types";
 
 type Node = {
@@ -61,7 +55,7 @@ export function LineageMap({ run }: { run: RunRecord }) {
     inputs.push({
       id: "parent",
       kind: "Parent run",
-      title: shortId(run.parent_run_id),
+      title: run.parent_label ?? shortId(run.parent_run_id),
       icon: "branch",
       fields: { "Parent ID": run.parent_run_id },
       href: runHref(run.parent_run_id),
@@ -75,6 +69,8 @@ export function LineageMap({ run }: { run: RunRecord }) {
     fields: {
       Experiment: run.experiment_name,
       "Run ID": run.id,
+      "Run label": run.display_label ?? run.id,
+      Started: timeParts(run.started_at).exact,
       "Execution status": run.status,
       "Validation rows": run.split_counts?.validation,
     },
@@ -216,9 +212,9 @@ export function LineageMap({ run }: { run: RunRecord }) {
             "Python version": manifest?.python,
             "Package versions": manifest?.packages,
             "Saved scores": Object.fromEntries(
-              Object.entries(run.metrics).map(([k, v]) => [
+              Object.keys(run.metrics).map((k) => [
                 label(k),
-                score(k, v),
+                metricValue(run, k),
               ]),
             ),
           }}

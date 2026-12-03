@@ -1,5 +1,7 @@
 import { ChartPanel } from "../charts/ChartPanel";
 import { ScoreBars } from "../charts/RunCharts";
+import { metricValue } from "../MetricColumns";
+import { RunTime } from "../RunIdentity";
 import { useMemo, useState } from "react";
 import {
   Icon,
@@ -17,11 +19,9 @@ import {
   Notice,
   apiRun,
   cmpHref,
-  date,
   formatValue,
   label,
   runHref,
-  score,
   shortId,
   useRecord,
 } from "./presentation";
@@ -68,11 +68,16 @@ function RunPicker({ side, value, other, choose, selected }: PickProps) {
       <div className="rv-pickbody">
         <h2>{heading}</h2>
         <p>
-          {record
-            ? record.experiment_name + " · " + date(record.started_at)
-            : value
-              ? "Run " + value
-              : "Select a tracked run from the workspace."}
+          {record ? (
+            <>
+              {record.experiment_name} · {record.display_label} ·{" "}
+              <RunTime value={record.started_at} expanded />
+            </>
+          ) : value ? (
+            "Run " + value
+          ) : (
+            "Select a tracked run from the workspace."
+          )}
         </p>
         {value && selected.error && (
           <Notice text={selected.error} retry={selected.retry} />
@@ -165,17 +170,19 @@ function RunPicker({ side, value, other, choose, selected }: PickProps) {
 }
 
 function ComparisonResult({
+  units,
   report,
   baseline,
   candidate,
 }: {
+  units: [RunRow["metric_units"], RunRow["metric_units"]];
   report: Report;
   baseline: string;
   candidate: string;
 }) {
   const [chart, setChart] = useState(false);
   const chartKeys = Object.keys(report.delta_right_minus_left).filter((k) =>
-    ["validation_accuracy", "validation_f1_macro"].includes(k),
+    Boolean(units[0]?.[k] && units[1]?.[k]),
   );
   const entries = useMemo(
     () => [
@@ -267,16 +274,29 @@ function ComparisonResult({
                 {metrics.map((key) => (
                   <tr key={key}>
                     <th scope="row">{label(key)}</th>
-                    <td>{score(key, report.left.metrics[key])}</td>
-                    <td>{score(key, report.right.metrics[key])}</td>
+                    <td>
+                      {metricValue(
+                        { ...report.left, metric_units: units[0] },
+                        key,
+                      )}
+                    </td>
+                    <td>
+                      {metricValue(
+                        { ...report.right, metric_units: units[1] },
+                        key,
+                      )}
+                    </td>
                     {report.comparable && (
                       <td>
                         {Object.hasOwn(report.delta_right_minus_left, key) ? (
                           <span className="rv-delta">
-                            {formatDelta(
-                              key,
-                              report.delta_right_minus_left[key],
-                            )}
+                            {units[0]?.[key] && units[1]?.[key]
+                              ? formatDelta(
+                                  key,
+                                  report.delta_right_minus_left[key],
+                                )
+                              : String(report.delta_right_minus_left[key]) +
+                                " (raw)"}
                           </span>
                         ) : (
                           "—"
@@ -291,7 +311,7 @@ function ComparisonResult({
         ) : (
           <p className="rv-sub">Neither run has recorded metrics.</p>
         )}
-        {report.comparable && (
+        {report.comparable && chartKeys.length === 2 && (
           <p className="rv-foot">
             Accuracy differences are in percentage points (pp). Macro-F1 uses a
             0–1 scale. Each difference is the candidate score minus the
@@ -440,6 +460,7 @@ export function Comparison({ left, right }: { left: string; right: string }) {
         <ComparisonResult
           key={left + "-" + right}
           report={state.data}
+          units={[baseline.data?.metric_units, candidate.data?.metric_units]}
           baseline={
             baseline.data
               ? labelModel(baseline.data, baseline.data.manifest)

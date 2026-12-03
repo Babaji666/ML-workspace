@@ -12,6 +12,7 @@ import {
 type Destination = {
   title: string;
   detail: string;
+  runId?: string;
   href: string;
   icon: Parameters<typeof Icon>[0]["name"];
 };
@@ -95,7 +96,9 @@ export function CommandPalette({ close }: { close: () => void }) {
     for (const r of runs.data?.items ?? [])
       options.push({
         title: labelModel(r),
-        detail: r.experiment_name + " · Run " + r.id.slice(0, 8),
+        runId: r.id,
+        detail:
+          r.experiment_name + " · " + (r.display_label ?? r.id.slice(0, 8)),
         href: "#/runs/" + encodeURIComponent(r.id),
         icon: "flask",
       });
@@ -201,6 +204,11 @@ export function CommandPalette({ close }: { close: () => void }) {
           {options.map((item, i) => (
             <div
               role="option"
+              aria-label={
+                item.runId
+                  ? `${item.title} · ${item.detail} · ${item.runId}`
+                  : undefined
+              }
               aria-selected={index === i}
               id={"jump-option-" + i}
               key={item.href}
