@@ -273,3 +273,22 @@ Exact timestamps now appear on keyboard focus as well as hover. Enter or tap kee
 The 200-run browser test also checks that changing metric columns preserves the page and selected run, and that both Explorer and workspace search find generated labels. The Python tests exercise two actual workspace scopes and a 200-run metadata query budget. A list page uses four SQL reads and a metric catalog page uses two, with no blob lookups. The archived rc5 client read the three runs in the disposable copy, whose database records and stored blob hashes matched before and after.
 
 Final checks passed with 58 Python tests and 48 Chromium tests, including the light and dark contrast matrix and the UTC, Asia/Kolkata and repeated-hour New York cases. Ruff lint and format, TypeScript/Vite, Prettier and npm audit passed. All 11 wheel assets matched the production build by path and SHA-256. Logs are in work/identity-followup-*.txt.
+
+### Run identity handoff
+
+The implementation is split across automatic labels (`a813c49`), verification cache (`c18f32e`), metric catalog and preference scope (`f8a03af`), run identity and timestamp presentation (`067fea2`), explorer preferences and browser coverage (`8fc0194`), and packaging and contracts (`a2fe487`). The follow-up at `9bb926e` completes the keyboard timestamp and rerun explanation checks.
+
+The larger list benchmark used a disposable 220-run workspace per batch, a 10-row page at offset 100, the same local Python environment, and an rc5/current/current/rc5 order. Each batch discarded 20 warm-ups and timed 400 requests through FastAPI TestClient, including application and SQLite work. The p95 is the nearest-rank percentile.
+
+| Revision | Measured requests | Median | P95 | P95 by batch |
+| --- | ---: | ---: | ---: | --- |
+| Tagged rc5 (`e4a0520`) | 800 | 7.12 ms | 11.17 ms | 11.24 ms, 10.94 ms |
+| Run identity (`9bb926e`) | 800 | 4.54 ms | 6.76 ms | 6.95 ms, 6.42 ms |
+
+Each measured request issued four SELECT statements. The earlier 100-request p95 increase did not recur. The measurements include host scheduling, connection setup and storage variability. They do not isolate the cause of the original tail latency or establish a speedup for larger datasets or other machines. Raw ordered samples and the benchmark script are in `work/identity-bench-400*`.
+
+A real Wine rerun showed **Not checked** and **Verification pending this session** after a server restart. Opening the child restored **Reproduced**. The Python query-budget test blocks artifact reads and blob path lookups while exercising list and catalog requests. The 200-run browser test checks that the explorer issues exactly one latest-run detail request and one small-snapshot profile request, including after pagination, filtering and workspace search.
+
+README images were captured from freshly trained Wine and Iris examples and a real Wine rerun in a disposable workspace. The Help center and dashboard guide explain the controls, and the development plan records the remaining evaluation estimate and deferred features. The README quick start identifies the tagged rc5 wheel separately from the current dashboard screenshots.
+
+Final handoff verification passed with 58 Python tests and 48 Chromium tests. Ruff lint and format, Prettier, TypeScript/Vite, npm audit with zero reported vulnerabilities, and all 11 wheel asset paths and SHA-256 hashes passed. The complete output is in work/identity-fgh-*.txt and work/identity-publication-proof.txt. Independent-machine evaluation remains pending.

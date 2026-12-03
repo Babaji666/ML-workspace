@@ -112,6 +112,12 @@ The dashboard extension adds optional score comparisons, measured training histo
 
 Acceptance includes reading older tracking-only runs, displaying reasons for incompatible comparisons, withholding misleading deltas, creating and tracing a real child run, and exercising the installed wheel at desktop and mobile widths.
 
+### Run identity and evidence handoff
+
+The dashboard now uses stable generated labels, shows parentage separately from execution and verification status, and lets users choose recorded metrics per workspace. The release content can use schema 5 and the existing rc5 migration history. For local review and packaging, allow half a day to inspect the screenshots, run verification and test a clean wheel install. Independent Windows installation and the student pilot are separate evaluation tasks. Their schedule depends on tester availability.
+
+Later releases can add user-authored names, renaming, durable sequence numbers, a persistent reproduction index, and metric sorting once metric definitions and missing-value behavior have a documented contract.
+
 ## Stage 6 — Release and evaluate
 
 The first Stage 6 checkpoint delivers dedicated run logs through the SDK, CLI and browser, including recovery of a real failed fit. A local release candidate is available for installation testing. Next, test on a second machine and run the participant pilot before finalizing the release and academic report. [Run log guide](run-logs.md)
