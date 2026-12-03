@@ -1,6 +1,8 @@
 """Read models for the dashboard. Listing a workspace only reads SQLite metadata."""
 
 import json
+from collections import OrderedDict
+from threading import Lock
 from typing import Literal
 
 from pydantic import FiniteFloat
@@ -16,7 +18,7 @@ from ml_workspace.comparison import (
 )
 from ml_workspace.errors import IntegrityFailure, InvalidInput
 from ml_workspace.reproduce import ABS_TOLERANCE
-from ml_workspace.service import WorkspaceService
+from ml_workspace.service import WorkspaceService, timestamp
 
 # Version-one labels use only immutable creation time (UTC) and run ID.
 def label_sql(alias: str) -> str:
@@ -55,6 +57,38 @@ def search_pattern(query: str) -> str:
 class WorkspaceExplorer:
     def __init__(self, service: WorkspaceService):
         self.service = service
+        self._summaries = OrderedDict()
+        self._cache_lock = Lock()
+        # Serialize checks; list reads never acquire this I/O lock.
+        self._verify_lock = Lock()
+
+    def summary(self, run):
+        if not run["parent_run_id"]:
+            return None
+        with self._cache_lock:
+            cached = self._summaries.get(run["id"])
+            if cached:
+                return cached
+        return {"outcome": "not_checked", "verified_at": None,
+                "reason": "awaiting_verification" if run["status"] == "COMPLETED" else "unfinished"}
+
+    def verify(self, run):
+        with self._verify_lock:
+            previous = self.summary(run)
+            summary = {"outcome": "not_checked", "reason": "evidence_invalid",
+                       "verified_at": previous["verified_at"]}
+            try:
+                report = self._reproduction_report(run)
+                summary = {"outcome": "reproduced" if report.matched else "differs",
+                           "verified_at": timestamp(), "reason": None,
+                           "absolute_tolerance": report.absolute_tolerance}
+                return report
+            finally:
+                with self._cache_lock:
+                    self._summaries[run["id"]] = summary
+                    self._summaries.move_to_end(run["id"])
+                    if len(self._summaries) > 512:
+                        self._summaries.popitem(last=False)
 
     def _page(self, columns, tables, order, params, limit, offset, *, include_run_values=False):
         with self.service.database.connect() as conn:
@@ -68,6 +102,8 @@ class WorkspaceExplorer:
             items = [dict(row) for row in rows]
             if include_run_values and items:
                 self._attach_run_values(conn, items)
+                for row in items:
+                    row["reproduction_summary"] = self.summary(row)
         return {
             "items": items,
             "total": total,
@@ -210,7 +246,7 @@ class WorkspaceExplorer:
         reproduction = reproduction_issue = None
         if run["parent_run_id"] and run["status"] == "COMPLETED":
             try:
-                reproduction = self._reproduction_report(run).model_dump()
+                reproduction = self.verify(run).model_dump()
             except (InvalidInput, IntegrityFailure) as exc:
                 reproduction_issue = str(exc)
 
@@ -232,6 +268,7 @@ class WorkspaceExplorer:
             "split_counts": split_counts,
             "evidence_issue": " ".join(issues) or None,
             "reproduction": reproduction,
+            "reproduction_summary": self.summary(run),
             "reproduction_issue": reproduction_issue,
             "child_runs": [dict(row) for row in children],
             "child_count": child_count,

@@ -299,7 +299,13 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
 
     @app.post("/api/v1/runs/{run_id}/finish")
     def finish(run_id: str, body: FinishInput):
-        return service.finish(run_id, body.status, body.error_message)
+        run = service.finish(run_id, body.status, body.error_message)
+        if run["parent_run_id"] and run["status"] == "COMPLETED":
+            try:
+                explorer.verify(run)
+            except Exception:
+                logger.info("Could not verify completed rerun %s", run_id, exc_info=True)
+        return run
 
     @app.get(
         "/api/v1/storage/check",
