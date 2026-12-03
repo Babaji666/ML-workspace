@@ -18,14 +18,21 @@ from ml_workspace.errors import IntegrityFailure, InvalidInput
 from ml_workspace.reproduce import ABS_TOLERANCE
 from ml_workspace.service import WorkspaceService
 
+# Version-one labels use only immutable creation time (UTC) and run ID.
+def label_sql(alias: str) -> str:
+    return f"'Run ' || replace(substr({alias}.started_at,1,19),'T',' ') || ' UTC · ' || upper(substr({alias}.id,1,8))"
+
+
 RUN_TABLES = """
     FROM runs r
+    LEFT JOIN runs parent ON parent.id = r.parent_run_id
     JOIN experiments e ON e.id = r.experiment_id
     JOIN dataset_versions v ON v.id = r.dataset_version_id
     JOIN datasets d ON d.id = v.dataset_id
 """
 
-RUN_COLUMNS = """
+RUN_COLUMNS = f"""
+    {label_sql("r")} AS display_label, {label_sql("parent")} AS parent_label,
     r.*, e.name AS experiment_name, d.name AS dataset_name,
     (SELECT count(*) FROM artifacts WHERE run_id = r.id) AS artifact_count
 """
@@ -114,7 +121,8 @@ class WorkspaceExplorer:
         filters = []
         params = {}
         if q.strip():
-            filters.append("""(
+            filters.append(f"""(
+                {label_sql("r")} LIKE :q ESCAPE '!' OR {label_sql("parent")} LIKE :q ESCAPE '!' OR
                 e.name LIKE :q ESCAPE '!' OR d.name LIKE :q ESCAPE '!' OR r.id LIKE :q ESCAPE '!'
                 OR EXISTS (SELECT 1 FROM parameters p WHERE p.run_id=r.id AND p.name='model'
                     AND json_extract(p.value_json, '$') LIKE :q ESCAPE '!')
@@ -208,16 +216,18 @@ class WorkspaceExplorer:
 
         with self.service.database.connect() as conn:
             conn.execute("BEGIN")
+            identity = conn.execute(f"SELECT {label_sql('r')} AS display_label, {label_sql('parent')} AS parent_label {RUN_TABLES} WHERE r.id=?", (run_id,)).fetchone()
             child_count = conn.execute(
                 "SELECT count(*) FROM runs WHERE parent_run_id=?", (run_id,)
             ).fetchone()[0]
             children = conn.execute(
-                """SELECT id, status, started_at FROM runs WHERE parent_run_id=?
+                f"""SELECT id, status, started_at, {label_sql("runs")} AS display_label FROM runs WHERE parent_run_id=?
                 ORDER BY started_at DESC, id DESC LIMIT 25""",
                 (run_id,),
             ).fetchall()
         return {
             **run,
+            **dict(identity),
             "manifest": manifest,
             "split_counts": split_counts,
             "evidence_issue": " ".join(issues) or None,
