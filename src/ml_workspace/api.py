@@ -1,5 +1,6 @@
 """Versioned HTTP interface. Storage writes stay in the local API process."""
 
+import hashlib
 import logging
 import math
 import sqlite3
@@ -165,6 +166,21 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
         file: Annotated[UploadFile, File()],
     ):
         return service.ingest(file.file, name, file.filename or "upload.csv", str(operation_id))
+
+    @app.get("/api/v1/workspace")
+    def workspace_identity():
+        file = workspace.database
+        identity = f"{file.resolve()}|{file.stat().st_ino}"
+        return {"preference_scope": hashlib.sha256(identity.encode()).hexdigest()}
+
+    @app.get("/api/v1/metric-keys")
+    def metric_keys(
+        q: Search = "",
+        experiment_id: str | None = None,
+        limit: PageLimit = 25,
+        offset: PageOffset = 0,
+    ):
+        return explorer.metric_keys(q, experiment_id, limit, offset)
 
     @app.get("/api/v1/overview")
     def overview():

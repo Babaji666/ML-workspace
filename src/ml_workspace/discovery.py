@@ -20,6 +20,7 @@ from ml_workspace.errors import IntegrityFailure, InvalidInput
 from ml_workspace.reproduce import ABS_TOLERANCE
 from ml_workspace.service import WorkspaceService, timestamp
 
+
 # Version-one labels use only immutable creation time (UTC) and run ID.
 def label_sql(alias: str) -> str:
     return f"'Run ' || replace(substr({alias}.started_at,1,19),'T',' ') || ' UTC · ' || upper(substr({alias}.id,1,8))"
@@ -69,19 +70,28 @@ class WorkspaceExplorer:
             cached = self._summaries.get(run["id"])
             if cached:
                 return cached
-        return {"outcome": "not_checked", "verified_at": None,
-                "reason": "awaiting_verification" if run["status"] == "COMPLETED" else "unfinished"}
+        return {
+            "outcome": "not_checked",
+            "verified_at": None,
+            "reason": "awaiting_verification" if run["status"] == "COMPLETED" else "unfinished",
+        }
 
     def verify(self, run):
         with self._verify_lock:
             previous = self.summary(run)
-            summary = {"outcome": "not_checked", "reason": "evidence_invalid",
-                       "verified_at": previous["verified_at"]}
+            summary = {
+                "outcome": "not_checked",
+                "reason": "evidence_invalid",
+                "verified_at": previous["verified_at"],
+            }
             try:
                 report = self._reproduction_report(run)
-                summary = {"outcome": "reproduced" if report.matched else "differs",
-                           "verified_at": timestamp(), "reason": None,
-                           "absolute_tolerance": report.absolute_tolerance}
+                summary = {
+                    "outcome": "reproduced" if report.matched else "differs",
+                    "verified_at": timestamp(),
+                    "reason": None,
+                    "absolute_tolerance": report.absolute_tolerance,
+                }
                 return report
             finally:
                 with self._cache_lock:
@@ -179,6 +189,19 @@ class WorkspaceExplorer:
             RUN_COLUMNS, tables, order, params, limit, offset, include_run_values=True
         )
 
+    def metric_keys(self, q, experiment_id, limit, offset):
+        tables = """FROM (SELECT DISTINCT m.name FROM metrics m JOIN runs r ON r.id=m.run_id
+                    WHERE (:experiment IS NULL OR r.experiment_id=:experiment)
+                    AND m.name LIKE :q ESCAPE '!')"""
+        return self._page(
+            "name",
+            tables,
+            "name",
+            {"experiment": experiment_id, "q": search_pattern(q)},
+            limit,
+            offset,
+        )
+
     def experiments(self, q: str, limit: int, offset: int):
         return self._page(
             "e.*, (SELECT count(*) FROM runs r WHERE r.experiment_id = e.id) AS run_count",
@@ -252,7 +275,10 @@ class WorkspaceExplorer:
 
         with self.service.database.connect() as conn:
             conn.execute("BEGIN")
-            identity = conn.execute(f"SELECT {label_sql('r')} AS display_label, {label_sql('parent')} AS parent_label {RUN_TABLES} WHERE r.id=?", (run_id,)).fetchone()
+            identity = conn.execute(
+                f"SELECT {label_sql('r')} AS display_label, {label_sql('parent')} AS parent_label {RUN_TABLES} WHERE r.id=?",
+                (run_id,),
+            ).fetchone()
             child_count = conn.execute(
                 "SELECT count(*) FROM runs WHERE parent_run_id=?", (run_id,)
             ).fetchone()[0]
