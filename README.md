@@ -196,3 +196,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, the line-ending policy
 ## Roadmap
 
 Planned, not built: an independent second-machine install and student pilot, a documented comparison with an existing tool's workflow, reruns for arbitrary scripts, data checks such as leakage and schema drift, Firefox and screen-reader testing, and an assistant that answers only from recorded evidence.
+
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Abhinandan Sambyal.
