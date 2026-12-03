@@ -6,9 +6,9 @@ Machine-learning projects pile up files like `dataset_final_v2.csv` and `model_b
 
 It runs entirely on your machine: a local FastAPI process, a SQLite database, and files stored by SHA-256 digest. Training happens in your own Python process on your CPU. After installation, the supported workflow needs no internet connection.
 
-> **Status:** release candidate `0.2.0rc5`. Verified on one Windows machine. Independent installation and a user study are still pending. See [Evidence and limits](#evidence-and-limits).
+> **Status:** release candidate `0.2.0rc6`. Verified on one Windows machine. Independent installation and a user study are still pending. See [Evidence and limits](#evidence-and-limits).
 
-The screenshots below show the current development dashboard. The quick start uses the tagged rc5 wheel.
+The screenshots below show the run identity and evidence controls included in this release.
 
 <table>
   <tr>
@@ -89,8 +89,8 @@ It should print `Python 3.12.x`. If it prints **No suitable Python runtime found
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --no-cache-dir ".\ml_workspace_local-0.2.0rc5-py3-none-any.whl[ml]"
-tar -xf .\ml_workspace_local-0.2.0rc5.tar.gz
+.\.venv\Scripts\python.exe -m pip install --no-cache-dir ".\ml_workspace_local-0.2.0rc6-py3-none-any.whl[ml]"
+tar -xf .\ml_workspace_local-0.2.0rc6.tar.gz
 .\.venv\Scripts\mlw.exe init
 .\.venv\Scripts\mlw.exe serve
 ```
@@ -100,7 +100,7 @@ Keep this window open and go to <http://127.0.0.1:8000/>. If the port is taken, 
 5. In a second PowerShell window in the same folder, train the two example classifiers:
 
 ```powershell
-.\.venv\Scripts\python.exe .\ml_workspace_local-0.2.0rc5\examples\classification\train.py --url http://127.0.0.1:8000
+.\.venv\Scripts\python.exe .\ml_workspace_local-0.2.0rc6\examples\classification\train.py --url http://127.0.0.1:8000
 ```
 
 The script imports the Wine dataset (178 rows, split 106 train, 36 validation and 36 held out), trains both models and prints their validation macro-F1 scores and run IDs.
@@ -115,7 +115,7 @@ Start the server, then point the SDK at its address and log a run from your trai
 
 ## Evidence and limits
 
-**Checked automatically at `0.2.0rc5`:**
+**Checked automatically at `0.2.0rc6`:**
 
 - 52 Python tests and 42 browser tests that drive the real dashboard against a real local API.
 - An accessibility scan with axe on every page and run tab, in light and dark themes, at 360×800 and 1366×768, plus targeted checks for focus indicators, control borders and chart readability.

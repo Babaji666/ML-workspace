@@ -292,3 +292,9 @@ A real Wine rerun showed **Not checked** and **Verification pending this session
 README images were captured from freshly trained Wine and Iris examples and a real Wine rerun in a disposable workspace. The Help center and dashboard guide explain the controls, and the development plan records the remaining evaluation estimate and deferred features. The README quick start identifies the tagged rc5 wheel separately from the current dashboard screenshots.
 
 Final handoff verification passed with 58 Python tests and 48 Chromium tests. Ruff lint and format, Prettier, TypeScript/Vite, npm audit with zero reported vulnerabilities, and all 11 wheel asset paths and SHA-256 hashes passed. The complete output is in work/identity-fgh-*.txt and work/identity-publication-proof.txt. Independent-machine evaluation remains pending.
+
+## 2026-12-04 · Release candidate 0.2.0rc6
+
+Since rc5, the dashboard adds searchable run labels, direct parent links, copyable full IDs, exact local and UTC timestamps, and separate execution and reproduction states. Verification outcomes are scoped to the running server and expose the check time, tolerance and reason when evidence is unavailable. The explorer supports up to three workspace-scoped metric columns and preserves raw scores when their units are unrecorded. Recorded evidence wording, the Help center, README screenshots and the MIT license are included.
+
+The release gate covers the full Python and Chromium suites, lint, formatting, the production build, npm audit, wheel asset and migration hashes, and a fresh install from the wheel and source archive. The compatibility rehearsal opens a disposable copy of an rc5 Wine workspace with rc6, then opens it again with the archived rc5 wheel. The schema remains 5. Release artifacts, exact output and same-machine verification results are kept under `work/rc6/`. An independent installation and student evaluation remain separate checkpoints.
