@@ -36,10 +36,16 @@ const topics = [
       "A snapshot profile reads every CSV row and flags blanks, columns with one distinct observed string, and values that parse as NaN or infinity. The range includes finite numbers in numeric columns. Review flagged columns before choosing how to prepare your training data.",
   },
   {
+    id: "run-identity",
+    title: "How do I tell runs apart?",
+    answer:
+      "Search by generated label or full run ID. Open a run to copy its full ID or follow its parent. In the explorer, focus the Started timestamp and press Enter to keep its exact local time and original UTC timestamp open. Use Metric columns to show up to three recorded metrics. A dash means a value was not recorded. Compare checks whether the runs used matching evaluation conditions.",
+  },
+  {
     id: "rerun",
     title: "How do I repeat a supported run?",
     answer:
-      "Open a Wine run and choose Rerun locally. A Python process on this computer verifies the saved recipe and software versions before training on the original rows. Open the new run to see its parent and whether the scores matched. To use a different environment, copy the CLI command from the original run.",
+      "Open a Wine run and choose Rerun locally. A Python process checks the saved recipe and software versions before training on the original rows. Expand Verification details to see the result and the tolerance. After a server restart, Not checked can show Verification pending this session. Open the child and choose Verify evidence to check the saved result again. To use a different environment, copy the CLI command from the original run.",
   },
   {
     id: "interrupted-run",

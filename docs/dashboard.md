@@ -31,6 +31,8 @@ The generated label combines the stored UTC start time to the second and the fir
 
 Use **Metric columns** to choose up to three recorded keys or clear every column. **Reset columns** restores the workspace default. Choices belong to this browser and workspace. A dash means the run did not record that key. Arbitrary scalar values retain their recorded scale. Use Compare to check whether two evaluations support a difference.
 
+After a server restart, an unchecked completed rerun shows **Not checked**, with **Verification pending this session** under **Verification details**. The explorer makes one separate detail request for the latest completed run, so that card can verify the latest run as it loads. Individual table rows use metadata. The only automatic CSV profile is for the latest snapshot if it is at most 1 MiB.
+
 ## Compare two runs fairly
 
 Select two runs in the explorer and open **Compare**, or open **Compare runs** and pick each side there. Use **Swap runs** to change the direction. The displayed difference is B minus A. For example, a change in accuracy from 90% to 92% is **+2 percentage points**. A change in macro-F1 from 0.90 to 0.92 is **+0.02**.
