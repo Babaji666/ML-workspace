@@ -25,9 +25,9 @@ const topics = [
   },
   {
     id: "health",
-    title: "What does model health tell me?",
+    title: "What does recorded evidence tell me?",
     answer:
-      "Execution status describes whether a training attempt finished. Validation accuracy and macro-F1 measure performance on a particular validation split. Inspect the sample count, class labels and preprocessing before interpreting either score. Production drift requires new observations.",
+      "Execution status describes whether a training attempt finished. Validation accuracy and macro-F1 measure performance on a particular validation split. Inspect the sample count, class labels and preprocessing before interpreting either score. Recorded scores do not establish deployment readiness, robustness or generalization.",
   },
   {
     id: "quality",

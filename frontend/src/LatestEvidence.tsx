@@ -1,3 +1,4 @@
+import { metricValue } from "./MetricColumns";
 import { useState } from "react";
 import {
   ErrorBox,
@@ -57,7 +58,7 @@ export function LatestEvidence({
         <div className="panel-head">
           <h2>
             <Icon name="target" />
-            Model health
+            Recorded evidence
           </h2>
           {run && (
             <a href={"#/runs/" + run.id} className="text-link">
@@ -66,7 +67,10 @@ export function LatestEvidence({
           )}
         </div>
         {newest.error || detail.error ? (
-          failure(newest.error || detail.error!, "Model health unavailable.")
+          failure(
+            newest.error || detail.error!,
+            "Recorded evidence unavailable.",
+          )
         ) : run ? (
           <div className="evidence-body">
             <div className="evidence-owner">
@@ -75,25 +79,21 @@ export function LatestEvidence({
               </span>
               <div>
                 <strong>{labelModel(run)}</strong>
-                <small>Latest completed run · {run.experiment_name}</small>
+                <small>
+                  Latest completed run · {run.experiment_name} ·{" "}
+                  {run.display_label}
+                </small>
               </div>
             </div>
             {detail.data ? (
               <>
                 <div className="evidence-values">
                   <div>
-                    <b>
-                      {run.metrics.validation_accuracy === undefined
-                        ? "—"
-                        : run.metrics.validation_accuracy.toLocaleString(
-                            undefined,
-                            { style: "percent", maximumFractionDigits: 2 },
-                          )}
-                    </b>
+                    <b>{metricValue(detail.data, "validation_accuracy")}</b>
                     <small>Validation accuracy</small>
                   </div>
                   <div>
-                    <b>{run.metrics.validation_f1_macro?.toFixed(3) ?? "—"}</b>
+                    <b>{metricValue(detail.data, "validation_f1_macro")}</b>
                     <small>Macro-F1</small>
                   </div>
                   <div>
@@ -112,7 +112,7 @@ export function LatestEvidence({
                     size={15}
                   />
                   {detail.data.evidence_issue ||
-                    "Evaluation record available for comparison."}
+                    "Evaluation record available for comparison. Deployment readiness has not been assessed."}
                 </p>
               </>
             ) : (

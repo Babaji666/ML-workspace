@@ -602,6 +602,32 @@ td {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+.metric-columns {
+  margin: 0 18px 8px;
+}
+.metric-columns fieldset {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  color: var(--ink);
+}
+.metric-columns label {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  margin: 4px 12px 8px 0;
+}
+.metric-columns fieldset button {
+  margin: 4px;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+}
+.run-time[open] {
+  white-space: normal;
+  min-width: 12em;
+}
 .row-open {
   width: 25px;
   height: 26px;
@@ -1089,10 +1115,7 @@ td {
   .runs-table td:first-child {
     padding-left: 10px;
   }
-  .runs-table th:nth-last-child(2),
-  .runs-table td:nth-last-child(2) {
-    display: none;
-  }
+
   .runs-table small {
     max-width: 130px;
   }

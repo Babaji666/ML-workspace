@@ -18,6 +18,7 @@ export default defineConfig({
   use: {
     baseURL,
     locale: "en-US",
+    timezoneId: "UTC",
     viewport: { width: 1440, height: 900 },
     screenshot: "only-on-failure",
     trace: "retain-on-failure",

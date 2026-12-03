@@ -1,10 +1,10 @@
 import { blankColumns, quantity } from "./dataset-quality";
+import { metricValue } from "./MetricColumns";
 import { useState } from "react";
 import {
   ErrorBox,
   Icon,
   comparisonReason,
-  formatDelta,
   needsReview,
   useData,
   type Dataset,
@@ -102,7 +102,7 @@ function runAnswer(q: string, r: RunRecord): Answer {
     return prompt(
       "#/datasets?version=" + r.dataset_version_id,
       "Inspect this snapshot",
-      `This run used ${r.dataset_version.dataset_name} from ${r.dataset_version.source_name}, version ${r.dataset_version_id}. The snapshot fingerprint is ${r.dataset_version.digest}.`,
+      `${r.display_label ?? "This run"} used ${r.dataset_version.dataset_name} from ${r.dataset_version.source_name}, version ${r.dataset_version_id}. The snapshot fingerprint is ${r.dataset_version.digest}.`,
     );
   if (/parent|reproduc|repeat|rerun/i.test(q)) {
     if (r.reproduction)
@@ -143,7 +143,7 @@ function runAnswer(q: string, r: RunRecord): Answer {
     return prompt(
       path,
       "Inspect evaluation",
-      `The run scored ${r.split_counts?.validation} validation rows. Accuracy was ${r.metrics.validation_accuracy.toLocaleString(undefined, { style: "percent", maximumFractionDigits: 2 })} and macro-F1 was ${r.metrics.validation_f1_macro.toFixed(4)}. The recorded target is ${r.manifest?.target}.`,
+      `The run scored ${r.split_counts?.validation} validation rows. Recorded accuracy was ${metricValue(r, "validation_accuracy")} and macro-F1 was ${metricValue(r, "validation_f1_macro")}. The recorded target is ${r.manifest?.target}.`,
     );
   }
   return prompt(
@@ -239,8 +239,7 @@ function comparisonAnswer(q: string, report: Report): Answer {
   }
   if (/score|chang|compar|differ|better|best|won|why/i.test(q)) {
     const scores = Object.entries(report.delta_right_minus_left).map(
-      ([key, value]) =>
-        key.replaceAll("_", " ") + " " + formatDelta(key, value),
+      ([key, value]) => key + " " + String(value) + " (recorded units)",
     );
     return prompt(
       href,

@@ -8,11 +8,12 @@ import {
   Pager,
   Run,
   Status,
-  dateLabel,
   hrefId,
   labelModel,
   useData,
 } from "./shared";
+import { RunTime, Relationship } from "./RunIdentity";
+import { MetricColumns, useColumns, metricValue } from "./MetricColumns";
 import { LatestEvidence } from "./LatestEvidence";
 
 export function Summary({ overview }: { overview?: Overview }) {
@@ -63,7 +64,7 @@ function Pulse({ overview }: { overview?: Overview }) {
     <section className="panel rail-card">
       <div className="panel-head">
         <h2>
-          <Icon name="activity" /> Run health
+          <Icon name="activity" /> Run status
         </h2>
       </div>
       <div className="pulse-body">
@@ -171,6 +172,7 @@ export function Explorer({
   overview?: Overview;
   params: URLSearchParams;
 }) {
+  const prefs = useColumns();
   const route = params.toString();
   const [search, setSearch] = useState(params.get("q") || ""),
     [query, setQuery] = useState(search.trim());
@@ -246,6 +248,13 @@ export function Explorer({
               Compare{selected.length > 0 ? " (" + selected.length + "/2)" : ""}
             </button>
           </div>
+          {prefs.ready && (
+            <MetricColumns
+              key={params.get("experiment_id")}
+              experiment={params.get("experiment_id")}
+              {...prefs}
+            />
+          )}
           <div className="filters">
             <label className="searchbox">
               <Icon name="search" size={16} />
@@ -305,14 +314,23 @@ export function Explorer({
             )
           ) : data ? (
             <>
-              <div className="table-scroll">
+              <div
+                className="table-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label="Runs, scroll horizontally for more columns"
+              >
                 <table className="runs-table">
                   <thead>
                     <tr>
                       <th aria-label="Select runs" />
                       <th>Run / experiment</th>
                       <th>Status</th>
-                      <th>Macro-F1</th>
+                      {prefs.columns.map((k) => (
+                        <th key={k} scope="col">
+                          {k}
+                        </th>
+                      ))}
                       <th>Started</th>
                       <th aria-label="Details" />
                     </tr>
@@ -338,17 +356,28 @@ export function Explorer({
                           </a>
                           <small title={run.experiment_name}>
                             {run.experiment_name} ·{" "}
-                            <code>{run.id.slice(0, 7)}</code>
+                            <code title={run.display_label}>
+                              {run.id.slice(0, 8)}
+                            </code>
                           </small>
+                          <Relationship run={run} />
                         </td>
                         <td>
                           <Status value={run.status} />
                         </td>
-                        <td className="metric">
-                          {run.metrics.validation_f1_macro?.toFixed(3) ?? "—"}
-                        </td>
+                        {prefs.columns.map((k) => (
+                          <td className="metric" key={k}>
+                            {Object.hasOwn(run.metrics, k) ? (
+                              metricValue(run, k)
+                            ) : (
+                              <span aria-label="Not recorded" role="img">
+                                —
+                              </span>
+                            )}
+                          </td>
+                        ))}
                         <td className="table-date">
-                          {dateLabel(run.started_at)}
+                          <RunTime value={run.started_at} />
                         </td>
                         <td>
                           <a
