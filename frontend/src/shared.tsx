@@ -145,6 +145,7 @@ export type Run = {
   parent_label?: string | null;
   reproduction_summary?: {
     outcome: string;
+    absolute_tolerance?: number;
     reason?: string | null;
     verified_at: string | null;
   } | null;

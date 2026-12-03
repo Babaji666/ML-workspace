@@ -1,12 +1,16 @@
+import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 from uuid import UUID
 
 import pytest
+from fastapi.testclient import TestClient
 from test_discovery import client, snapshot  # noqa: F401
 
+from ml_workspace.api import create_app
 from ml_workspace.discovery import ReproductionReport, WorkspaceExplorer
 from ml_workspace.errors import InvalidInput
+from ml_workspace.storage import Workspace
 
 
 def test_searchable_identity_and_parent(client, tmp_path):  # noqa: F811
@@ -48,6 +52,64 @@ def test_label_collision_and_immutable_inputs(client, tmp_path, monkeypatch):  #
     labels = [client.run_detail(r["id"])["display_label"] for r in runs]
     assert labels[0] == labels[1]
     assert {r["id"] for r in client.list_runs(q=labels[0])["items"]} == {r["id"] for r in runs}
+    assert all(client.run_detail(r["id"])["id"] == r["id"] for r in runs)
+
+
+def test_preferences_use_database_identity(tmp_path):
+    def scope(root):
+        with TestClient(create_app(Workspace.initialize(root).root)) as http:
+            response = http.get("/api/v1/workspace")
+            assert response.status_code == 200
+            return response.json()["preference_scope"]
+
+    first, second = tmp_path / "first", tmp_path / "second"
+    assert scope(first) == scope(first)
+    assert scope(first) != scope(second)
+
+
+def test_paged_reads_have_constant_query_counts(client, tmp_path, monkeypatch):  # noqa: F811
+    version_id = snapshot(client, tmp_path)["id"]
+    run = client.create_run(version_id, "read budget")
+    for start in (0, 60):
+        client.log_values(
+            run["id"], metrics={f"metric_{i:03d}": i for i in range(start, start + 60)}
+        )
+    for _ in range(199):
+        client.create_run(version_id, "read budget")
+
+    statements = []
+    connect = sqlite3.connect
+
+    def traced_connect(*args, **kwargs):
+        connection = connect(*args, **kwargs)
+        connection.set_trace_callback(statements.append)
+        return connection
+
+    monkeypatch.setattr(sqlite3, "connect", traced_connect)
+
+    def forbid_artifact_read(*args):
+        pytest.fail("List and metric catalog reads must use SQLite metadata only.")
+
+    monkeypatch.setattr("ml_workspace.service.WorkspaceService.read_artifact", forbid_artifact_read)
+    monkeypatch.setattr("ml_workspace.storage.BlobStore.path", forbid_artifact_read)
+
+    def select_count():
+        return sum(statement.lstrip().upper().startswith("SELECT") for statement in statements)
+
+    for limit in (1, 100):
+        statements.clear()
+        page = client.list_runs(limit=limit, offset=100)
+        assert page["total"] == 200
+        assert len(page["items"]) == limit
+        assert select_count() == 4
+
+    statements.clear()
+    response = client.http.get("/api/v1/metric-keys?limit=100&offset=100")
+    assert response.status_code == 200
+    page = response.json()
+    assert page["total"] == 120
+    assert [row["name"] for row in page["items"]] == [f"metric_{i:03d}" for i in range(100, 120)]
+    assert select_count() == 2
 
 
 def test_verification_serializes_and_invalidates(monkeypatch):

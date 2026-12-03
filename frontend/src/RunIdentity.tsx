@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { Run } from "./shared";
 
 export function timeParts(value: string) {
@@ -39,13 +40,17 @@ export function RunTime({
   expanded?: boolean;
 }) {
   const { compact, exact } = timeParts(value);
+  const description = useId();
   if (expanded) return <time dateTime={value}>{exact}</time>;
   return (
     <details className="run-time">
-      <summary title={exact}>
+      <summary aria-describedby={description}>
         <time dateTime={value}>{compact}</time>
+        <span className="run-time-preview" aria-hidden="true">
+          {exact}
+        </span>
       </summary>
-      <span>{exact}</span>
+      <span id={description}>{exact}</span>
     </details>
   );
 }
@@ -71,6 +76,17 @@ export function Relationship({
         : info?.reason === "missing_report"
           ? "No saved reproduction report"
           : "Verification pending this session";
+  const tolerance = info?.absolute_tolerance;
+  const threshold =
+    tolerance === undefined
+      ? "the saved absolute tolerance"
+      : `the saved absolute tolerance of ${tolerance}`;
+  const explanation =
+    outcome === "Reproduced"
+      ? `Recorded score differences were within ${threshold}.`
+      : outcome === "Differs"
+        ? `At least one recorded score difference exceeded ${threshold}.`
+        : reason;
   return (
     <div>
       <a
@@ -88,9 +104,7 @@ export function Relationship({
       <details>
         <summary>Verification details</summary>
         <p>Parent: {run.parent_label ?? run.parent_run_id}</p>
-        {outcome === "Not checked"
-          ? reason
-          : "Verified within the saved evaluation protocol."}
+        <p>{explanation}</p>
         {info?.verified_at && (
           <div>
             Last verified <RunTime value={info.verified_at} expanded />

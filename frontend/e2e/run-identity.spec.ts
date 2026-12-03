@@ -24,9 +24,18 @@ for (const [zone, times] of [
       const stamps = page.locator(".run-time");
       for (let i = 0; i < 2; i++) {
         const stamp = stamps.nth(i);
+        await stamp.locator("summary").focus();
+        await expect(
+          stamp
+            .locator("summary")
+            .getByText(times[i] + ".123456", { exact: false }),
+        ).toBeVisible();
+        await expect(stamp).not.toHaveAttribute("open");
         await stamp.locator("summary").press("Enter");
-        await expect(stamp.locator("span")).toContainText(times[i] + ".123456");
-        await expect(stamp.locator("span")).toContainText(
+        await expect(stamp.locator(":scope > span")).toContainText(
+          times[i] + ".123456",
+        );
+        await expect(stamp.locator(":scope > span")).toContainText(
           "T0" + (5 + i) + ":30:00.123456+00:00",
         );
         if (zone === "America/New_York")
@@ -142,4 +151,74 @@ test("run identity and metric preferences survive navigation", async ({
     .click();
   await expect(page.getByRole("button", { name: "Copy run ID" })).toBeVisible();
   await expect(page.locator("time").first()).toBeVisible();
+});
+
+test("verification explains each rerun outcome separately from execution status", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (
+    await request.get("/api/v1/dataset-versions?limit=1")
+  ).json();
+  const experiment = "rerun-evidence-" + crypto.randomUUID();
+  async function completedRun(parentId?: string) {
+    const created = await request.post("/api/v1/runs", {
+      data: {
+        dataset_version_id: items[0].id,
+        experiment,
+        parent_run_id: parentId,
+      },
+    });
+    expect(created.ok()).toBe(true);
+    const run = await created.json();
+    const completed = await request.post(`/api/v1/runs/${run.id}/finish`, {
+      data: { status: "COMPLETED" },
+    });
+    expect(completed.ok()).toBe(true);
+    return run;
+  }
+  const parent = await completedRun();
+  const child = await completedRun(parent.id);
+  let outcome = "differs";
+  await page.route(`**/api/v1/runs/${child.id}/detail`, async (route) => {
+    const response = await route.fetch();
+    const record = await response.json();
+    record.reproduction_summary = {
+      outcome,
+      absolute_tolerance: 1e-9,
+      verified_at: outcome === "not_checked" ? null : record.started_at,
+      reason: outcome === "not_checked" ? "missing_report" : null,
+    };
+    await route.fulfill({ response, json: record });
+  });
+  await page.goto("/#/runs/" + child.id);
+  await expect(page.locator(".rv-context .status")).toHaveText("completed");
+  const details = page
+    .locator("details")
+    .filter({ hasText: "Verification details" });
+  await details.locator("summary").press("Enter");
+  await expect(page.getByText("Differs", { exact: true })).toBeVisible();
+  await expect(details.getByText(/exceed.*1e-9/)).toBeVisible();
+  await expect(details.getByText(/Last verified/)).toBeVisible();
+  for (const [next, explanation] of [
+    ["reproduced", /within.*1e-9/],
+    ["not_checked", /No saved reproduction report/],
+  ] as const) {
+    outcome = next;
+    await page.getByRole("button", { name: "Verify evidence" }).click();
+    await expect(
+      page.getByText(next === "reproduced" ? "Reproduced" : "Not checked", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(details).not.toHaveAttribute("open");
+    await details.locator("summary").click();
+    await expect(details).toHaveAttribute("open");
+    await expect(details.getByText(explanation)).toBeVisible();
+  }
+  const parentLink = page.getByRole("link", { name: /^Rerun of / });
+  await expect(parentLink).toHaveAttribute("href", "#/runs/" + parent.id);
+  await parentLink.press("Enter");
+  await expect(page.getByText("Original", { exact: true })).toBeVisible();
+  await expect(page.getByText("Not checked", { exact: true })).toHaveCount(0);
 });

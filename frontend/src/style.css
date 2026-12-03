@@ -624,9 +624,16 @@ td {
   border: 1px solid var(--muted);
   border-radius: 4px;
 }
-.run-time[open] {
+.run-time[open],
+.run-time-preview {
   white-space: normal;
   min-width: 12em;
+}
+.run-time-preview {
+  display: none;
+}
+.run-time:not([open]) > summary:is(:focus-visible, :hover) > .run-time-preview {
+  display: block;
 }
 .row-open {
   width: 25px;

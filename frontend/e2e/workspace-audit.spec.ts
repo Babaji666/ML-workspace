@@ -124,6 +124,22 @@ test("200-run explorer searches IDs, resets pagination and orders both ways", as
   await firstIs(ids[199]);
   await page.getByLabel("Next page").click();
   await firstIs(ids[189]);
+  await boxes.first().check();
+  await page.getByRole("button", { name: "Metric columns" }).click();
+  await page
+    .getByRole("checkbox", { name: "validation_f1_macro", exact: true })
+    .uncheck();
+  await expect(
+    page.getByRole("columnheader", { name: "validation_f1_macro" }),
+  ).toHaveCount(0);
+  await expect(page.getByText("11–20 of 200")).toBeVisible();
+  await expect(boxes.first()).toBeChecked();
+  await firstIs(ids[189]);
+  await page.getByRole("button", { name: "Reset columns" }).click();
+  await expect(
+    page.getByRole("columnheader", { name: "validation_f1_macro" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Close columns" }).click();
   await page.getByLabel("Run status").selectOption("FAILED");
   await expect(page.getByText("1–10 of 20")).toBeVisible();
   await firstIs(failed[19]);
@@ -134,6 +150,19 @@ test("200-run explorer searches IDs, resets pagination and orders both ways", as
   await page.getByLabel("Search runs").fill(failed[4]);
   await expect(boxes).toHaveCount(1);
   await firstIs(failed[4]);
+  const { items } = await (
+    await request.get("/api/v1/runs?q=" + failed[4])
+  ).json();
+  const label = items[0].display_label;
+  await page.getByLabel("Search runs").fill(label);
+  await expect(boxes).toHaveCount(1);
+  await firstIs(failed[4]);
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Search workspace" }).fill(label);
+  const match = page.getByRole("option").filter({ hasText: label });
+  await expect(match).toHaveCount(1);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(failed[4] + "$"));
 });
 
 test("keyboard focus cycles in import dialog and Escape closes it", async ({
