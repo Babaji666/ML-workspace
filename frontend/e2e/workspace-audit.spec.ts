@@ -116,11 +116,22 @@ test("200-run explorer searches IDs, resets pagination and orders both ways", as
       failed.push(id);
     }
   }
+  const apiRequests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/api/v1/")) apiRequests.push(path);
+  });
   await page.goto("/#/runs?q=" + group);
   const boxes = page.locator("tbody").getByRole("checkbox");
   const firstIs = (id: string) =>
     expect(boxes.first()).toHaveAttribute("aria-label", "Select " + id);
   await expect(page.getByText("1–10 of 200")).toBeVisible();
+  await expect(
+    page.getByText("Validation rows", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Flagged columns", { exact: true }),
+  ).toBeVisible();
   await firstIs(ids[199]);
   await page.getByLabel("Next page").click();
   await firstIs(ids[189]);
@@ -161,6 +172,18 @@ test("200-run explorer searches IDs, resets pagination and orders both ways", as
   await page.getByRole("combobox", { name: "Search workspace" }).fill(label);
   const match = page.getByRole("option").filter({ hasText: label });
   await expect(match).toHaveCount(1);
+  const workspaceReads = apiRequests.filter((path) =>
+    /^\/api\/v1\/(runs|dataset-versions)\/[^/]+(?:\/|$)/.test(path),
+  );
+  expect(
+    workspaceReads.filter((path) => /\/runs\/[^/]+\/detail$/.test(path)),
+  ).toHaveLength(1);
+  expect(
+    workspaceReads.filter((path) =>
+      /\/dataset-versions\/[^/]+\/profile$/.test(path),
+    ),
+  ).toHaveLength(1);
+  expect(workspaceReads).toHaveLength(2);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(new RegExp(failed[4] + "$"));
 });

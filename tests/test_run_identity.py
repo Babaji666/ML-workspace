@@ -74,8 +74,11 @@ def test_paged_reads_have_constant_query_counts(client, tmp_path, monkeypatch): 
         client.log_values(
             run["id"], metrics={f"metric_{i:03d}": i for i in range(start, start + 60)}
         )
-    for _ in range(199):
-        client.create_run(version_id, "read budget")
+    client.finish_run(run["id"])
+    for index in range(199):
+        child = client.create_run(version_id, "read budget", parent_run_id=run["id"])
+        if index % 2:
+            client.finish_run(child["id"])
 
     statements = []
     connect = sqlite3.connect
@@ -101,6 +104,7 @@ def test_paged_reads_have_constant_query_counts(client, tmp_path, monkeypatch): 
         page = client.list_runs(limit=limit, offset=100)
         assert page["total"] == 200
         assert len(page["items"]) == limit
+        assert any(row["parent_run_id"] == run["id"] for row in page["items"])
         assert select_count() == 4
 
     statements.clear()
