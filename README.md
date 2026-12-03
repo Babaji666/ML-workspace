@@ -8,6 +8,8 @@ It runs entirely on your machine: a local FastAPI process, a SQLite database, an
 
 > **Status:** release candidate `0.2.0rc5`. Verified on one Windows machine. Independent installation and a user study are still pending. See [Evidence and limits](#evidence-and-limits).
 
+The screenshots below show the current development dashboard. The quick start uses the tagged rc5 wheel.
+
 <table>
   <tr>
     <td><img src="docs/images/run-explorer-light.png" alt="Run explorer in light mode" /></td>
@@ -32,6 +34,7 @@ It runs entirely on your machine: a local FastAPI process, a SQLite database, an
 - **Charts on request.** Learning curves from recorded training history with synchronized plots, zoom, pan and PNG export, plus exact-count histograms for numeric columns.
 - **Storage integrity check.** A read-only scan that reports missing, damaged, unreferenced and temporary files separately. It never deletes anything.
 - **A dashboard built for daily use.** Keyboard search (`Ctrl+K`), light and dark themes, responsive down to a 360 px screen, and a contrast audit across every page.
+- **Run identity and evidence.** The explorer shows original and rerun relationships, verification outcomes, exact timestamps, and up to three metric columns per workspace. Open a run to copy its full ID or inspect its parent. [Dashboard guide](docs/dashboard.md)
 - **Offline help.** A rule-based Q&A panel answers questions such as "Which dataset trained this model?" from the saved records only.
 
 ## A short tour
@@ -195,7 +198,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, the line-ending policy
 
 ## Roadmap
 
-Planned, not built: an independent second-machine install and student pilot, a documented comparison with an existing tool's workflow, reruns for arbitrary scripts, data checks such as leakage and schema drift, Firefox and screen-reader testing, and an assistant that answers only from recorded evidence.
+Planned work includes an independent second-machine install and student pilot, a documented comparison with an existing tool's workflow, reruns for arbitrary scripts, data checks such as leakage and schema drift, Firefox and screen-reader testing, and an optional LLM analyst grounded in recorded evidence.
 
 
 ## License
