@@ -12,6 +12,7 @@ Stages 1–5 are complete. The CLI, SDK and bundled browser dashboard share one 
 
 - **Stage 6.** Failed-run log recovery is implemented. The next checkpoint is an independent installation on a second machine and a timed pilot of the tasks in the [evaluation protocol](evaluation.md).
 - **Release and evaluation.** Install the package on a second machine, run the documented clean-start workflow and pilot the comparison study. Public distribution and any claims about improved student outcomes depend on that evidence.
+- **Stage 7.1 development.** Original and rerun Wine fits record immutable validation predictions. The [artifact contract](decisions/005-validation-predictions.md) describes the evidence and lineage. Stage 7.2 awaits review.
 
 See the [development plan](development-plan.md) for stage scope and [contributor guide](../CONTRIBUTING.md) for the update workflow.
 
@@ -298,3 +299,13 @@ Final handoff verification passed with 58 Python tests and 48 Chromium tests. Ru
 Since rc5, the dashboard adds searchable run labels, direct parent links, copyable full IDs, exact local and UTC timestamps, and separate execution and reproduction states. Verification outcomes are scoped to the running server and expose the check time, tolerance and reason when evidence is unavailable. The explorer supports up to three workspace-scoped metric columns and preserves raw scores when their units are unrecorded. Recorded evidence wording, the Help center, README screenshots and the MIT license are included.
 
 The release gate covers the full Python and Chromium suites, lint, formatting, the production build, npm audit, wheel asset and migration hashes, and a fresh install from the wheel and source archive. The compatibility rehearsal opens a disposable copy of an rc5 Wine workspace with rc6, then opens it again with the archived rc5 wheel. The schema remains 5. Release artifacts, exact output and same-machine verification results are kept under `work/rc6/`. An independent installation and student evaluation remain separate checkpoints.
+
+## 2026-12-06 · Stage 7.1 validation prediction evidence
+
+The development branch adds a [versioned prediction artifact](decisions/005-validation-predictions.md) to newly produced originals and supported reruns. Its validator checks dataset and artifact identities, observed labels, ordered validation membership, probability vectors, and both recorded scores. The two Wine models keep 106 training rows, 36 scored validation rows and 36 reserved held-out rows. Logistic regression scored 100% accuracy and 1.000 macro-F1. The tree scored 91.67% accuracy and 0.923 macro-F1.
+
+The initial integration assertion failed on the missing artifact before implementation. The full Python suite passed 78 tests with the existing Starlette test-client deprecation warning. Tests covered malformed records, score mismatches, held-out index rejection, and failed evidence uploads in both original and child runs. Ruff lint and format passed. All 48 Chromium tests passed with the development package installed in an isolated environment. The initial browser run resolved the isolated worker to rc6 and failed the three rerun cases.
+
+An automated check copied the archived rc6 tester workspace, reran a historical child with zero absolute score errors, and rejected the altered source digest. Every old run record and referenced artifact digest was preserved. The installed rc6 application reopened the schema-5 copy and read the legacy runs. Its source allowlist does not recognize the new development source bytes.
+
+Stage 6 still needs independent installation and the participant pilot. Stage 7.2 awaits approval.

@@ -26,4 +26,6 @@ $runId = Read-Host "Paste the run ID"
 
 Each run keeps its fitted pipeline in `model.pkl`, training code in `train.py`, exact row positions in `split.json`, and feature list, estimator settings, environment and evaluation details in `manifest.json`. Split positions start at zero after the CSV header. Only load pickle files from a trusted producer.
 
+The unreleased Stage 7.1 trainer and supported rerun also record `validation-predictions.v1.json`. It contains one result per validation row, with the actual and predicted classes and class probabilities. Existing rc6 runs retain their original evidence. See the [prediction artifact contract](decisions/005-validation-predictions.md) for identity, verification, and versioning.
+
 The SDK exposes `dataset_profile(version_id)`, `dataset_bytes(version_id)`, `log_artifact(run_id, path)` and `artifact_bytes(run_id, name)`. The profile counts rows, columns and blank cells, and infers numeric or text columns on demand. Byte downloads load the file into client memory. The server treats model files as opaque bytes.

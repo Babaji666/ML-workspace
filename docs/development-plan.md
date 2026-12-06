@@ -126,6 +126,16 @@ Measure time to first run, correctness and time when tracing model provenance, s
 
 Completion means another student can install, use, and evaluate the documented workflow without access to the developer's machine.
 
+## Stage 7 — Model Observatory
+
+Start with validation prediction evidence for the two supported Wine recipes, including new supported reruns. The [artifact contract](decisions/005-validation-predictions.md) keeps rc6 records readable and reserves the held-out test partition. The next milestone is the prediction explorer, followed by disagreement analysis, local inference, explanations, and a read-only model catalog.
+
+## Later stages
+
+- **Stage 8 — Training Studio.** Live measurements and configurable local training.
+- **Stage 9 — LLM Laboratory.** Local prompt experimentation, model measurements, and reproducible evaluation records.
+- **Stage 10 — MLW Intelligence.** Structured retrieval for exact facts, full-text retrieval for text evidence, and embeddings where retrieval evaluation justifies them. Analyst actions use bounded tools, citable evidence, explicit uncertainty, and human approval for changes.
+
 ## Time planning
 
 The earlier 100–150 hour estimate is an optimistic planning range for a tightly constrained release. Reserve an additional 30–50% for learning, packaging, debugging, and revision. The calendar depends on available weekly hours. Update the estimate after Stage 2 using actual time spent.
