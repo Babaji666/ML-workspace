@@ -14,6 +14,7 @@ import pytest
 
 from ml_workspace import Client
 from ml_workspace.cli import main
+from ml_workspace.predictions import read_validation_predictions
 from ml_workspace.sdk import StorageIntegrityError
 
 
@@ -59,6 +60,25 @@ def test_training_uses_shared_split_and_stores_fitted_models(tmp_path):
                 validation[:, -1], predicted, average="macro"
             )
             manifest = json.loads(client.artifact_bytes(run["id"], "manifest.json"))
+            predictions = json.loads(
+                client.artifact_bytes(run["id"], "validation-predictions.v1.json")
+            )
+            assert predictions["run_id"] == run["id"]
+            assert [item["row_index"] for item in predictions["rows"]] == split["validation"]
+            assert [item["predicted"] for item in predictions["rows"]] == predicted.tolist()
+            assert [item["observed"] for item in predictions["rows"]] == validation[:, -1].tolist()
+            evidence = read_validation_predictions(
+                run, client.artifact_bytes, client.dataset_bytes(version_id)
+            )
+            assert evidence.row_count == 36
+            assert [len(split[name]) for name in ("train", "validation", "test")] == [106, 36, 36]
+            expected = [(1.0, 1.0), (33 / 36, 0.9229629629629629)][runs.index(run)]
+            assert run["metrics"]["validation_accuracy"] == expected[0]
+            assert run["metrics"]["validation_f1_macro"] == pytest.approx(expected[1], abs=1e-12)
+            np.testing.assert_allclose(
+                [item.probabilities for item in evidence.rows],
+                model.predict_proba(validation[:, :-1]),
+            )
             assert manifest["dataset_digest"] == run["dataset_version"]["digest"]
             if manifest["preprocessing"] == "StandardScaler":
                 np.testing.assert_allclose(
@@ -81,6 +101,14 @@ def test_training_uses_shared_split_and_stores_fitted_models(tmp_path):
             assert "Repeating" in client.run_logs(child["id"])["items"][0]["message"]
             assert child["parent_run_id"] == original["id"]
             assert child["status"] == "COMPLETED"
+            predictions = json.loads(
+                client.artifact_bytes(child["id"], "validation-predictions.v1.json")
+            )
+            assert predictions["run_id"] == child["id"]
+            assert [item["row_index"] for item in predictions["rows"]] == split["validation"]
+            read_validation_predictions(
+                child, client.artifact_bytes, client.dataset_bytes(version_id)
+            )
             listed = client.list_runs(q=child["id"])["items"][0]
             assert listed["reproduction_summary"]["outcome"] == "reproduced"
             assert client.run_detail(child["id"])["reproduction"] == report

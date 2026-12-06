@@ -12,14 +12,17 @@ from tempfile import TemporaryDirectory
 
 from ml_workspace.comparison import METRICS, evidence
 from ml_workspace.errors import InvalidInput
+from ml_workspace.predictions import log_validation_predictions
 
 # Only reviewed versions of the same Wine training protocol are eligible for a rerun.
 WINE_TRAINING_SOURCES = {
     "959e28cd2c7f73692533b15e9e8a7a54f850cfd63e3c799c1d8dfa2e5ae8ae51",  # original
     "a1033cf46fedd833e518828bd5cfc87a229151b04be37c5c85e59ee763aaf094",  # with run logs
+    "8ca26f435290797138e5e22a0891755f84023539573bab725dbf4516fb7a24e4",  # with predictions
 }
 PRE_LOGS_RERUN_SOURCE = "7efe006e10292bc0284c87f47651a42eef49b14d97ba6ed2e87f85be40526ebb"
 RC4_RERUN_SOURCE = "ccf15df1ed49dcd1fbd7748208c81c9ccc8860e1385e16f9eea93dafbd8ff788"
+RC6_RERUN_SOURCE = "2376ea15575d474cc788b8c2d9fa390f7561c76092c67dbb22b9a0bc77f6786d"
 ABS_TOLERANCE = 1e-9
 PACKAGES = ("scikit-learn", "numpy", "scipy", "joblib", "threadpoolctl")
 
@@ -59,7 +62,12 @@ def rerun(client, run_id: str, *, operation_id: str | None = None) -> dict:
     allowed_digests = (
         WINE_TRAINING_SOURCES
         if source["name"] == "train.py"
-        else {PRE_LOGS_RERUN_SOURCE, RC4_RERUN_SOURCE, source_digest(recipe_path.read_bytes())}
+        else {
+            PRE_LOGS_RERUN_SOURCE,
+            RC4_RERUN_SOURCE,
+            RC6_RERUN_SOURCE,
+            source_digest(recipe_path.read_bytes()),
+        }
     )
     if (
         source["size_bytes"] > 1024 * 1024
@@ -123,7 +131,8 @@ def rerun(client, run_id: str, *, operation_id: str | None = None) -> dict:
         )
         pipeline = Pipeline([("preprocessing", preprocessing), ("classifier", model)])
         pipeline.fit(features[split.train], labels[split.train].astype(int))
-        predicted = pipeline.predict(features[split.validation])
+        validation_features = features[split.validation]
+        predicted = pipeline.predict(validation_features)
         observed = labels[split.validation]
         metrics = {
             "validation_accuracy": accuracy_score(observed, predicted),
@@ -154,4 +163,13 @@ def rerun(client, run_id: str, *, operation_id: str | None = None) -> dict:
             model_path.write_bytes(pickle.dumps(pipeline))
             client.log_artifact(child, model_path)
             client.log_artifact(child, recipe_path)
+            log_validation_predictions(
+                client,
+                child,
+                folder,
+                data,
+                observed.astype(int),
+                predicted,
+                pipeline.predict_proba(validation_features),
+            )
     return report

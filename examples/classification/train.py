@@ -20,6 +20,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
 from ml_workspace import Client
+from ml_workspace.predictions import log_validation_predictions
 
 SEED = 42
 
@@ -37,7 +38,8 @@ def register_wine(client, folder):
 
 def train(client, folder):
     dataset = register_wine(client, folder)
-    rows = csv.reader(io.StringIO(client.dataset_bytes(dataset["id"]).decode("utf-8-sig")))
+    data = client.dataset_bytes(dataset["id"])
+    rows = csv.reader(io.StringIO(data.decode("utf-8-sig")))
     columns = next(rows)
     matrix = np.asarray(list(rows), dtype=float)
     features, labels = matrix[:, :-1], matrix[:, -1].astype(int)
@@ -70,10 +72,12 @@ def train(client, folder):
             )
             pipeline = Pipeline([("preprocessing", preprocessing), ("classifier", estimator)])
             pipeline.fit(features[training], labels[training])
-            predicted = pipeline.predict(features[validation])
+            validation_features = features[validation]
+            observed = labels[validation]
+            predicted = pipeline.predict(validation_features)
             metrics = {
-                "validation_accuracy": accuracy_score(labels[validation], predicted),
-                "validation_f1_macro": f1_score(labels[validation], predicted, average="macro"),
+                "validation_accuracy": accuracy_score(observed, predicted),
+                "validation_f1_macro": f1_score(observed, predicted, average="macro"),
             }
             manifest = {
                 "dataset_version_id": dataset["id"],
@@ -110,6 +114,15 @@ def train(client, folder):
                 Path(__file__),
             ):
                 client.log_artifact(run_id, path)
+            log_validation_predictions(
+                client,
+                run_id,
+                folder,
+                data,
+                observed,
+                predicted,
+                pipeline.predict_proba(validation_features),
+            )
         print(f"{name}: validation macro-F1 {metrics['validation_f1_macro']:.3f}, run {run_id}")
 
 
