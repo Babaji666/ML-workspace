@@ -17,8 +17,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ml_workspace.database import Database
 from ml_workspace.discovery import WorkspaceExplorer
-from ml_workspace.errors import WorkspaceError
+from ml_workspace.errors import NotFound, WorkspaceError
 from ml_workspace.local_runner import LocalRunner
+from ml_workspace.prediction_explorer import load_predictions
 from ml_workspace.service import WorkspaceService
 from ml_workspace.storage import MAX_UPLOAD_BYTES, Workspace
 
@@ -226,6 +227,36 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     @app.get("/api/v1/runs/{run_id}/detail")
     def run_detail(run_id: str):
         return {**explorer.detail(run_id), "local_runner_available": bool(local_port)}
+
+    @app.get("/api/v1/runs/{run_id}/predictions")
+    def predictions(
+        run_id: str,
+        limit: PageLimit = 10,
+        offset: PageOffset = 0,
+        outcome: Literal["correct", "incorrect", "all"] = "all",
+        actual: int | None = None,
+        predicted: int | None = None,
+    ):
+        run = service.run(run_id)
+        evidence = load_predictions(service, run)
+        if evidence is None:
+            return {
+                "available": False,
+                "reason": (
+                    "Validation predictions were not recorded for this run."
+                    if run["status"] == "COMPLETED"
+                    else "Prediction inspection requires a completed run."
+                ),
+            }
+        return evidence.page(limit, offset, outcome, actual, predicted)
+
+    @app.get("/api/v1/runs/{run_id}/predictions/{row_index}")
+    def prediction_detail(run_id: str, row_index: Annotated[int, Field(ge=0, le=2**63 - 1)]):
+        run = service.run(run_id)
+        evidence = load_predictions(service, run)
+        if evidence is None:
+            raise NotFound("Recorded validation predictions are unavailable.")
+        return evidence.detail(row_index)
 
     @app.post("/api/v1/runs/{run_id}/rerun", status_code=201)
     def rerun(run_id: str, request: Request, operation_id: UUID | None = None):

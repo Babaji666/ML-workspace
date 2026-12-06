@@ -42,3 +42,9 @@ source digest and adds the exact archived rc6 rerun digest. Unknown sources rema
 The installed rc6 viewer can still read the schema-5 records. Its rerun allowlist predates
 Stage 7 source bytes, so use the newer implementation to rerun runs produced in Stage 7.
 The released rc6 quick start keeps using the matching rc6 source distribution.
+
+## Stage 7.2 read path
+
+The two explorer reads verify the exact bytes they parse on each request. Only the dataset snapshot, prediction JSON, manifest and saved split are opened. The model digest binds the evidence to the recorded model metadata. The explorer never deserializes a model. Requests cap each structured record at 1 MiB, the snapshot at 8 MiB and the matrix at 64 classes. Reading at most the registered size plus one byte detects unexpected growth. Each detail checks validation membership before extracting snapshot features.
+
+On-demand verification adds a linear scan per page or row inspection and avoids a mutable derived index or a cache that could serve stale evidence after local filesystem damage. The filtered page contains at most 100 rows. The square matrix uses space proportional to the number of classes squared. Existing list and catalog queries continue to read metadata only. These bounds cover the supported Wine recipes. Schema 5, the rc6 training and rerun source checks, and completed historical records retain their contracts.

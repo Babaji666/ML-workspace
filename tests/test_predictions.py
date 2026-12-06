@@ -135,6 +135,10 @@ def test_archived_rc6_child_is_eligible_without_rewriting_history(tmp_path, monk
     ):
         originals = [client.get_run(item["id"]) for item in client.list_runs()["items"]]
         parent = next(item for item in originals if item["parent_run_id"])
+        for historical in originals:
+            endpoint = f"/api/v1/runs/{historical['id']}/predictions"
+            assert client.http.get(endpoint).json()["available"] is False
+            assert client.http.get(endpoint + "/0").status_code == 404
         source = client.artifact_bytes(parent["id"], "reproduce.py")
         assert source_digest(source) == RC6_RERUN_SOURCE
         data = client.dataset_bytes(parent["dataset_version_id"])
@@ -185,3 +189,144 @@ with TestClient(create_app(Path(sys.argv[1]))) as http:
             timeout=45,
         )
         assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_explorer_verified_pages_matrix_and_detail(wine):
+    import csv
+    import io
+
+    client, run, _ = wine
+    path = f"/api/v1/runs/{run['id']}/predictions"
+    record = json.loads(client.artifact_bytes(run["id"], PREDICTIONS_ARTIFACT))
+    split = json.loads(client.artifact_bytes(run["id"], "split.json"))
+    rows = record["rows"]
+    response = client.http.get(path, params={"limit": 2})
+    assert response.status_code == 200
+    page = response.json()
+    assert page["total"] == page["summary"]["row_count"] == len(rows)
+    assert [row["row_index"] for row in page["items"]] == split["validation"][:2]
+    assert (
+        client.http.get(path + "?limit=2&offset=2").json()["items"][0]["row_index"]
+        == split["validation"][2]
+    )
+    correct = client.http.get(path + "?outcome=correct&limit=100").json()
+    assert [item["row_index"] for item in correct["items"]] == [
+        row["row_index"] for row in rows if row["observed"] == row["predicted"]
+    ]
+    matrix = page["summary"]["matrix"]
+    for i, actual in enumerate(record["labels"]):
+        for j, predicted in enumerate(record["labels"]):
+            matches = [r for r in rows if (r["observed"], r["predicted"]) == (actual, predicted)]
+            assert matrix[i][j] == len(matches)
+            result = client.http.get(
+                path, params={"actual": actual, "predicted": predicted, "outcome": "incorrect"}
+            ).json()
+            assert result["total"] == (len(matches) if actual != predicted else 0)
+    assert page["summary"]["accuracy"] == pytest.approx(run["metrics"]["validation_accuracy"])
+    assert page["summary"]["macro_f1"] == pytest.approx(run["metrics"]["validation_f1_macro"])
+    row = rows[0]
+    detail = client.http.get(f"{path}/{row['row_index']}").json()
+    table = list(
+        csv.DictReader(io.StringIO(client.dataset_bytes(run["dataset_version_id"]).decode()))
+    )
+    values = table[row["row_index"]]
+    values.pop(record["target"])
+    assert detail["features"] == values
+    assert detail["probabilities"] == row["probabilities"]
+    assert detail["reference"] == page["items"][0]["reference"]
+    assert (
+        next(a["digest"] for a in run["artifacts"] if a["name"] == PREDICTIONS_ARTIFACT)
+        in detail["reference"]
+    )
+    assert client.http.get(path + "?offset=1000").json()["items"] == []
+    for suffix in ("/-1", "/foo", "?limit=101", "?offset=-1", "?actual=999", "?outcome=no"):
+        assert client.http.get(path + suffix).status_code == 422
+    for index in [*split["train"][:1], *split["test"][:1], 9999]:
+        assert client.http.get(f"{path}/{index}").status_code == 404
+    assert client.http.post(path, headers={"Origin": "https://external.invalid"}).status_code == 403
+
+
+@pytest.mark.parametrize(
+    "damage", ["missing", "corrupt", "oversized", "malformed", "dataset_binding", "missing_row"]
+)
+def test_explorer_refuses_damaged_evidence(wine, tmp_path, damage):
+    client, run, _ = wine
+    artifact = next(a for a in run["artifacts"] if a["name"] == PREDICTIONS_ARTIFACT)
+    digest = artifact["digest"]
+    root = tmp_path / "workspace"
+    blob = root / "blobs" / digest[:2] / digest
+    if damage == "missing":
+        blob.unlink()
+    elif damage == "corrupt":
+        blob.write_bytes(b"corrupt")
+    else:
+        record = json.loads(blob.read_bytes())
+        if damage == "dataset_binding":
+            record["dataset_version_id"] = "foreign"
+        if damage == "missing_row":
+            record["rows"].pop()
+        contents = {"malformed": b"{", "oversized": b" " * (1024**2 + 1)}.get(
+            damage, json.dumps(record).encode()
+        )
+        replacement = hashlib.sha256(contents).hexdigest()
+        path = root / "blobs" / replacement[:2] / replacement
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(contents)
+        with sqlite3.connect(root / "metadata.sqlite3") as db:
+            db.execute("INSERT INTO blobs VALUES (?,?)", (replacement, len(contents)))
+            db.execute(
+                "UPDATE artifacts SET digest=? WHERE run_id=? AND name=?",
+                (replacement, run["id"], PREDICTIONS_ARTIFACT),
+            )
+    for suffix in ("", "/0"):
+        response = client.http.get(f"/api/v1/runs/{run['id']}/predictions{suffix}")
+        assert response.status_code == (500 if damage in {"missing", "corrupt"} else 422)
+        assert "items" not in response.json()
+
+
+def test_explorer_undefined_class_statistics():
+    from ml_workspace.prediction_explorer import class_statistics
+
+    classes = class_statistics([0, 1, 2], [[2, 0, 0], [1, 0, 0], [0, 0, 0]])
+    assert classes[0]["precision"] == pytest.approx(2 / 3)
+    assert classes[1] == {"label": 1, "precision": None, "recall": 0.0, "f1": 0.0, "support": 1}
+    assert classes[2] == {"label": 2, "precision": None, "recall": None, "f1": None, "support": 0}
+
+
+def test_explorer_limits_before_aggregating(wine):
+    client, run, _ = wine
+    with pytest.raises(InvalidInput, match="at most 2 recorded classes"):
+        read_validation_predictions(
+            run,
+            client.artifact_bytes,
+            client.dataset_bytes(run["dataset_version_id"]),
+            max_classes=2,
+        )
+
+
+@pytest.mark.parametrize("name", ["validation_accuracy", "validation_f1_macro"])
+def test_explorer_rejects_metric_drift_before_serving_rows(wine, tmp_path, name):
+    client, run, _ = wine
+    with sqlite3.connect(tmp_path / "workspace" / "metadata.sqlite3") as db:
+        db.execute(
+            "UPDATE metrics SET value = 0.25 WHERE run_id = ? AND name = ?", (run["id"], name)
+        )
+    endpoint = f"/api/v1/runs/{run['id']}/predictions"
+    for suffix in ("", "/0"):
+        response = client.http.get(endpoint + suffix)
+        assert response.status_code == 422
+        assert name in response.json()["detail"]
+
+
+def test_explorer_requires_completed_evaluation(wine):
+    client, parent, _ = wine
+    run = client.create_run(parent["dataset_version_id"], "unfinished")
+    endpoint = f"/api/v1/runs/{run['id']}/predictions"
+    for _ in range(2):
+        assert client.http.get(endpoint).json() == {
+            "available": False,
+            "reason": "Prediction inspection requires a completed run.",
+        }
+        assert client.http.get(endpoint + "/10").status_code == 404
+        if client.get_run(run["id"])["status"] == "RUNNING":
+            client.finish_run(run["id"], status="FAILED", error_message="fixture")

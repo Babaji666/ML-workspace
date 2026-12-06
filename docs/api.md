@@ -93,3 +93,13 @@ Every completed scan returns the same fields. `status` is `healthy`, `warnings` 
 HTTP 200 covers both healthy scans and scans with warnings alone. Any missing or damaged reference produces HTTP 409 with the complete report, including concurrent warnings. A scan that cannot finish returns HTTP 500 with a `detail` message. Previously a missing or damaged reference returned HTTP 500 at the first finding, and successful responses contained only `verified_blobs` and `orphan_blobs`. Clients that enforce an exact response shape must update.
 
 The Python SDK returns the report for HTTP 200 and raises `ml_workspace.sdk.StorageIntegrityError` with the complete report on `.report` for a confirmed fault. Other scan failures use the normal request error path.
+
+### Recorded validation predictions (unreleased Stage 7.2)
+
+`GET /api/v1/runs/{run_id}/predictions` reads a completed run on demand. The response has `available`, `summary`, `items`, `total`, `offset` and `limit`. The default page has 10 items and the maximum is 100. A nonnegative offset beyond the filtered result returns an empty page. Rows retain their recorded validation order. Combine optional integer `actual` and `predicted` class filters with `outcome=all|correct|incorrect`. The total counts the matching rows. The summary always describes the full validation partition.
+
+The summary provides ordered labels, a matrix indexed by actual class first and predicted class second, row count, fractional accuracy, macro-F1 and per-class precision, recall, F1 and support. Undefined per-class ratios are JSON null. An absent class contributes zero to the saved macro average as defined by the v1 contract. The service reconciles both aggregate metrics before returning any page or detail.
+
+`GET /api/v1/runs/{run_id}/predictions/{row_index}` uses a zero-based snapshot index. The response contains observed and predicted labels, ordered class labels, recorded probabilities (nullable), exact feature strings from the CSV, and the same citation as the page item. Preserve `mlw:run:<run-id>:sha256:<prediction-artifact-digest>:validation:<index>` when citing a row. The user can retrieve the same endpoint later and verify the returned reference.
+
+A historical run without the artifact or an unfinished run returns HTTP 200 with `available: false` and a reason on the collection endpoint. A detail outside available validation evidence returns 404, including training and held-out rows. Invalid filters, malformed contracts, inconsistent metrics and evidence beyond the supported bounds return 422. Missing or damaged registered bytes produce a storage error (500). [Evidence contract](decisions/005-validation-predictions.md)

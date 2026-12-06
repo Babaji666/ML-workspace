@@ -138,12 +138,14 @@ def _validate(
 
 
 def read_validation_predictions(
-    run: dict, read: ReadArtifact, dataset: bytes
+    run: dict, read: ReadArtifact, dataset: bytes, *, max_classes: int | None = None
 ) -> ValidationPredictions:
     """Verify recorded evidence using a verified blob reader and snapshot bytes."""
     if run["status"] != "COMPLETED":
         raise InvalidInput("Validation predictions require a completed run.")
     record = read_record(run, read, PREDICTIONS_ARTIFACT, ValidationPredictions)
+    if max_classes is not None and len(record.labels) > max_classes:
+        raise InvalidInput(f"The explorer supports at most {max_classes} recorded classes.")
     _validate(record, run, read_manifest(run, read), read_split(run, read), dataset)
     return record
 
