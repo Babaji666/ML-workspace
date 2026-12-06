@@ -214,6 +214,10 @@ kbd {
   margin-bottom: 8px;
 }
 .chart-select select,
+.plot-tools input[type="range"] {
+  border: 1px solid var(--control-border);
+}
+.chart-select select,
 .plot-tools button {
   padding: 5px 10px;
   min-height: 34px;

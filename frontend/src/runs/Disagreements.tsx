@@ -1,5 +1,11 @@
-import { useState } from "react";
-import { Card, Copy, Fields, Notice, useRecord } from "./presentation";
+import { useEffect, useRef, useState } from "react";
+import { Card, Fields, Notice, useRecord } from "./presentation";
+import {
+  EvidenceReferences,
+  PredictionPager,
+  PredictionSelect,
+  RecordedProbabilities,
+} from "./PredictionEvidence";
 type Side = { predicted: number; reference: string };
 type Row = {
   row_index: number;
@@ -44,13 +50,26 @@ function reason(d: Absent) {
           .map((s) => (s === "left" ? "baseline" : "candidate"))
           .join(", ");
 }
-function Inspector({ url }: { url: string }) {
+function Inspector({
+  restoreFocus,
+  url,
+}: {
+  url: string;
+  restoreFocus: () => void;
+}) {
   const { data, error, retry } = useRecord<Detail>(url);
   if (!data)
     return (
       <Notice
         text={error || "Loading paired evidence…"}
-        retry={error ? retry : undefined}
+        retry={
+          error
+            ? () => {
+                restoreFocus();
+                retry();
+              }
+            : undefined
+        }
       />
     );
   if (data.state !== "available") return <Notice text={reason(data)} />;
@@ -59,49 +78,21 @@ function Inspector({ url }: { url: string }) {
       <p>
         Observed class {data.observed} · {names[data.outcome]}
       </p>
-      <table className="rv-table">
-        <caption>Recorded model probabilities</caption>
-        <thead>
-          <tr>
-            {["Class", "Baseline", "Candidate"].map((h) => (
-              <th scope="col" key={h}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.probabilities.map((p) => (
-            <tr key={p.label}>
-              <th scope="row">{p.label}</th>
-              {[p.left, p.right].map((v, i) => (
-                <td key={i}>
-                  {v === null ? "Unrecorded" : (100 * v).toFixed(2) + "%"}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <details>
-        <summary>Exact probabilities and evidence references</summary>
-        <pre style={{ whiteSpace: "pre-wrap" }}>
-          {JSON.stringify(data.probabilities, null, 2)}
-        </pre>
-        {(
-          [
-            ["Baseline", data.left],
-            ["Candidate", data.right],
-          ] as const
-        ).map(([s, v]) => (
-          <p key={s}>
-            {s} <code>{v.reference}</code>{" "}
-            <Copy name={"Copy " + s + " reference"} text={v.reference} />
-          </p>
-        ))}
-      </details>
+      <RecordedProbabilities
+        columns={["Baseline", "Candidate"]}
+        rows={data.probabilities.map((p) => ({
+          label: p.label,
+          values: [p.left, p.right],
+        }))}
+      />
       <h3>Shared snapshot features</h3>
       <Fields values={data.features} />
+      <EvidenceReferences
+        entries={[
+          { label: "Baseline", reference: data.left.reference },
+          { label: "Candidate", reference: data.right.reference },
+        ]}
+      />
     </Card>
   );
 }
@@ -116,6 +107,7 @@ export function Disagreements({
   baseline: string;
   candidate: string;
 }) {
+  const inspectTrigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false),
     [match, setMatch] = useState("different"),
     [outcome, setOutcome] = useState("all"),
@@ -141,52 +133,83 @@ export function Disagreements({
     setRow(null);
     setOffset(0);
   }
+  const [lastSummary, setLastSummary] = useState<Record<string, number>>();
+  useEffect(() => {
+    if (error || (data && data.state !== "available"))
+      setLastSummary(undefined);
+    else if (data?.state === "available") setLastSummary(data.summary);
+  }, [data, error]);
+  const summary = data?.state === "available" ? data.summary : lastSummary;
+  const available = data?.state === "available" ? data : undefined;
   return (
-    <section className="panel rv-card">
-      <button
-        className="chart-disclosure"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        Prediction disagreements
-      </button>
+    <section className="panel rv-card prediction-compare">
+      <h2>
+        <button
+          type="button"
+          className="chart-disclosure"
+          aria-expanded={open}
+          onClick={() => {
+            if (open) setRow(null);
+            setOpen(!open);
+          }}
+        >
+          Prediction disagreements{" "}
+          <span aria-hidden="true">{open ? "−" : "+"}</span>
+        </button>
+      </h2>
       {open && (
         <>
-          <p>
+          <p className="rv-sub">
             Baseline · {baseline} ｜ Candidate · {candidate}
           </p>
+          {summary && (
+            <>
+              <h3>
+                {summary.different_predicted_labels} of{" "}
+                {summary.validation_rows} validation rows had different
+                predicted labels
+              </h3>
+              <div
+                className="prediction-counts"
+                role="group"
+                aria-label="Correctness across all validation rows"
+              >
+                {Object.entries(names).map(([key, name]) => (
+                  <div key={key}>
+                    {name} <strong>{summary[key]}</strong>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
           <div className="rv-actions">
-            <label>
-              Predicted labels{" "}
-              <select
-                value={match}
-                onChange={(e) => {
-                  reset();
-                  setMatch(e.target.value);
-                }}
-              >
-                {["different", "same", "all"].map((m) => (
-                  <option key={m}>{m}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Correctness{" "}
-              <select
-                value={outcome}
-                onChange={(e) => {
-                  reset();
-                  setOutcome(e.target.value);
-                }}
-              >
-                <option value="all">All outcomes</option>
-                {Object.entries(names).map(([v, n]) => (
-                  <option key={v} value={v}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <PredictionSelect
+              label="Predicted labels"
+              value={match}
+              onChange={(e) => {
+                reset();
+                setMatch(e.target.value);
+              }}
+            >
+              <option value="different">Different</option>
+              <option value="same">Same</option>
+              <option value="all">All labels</option>
+            </PredictionSelect>
+            <PredictionSelect
+              label="Correctness"
+              value={outcome}
+              onChange={(e) => {
+                reset();
+                setOutcome(e.target.value);
+              }}
+            >
+              <option value="all">All outcomes</option>
+              {Object.entries(names).map(([key, name]) => (
+                <option key={key} value={key}>
+                  {name}
+                </option>
+              ))}
+            </PredictionSelect>
           </div>
           {!data ? (
             <Notice
@@ -197,71 +220,131 @@ export function Disagreements({
             <Notice text={reason(data)} />
           ) : (
             <>
-              <h3>
-                {data.summary.different_predicted_labels} of{" "}
-                {data.summary.validation_rows} validation rows had different
-                predicted labels
-              </h3>
-              <p>
-                {Object.entries(names)
-                  .map(([v, n]) => n + " " + data.summary[v])
-                  .join(" · ")}
-              </p>
               <p role="status">
                 {data.total
                   ? `Showing ${offset + 1}–${Math.min(offset + 10, data.total)} of ${data.total} matching rows.`
                   : "No rows match these filters."}
               </p>
-              <ul className="rv-files">
-                {data.items.map((r) => (
-                  <li key={r.row_index}>
-                    <div>
-                      <strong>
-                        Row {r.row_index} · {names[r.outcome]}
-                      </strong>
-                      <p>
-                        Observed {r.observed} · Baseline {r.left.predicted} ·
-                        Candidate {r.right.predicted}
-                      </p>
-                    </div>
-                    <button
-                      className="rv-button"
-                      aria-pressed={row === r.row_index}
-                      onClick={() =>
-                        setRow(row === r.row_index ? null : r.row_index)
-                      }
-                    >
-                      Inspect row {r.row_index}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <div className="rv-actions">
-                <button
-                  className="rv-button"
-                  disabled={!offset}
-                  onClick={() => {
-                    setRow(null);
-                    setOffset(offset - 10);
-                  }}
+              {data.items.length > 0 && (
+                <table
+                  className="rv-table paired-results"
+                  role="table"
+                  aria-label="Paired validation predictions"
                 >
-                  Previous rows
-                </button>
-                <button
-                  className="rv-button"
-                  disabled={offset + 10 >= data.total}
-                  onClick={() => {
-                    setRow(null);
-                    setOffset(offset + 10);
-                  }}
-                >
-                  Next rows
-                </button>
-              </div>
-              {row !== null && (
-                <Inspector url={path + "/" + row + "?" + pair} />
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">
+                        Snapshot row
+                      </th>
+                      <th scope="col" role="columnheader">
+                        Observed
+                      </th>
+                      <th
+                        scope="col"
+                        role="columnheader"
+                        aria-label={"Baseline: " + baseline}
+                      >
+                        Baseline
+                      </th>
+                      <th
+                        scope="col"
+                        role="columnheader"
+                        aria-label={"Candidate: " + candidate}
+                      >
+                        Candidate
+                      </th>
+                      <th scope="col" role="columnheader">
+                        Correctness
+                      </th>
+                      <th scope="col" role="columnheader">
+                        Inspection
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody role="rowgroup">
+                    {data.items.map((item) => (
+                      <tr
+                        role="row"
+                        key={item.row_index}
+                        data-inspected={row === item.row_index}
+                      >
+                        <th scope="row" role="rowheader">
+                          <span
+                            className="paired-mobile-label"
+                            aria-hidden="true"
+                          >
+                            Row{" "}
+                          </span>
+                          {item.row_index}
+                        </th>
+                        <td role="cell">
+                          <span
+                            className="paired-mobile-label"
+                            aria-hidden="true"
+                          >
+                            Observed{" "}
+                          </span>
+                          {item.observed}
+                        </td>
+                        <td role="cell">
+                          <span
+                            className="paired-mobile-label"
+                            aria-hidden="true"
+                          >
+                            Baseline{" "}
+                          </span>
+                          {item.left.predicted}
+                        </td>
+                        <td role="cell">
+                          <span
+                            className="paired-mobile-label"
+                            aria-hidden="true"
+                          >
+                            Candidate{" "}
+                          </span>
+                          {item.right.predicted}
+                        </td>
+                        <td role="cell">{names[item.outcome]}</td>
+                        <td role="cell">
+                          <button
+                            type="button"
+                            className="rv-button"
+                            aria-pressed={row === item.row_index}
+                            aria-label={"Inspect row " + item.row_index}
+                            onClick={(event) => {
+                              inspectTrigger.current = event.currentTarget;
+                              setRow(
+                                row === item.row_index ? null : item.row_index,
+                              );
+                            }}
+                          >
+                            {row === item.row_index ? "Inspecting" : "Inspect"}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </>
+          )}
+          {summary && (
+            <PredictionPager
+              offset={offset}
+              limit={10}
+              total={available?.total ?? null}
+              noun="rows"
+              change={(value) => {
+                setRow(null);
+                setOffset(value);
+              }}
+            />
+          )}
+          {available && row !== null && (
+            <Inspector
+              url={path + "/" + row + "?" + pair}
+              restoreFocus={() => inspectTrigger.current?.focus()}
+            />
           )}
         </>
       )}

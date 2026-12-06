@@ -389,31 +389,25 @@ test("a lost rerun response recovers the committed child after reload", async ({
   const path = "/api/v1/runs?parent_run_id=" + parent.id;
   const before = (await (await request.get(path)).json()).total;
   let child: string;
-  await page.route(
-    "**/rerun?*",
-    async (route) => {
-      const response = await route.fetch();
-      expect(response.status()).toBe(201);
-      child = (await response.json()).run_id;
-      await route.abort();
-    },
-    { times: 1 },
-  );
-  // Intercept the legacy endpoint too so the test fails on unsafe retry, even before UUID support.
-  await page.route(
-    "**/rerun",
-    async (route) => {
-      const response = await route.fetch();
-      expect(response.status()).toBe(201);
-      child = (await response.json()).run_id;
-      await route.abort();
-    },
-    { times: 1 },
-  );
+  let deliveryLost!: () => void;
+  const interrupted = new Promise<void>((resolve) => {
+    deliveryLost = resolve;
+  });
+  const interrupt = async (route: import("@playwright/test").Route) => {
+    const response = await route.fetch();
+    expect(response.status()).toBe(201);
+    child = (await response.json()).run_id;
+    await route.abort();
+    deliveryLost();
+  };
+  await page.route("**/rerun?*", interrupt, { times: 1 });
+  // Intercept the legacy endpoint to keep the unsafe retry regression covered.
+  await page.route("**/rerun", interrupt, { times: 1 });
   const url = "/#/runs/" + parent.id;
   await page.goto(url);
   const rerun = page.getByRole("button", { name: "Rerun locally" });
   await rerun.click();
+  await interrupted;
   const status = page.getByRole("alert");
   await expect(status).toBeVisible();
   await page.reload();

@@ -24,12 +24,14 @@ async function pair(request: APIRequestContext) {
 
 for (const theme of ["light", "dark"])
   for (const width of [360, 1366]) {
-    test(`maintenance ${theme} ${width}`, async ({
-      page,
-      request,
-      context,
-    }, info) => {
-      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    test(`maintenance ${theme} ${width}`, async ({ page, request }, info) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator.clipboard, "writeText", {
+          value: async (value: string) => {
+            sessionStorage.setItem("maintenance-clipboard", value);
+          },
+        });
+      });
       const { tree, logistic } = await pair(request);
       await page.setViewportSize({ width, height: 900 });
       await page.addInitScript(
@@ -72,11 +74,22 @@ for (const theme of ["light", "dark"])
       if (!before) {
         await expect(inspect).toBeFocused();
         await expect(inspect).toHaveText("Inspecting");
+        expect(
+          await inspect.evaluate((el) => {
+            const box = el.getBoundingClientRect(),
+              viewport = el
+                .closest(".prediction-scroll")!
+                .getBoundingClientRect();
+            return box.left >= viewport.left && box.right <= viewport.right + 1;
+          }),
+        ).toBe(true);
         await expect(page.getByText("100%", { exact: true })).toBeVisible();
       }
       await page
         .getByRole("heading", { name: "Validation row 25" })
-        .scrollIntoViewIfNeeded();
+        .evaluate((el) =>
+          window.scrollBy(0, el.getBoundingClientRect().top - 100),
+        );
       await page.screenshot({ path: info.outputPath("inspection.png") });
       await page.goto("/#/compare?left=" + logistic + "&right=" + tree);
       await page
@@ -87,13 +100,25 @@ for (const theme of ["light", "dark"])
           "3 of 36 validation rows had different predicted labels",
         ),
       ).toBeVisible();
+      if (!before) {
+        await page
+          .getByRole("button", { name: "Prediction disagreements" })
+          .evaluate((el) =>
+            window.scrollBy(0, el.getBoundingClientRect().top - 90),
+          );
+        await page.screenshot({
+          path: info.outputPath("comparison-summary.png"),
+        });
+      }
       await page.getByRole("button", { name: "Inspect row 25" }).click();
       await expect(
         page.getByRole("heading", { name: "Validation row 25" }),
       ).toBeVisible();
       await page
         .getByText("Recorded model probabilities", { exact: true })
-        .scrollIntoViewIfNeeded();
+        .evaluate((el) =>
+          window.scrollBy(0, el.getBoundingClientRect().top - 150),
+        );
       await page.screenshot({ path: info.outputPath("comparison.png") });
       if (before) return;
       const counts = page.getByRole("group", {
@@ -116,18 +141,21 @@ for (const theme of ["light", "dark"])
         .getByRole("button", { name: "Copy Baseline reference" })
         .click();
       await expect
-        .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+        .poll(() =>
+          page.evaluate(() => sessionStorage.getItem("maintenance-clipboard")),
+        )
         .toBe(detail.left.reference);
-      await page
-        .getByLabel("Correctness", { exact: true })
-        .selectOption("both_incorrect");
+      const filter = page.getByRole("combobox", {
+        name: "Correctness",
+        exact: true,
+      });
+      await filter.focus();
+      await filter.selectOption("both_incorrect");
       await expect(
         page.getByText("No rows match these filters."),
       ).toBeVisible();
       await expect(counts).toContainText(/Baseline only correct\s*3/);
-      await expect(
-        page.getByLabel("Correctness", { exact: true }),
-      ).toBeFocused();
+      await expect(filter).toBeFocused();
       expect(
         (
           await new AxeBuilder({ page })
@@ -158,6 +186,13 @@ for (const width of [360, 768, 1366]) {
       );
       await previous.evaluate((el) => el.focus({ preventScroll: true }));
       await page.keyboard.press("Tab");
+      if (
+        await page
+          .getByRole("button", { name: "Previous page" })
+          .evaluate((el) => el === document.activeElement)
+      ) {
+        await page.keyboard.press("Tab");
+      }
       await expect(target).toBeFocused();
       await expect
         .poll(() =>

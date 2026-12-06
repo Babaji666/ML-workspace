@@ -56,17 +56,18 @@ for (const theme of ["light", "dark"])
         await toggle.click();
         release();
         await expect(
-          page.getByText(/Baseline only correct 0.*Candidate only correct 3/),
-        ).toBeVisible();
+          page.getByRole("group", {
+            name: "Correctness across all validation rows",
+          }),
+        ).toContainText(
+          /Baseline only correct\s*0.*Candidate only correct\s*3/,
+        );
         const detailRoute = "**/comparisons/predictions/25?*";
-        await page.route(
-          detailRoute,
-          (route) =>
-            route.fulfill({
-              status: 503,
-              json: { detail: "Temporary paired read error" },
-            }),
-          { times: 1 },
+        await page.route(detailRoute, (route) =>
+          route.fulfill({
+            status: 503,
+            json: { detail: "Temporary paired read error" },
+          }),
         );
         await page
           .getByRole("button", { name: "Inspect row 25" })
@@ -74,7 +75,11 @@ for (const theme of ["light", "dark"])
         await expect(
           page.getByText("Temporary paired read error"),
         ).toBeVisible();
+        await page.unroute(detailRoute);
         await page.getByRole("button", { name: "Try again" }).click();
+        await expect(
+          page.getByRole("button", { name: "Inspect row 25" }),
+        ).toBeFocused();
         await expect(
           page.getByRole("heading", { name: "Validation row 25" }),
         ).toBeVisible();
@@ -130,8 +135,12 @@ for (const theme of ["light", "dark"])
           finishOld();
         }
         await expect(
-          page.getByText(/Baseline only correct 3.*Candidate only correct 0/),
-        ).toBeVisible();
+          page.getByRole("group", {
+            name: "Correctness across all validation rows",
+          }),
+        ).toContainText(
+          /Baseline only correct\s*3.*Candidate only correct\s*0/,
+        );
         await expect(
           page.getByRole("heading", { name: "Validation row 65" }),
         ).toHaveCount(0);
