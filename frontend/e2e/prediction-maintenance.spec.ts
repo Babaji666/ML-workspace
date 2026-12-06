@@ -119,6 +119,18 @@ for (const theme of ["light", "dark"])
         .evaluate((el) =>
           window.scrollBy(0, el.getBoundingClientRect().top - 150),
         );
+      if (!before) {
+        const tracks = page
+          .getByRole("table", { name: "Recorded model probabilities" })
+          .locator("tbody tr")
+          .first()
+          .locator(".probability-track");
+        await expect(tracks).toHaveCount(2);
+        const widths = await tracks.evaluateAll((items) =>
+          items.map((item) => item.getBoundingClientRect().width),
+        );
+        expect(Math.abs(widths[0] - widths[1])).toBeLessThanOrEqual(1);
+      }
       await page.screenshot({ path: info.outputPath("comparison.png") });
       if (before) return;
       const counts = page.getByRole("group", {

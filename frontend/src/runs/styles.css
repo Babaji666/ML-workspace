@@ -858,6 +858,12 @@
   display: grid;
   gap: 8px;
 }
+.probability-table {
+  table-layout: fixed;
+}
+.probability-table thead th:first-child {
+  width: 20%;
+}
 .probability-table caption {
   text-align: left;
   font-weight: 650;
