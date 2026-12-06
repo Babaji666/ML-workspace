@@ -12,7 +12,7 @@ Stages 1–5 are complete. The CLI, SDK and bundled browser dashboard share one 
 
 - **Stage 6.** Failed-run log recovery is implemented. The next checkpoint is an independent installation on a second machine and a timed pilot of the tasks in the [evaluation protocol](evaluation.md).
 - **Release and evaluation.** Install the package on a second machine, run the documented clean-start workflow and pilot the comparison study. Public distribution and any claims about improved student outcomes depend on that evidence.
-- **Stage 7.1 development.** Original and rerun Wine fits record immutable validation predictions. The [artifact contract](decisions/005-validation-predictions.md) describes the evidence and lineage. Stage 7.2 awaits review.
+- **Stage 7.2 development.** The Prediction Explorer reads the accepted Stage 7.1 evidence from new Wine fits and supported reruns. [Acceptance results](#stage-72--prediction-explorer) are ready for owner review. Stage 7.3 requires separate approval.
 
 See the [development plan](development-plan.md) for stage scope and [contributor guide](../CONTRIBUTING.md) for the update workflow.
 
@@ -309,3 +309,50 @@ The initial integration assertion failed on the missing artifact before implemen
 An automated check copied the archived rc6 tester workspace, reran a historical child with zero absolute score errors, and rejected the altered source digest. Every old run record and referenced artifact digest was preserved. The installed rc6 application reopened the schema-5 copy and read the legacy runs. Its source allowlist does not recognize the new development source bytes.
 
 Stage 6 still needs independent installation and the participant pilot. Stage 7.2 awaits approval.
+
+## Stage 7.2 · Prediction Explorer
+
+**2026-12-06 · Local development checkpoint, awaiting owner review.** Starting worktree was clean at `0dd2b3a`. Main and the peeled rc6 tag both resolved to `e2efaf9bbd23c7a683b477784b4d9ceada81c1b0`. Stage 6 independent installation and participant evaluation remain open.
+
+### Delivered
+
+Run detail exposes validation predictions, matrix-cell and correctness filters, paginated rows, per-class metrics, observed and predicted labels, recorded probabilities, snapshot features and a copyable citation. Filtering preserves the full matrix and per-class denominators. Historical runs without predictions and unfinished runs have explicit unavailable states. See the [HTTP contract](api.md#recorded-validation-predictions-unreleased-stage-72), [dashboard guide](dashboard.md#inspect-validation-predictions-unreleased-stage-72), [light desktop](images/prediction-explorer-light.png) and [dark mobile](images/prediction-explorer-dark.png).
+
+### Preflight and initial failures
+
+Development used Python 3.12.10 from `.stage7-venv/Scripts/python.exe`, importing this checkout's `src/ml_workspace`. The editable distribution shares rc6's version string. The normalized rerun recipe SHA-256 was `6cdb60c74f37a8c8b8d1c04b735c55f99a5d74ee59e6861edb6939f51fb5ebf2`. The earlier browser fixture could import development code through the environment while its isolated worker imported an installed archive. The fixture now starts with `-I` and checks its package version, import paths and worker source before creating a workspace. Selecting the archived tester interpreter explicitly produced “Browser worker identity mismatch” and exited before training.
+
+Eight new backend cases failed against the baseline (missing routes and class-statistics module). The first browser case failed on the missing historical-evidence state. Initial Ruff found three overlong lines and an import-order error. A stronger keyboard assertion then caught focus loss after matrix filtering. Keeping controls mounted while clearing the previous rows fixed it. The first complete browser suite passed 49/50. Its rerun recovery case observed three children while expecting four during a fresh worker startup. The test now waits for the actual 201 response, checks for a distinct child ID and asserts the exact count. The final suites ran without retries.
+
+### Safety audit and compatibility
+
+- Both new routes are GET-only. Every requested page or row validates prediction, manifest, split and snapshot bytes, ordered validation membership, label and probability contracts, run and dataset identity, and both aggregate metrics. Storage size and hash are checked on the same bytes parsed. No estimator is loaded. Cross-origin writes returned 403.
+- Missing or damaged registered bytes returned 500. Malformed JSON, oversize records, wrong bindings, missing rows and changed recorded metrics returned 422. The validator regression suite also rejected duplicate and substituted held-out indices, wrong labels and invalid probabilities. Training, held-out and nonexistent row requests returned the same 404. No history was backfilled.
+- All corruption exercises used disposable workspaces. On a copy of the archived rc6 tester workspace, historical originals and children showed unavailable evidence. A historical child used as parent produced a new 36-row artifact with zero absolute score errors. The archived records and every referenced digest were preserved. Altered source was rejected. The installed rc6 wheel reopened the copy, and SQLite reported schema 5.
+- Run Explorer's 200-run checks passed. Listing 1 or 100 records took four SELECTs with artifact and blob reads forbidden. Browser list navigation, search and filtering issued just the existing detail and profile reads.
+
+### Final verification
+
+| Check | Observed result |
+| --- | --- |
+| Complete Python regression suite, archived paths supplied | 90 passed in 91.64 s, one existing Starlette TestClient deprecation warning |
+| Complete Chromium Playwright suite | 50 passed in 1.6 min |
+| Prediction accessibility and recovery | Zero axe WCAG A/AA findings in the tested 1366 px light and 360 px dark views. Verified keyboard activation and retained matrix focus, accessible labels, no page overflow, error, loading, retry and reload. |
+| Ruff | Lint passed. All 30 checked files formatted. |
+| Frontend | Prettier passed. TypeScript and Vite production build passed. |
+| Dependency checks | npm audit reported 0 vulnerabilities. pip-audit reported no known vulnerabilities in auditable installed dependencies and skipped the private project. uv verified 33 installed packages and the lockfile. |
+| Distribution | Built the wheel from the sdist. SHA-256 and paths matched for all 11 static files and five migrations across checkout, wheel and sdist. Verified API module bytes and exercised both endpoints through an isolated install of the built wheel. |
+
+### Performance and limits
+
+On this Windows machine an in-process HTTP TestClient exercised a newly trained Wine decision tree through the installed wheel. Five warm-up rounds preceded 100 interleaved requests per operation. Median and nearest-rank p95 are in milliseconds.
+
+| Operation | Median | p95 |
+| --- | ---: | ---: |
+| First 10 validation rows with full summary | 5.04 | 7.60 |
+| Incorrect rows with full summary | 5.03 | 7.37 |
+| Validation row with probabilities and features | 5.17 | 7.49 |
+
+The observed decision-tree matrix was `[[11,1,0],[2,12,0],[0,0,10]]`, totaling 33 correct of 36 validation rows. The other 36 held-out rows stayed outside the explorer. The measurements cover warm local HTTP application calls on this dataset. Each request revalidates the evidence. The limits are 8 MiB per snapshot, 1 MiB per structured artifact, 64 classes and 100 rows per API page. Human screen-reader assessment and multi-machine performance were outside this check.
+
+Local implementation commits: `6904474` (API, integrity and tests), `a98edb5` (browser safeguard and rerun recovery check), `b9761e4` (interface, browser coverage and production bundle). The GitHub freeze remains in effect.

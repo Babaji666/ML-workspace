@@ -128,7 +128,7 @@ Completion means another student can install, use, and evaluate the documented w
 
 ## Stage 7 — Model Observatory
 
-Start with validation prediction evidence for the two supported Wine recipes, including new supported reruns. The [artifact contract](decisions/005-validation-predictions.md) keeps rc6 records readable and reserves the held-out test partition. The next milestone is the prediction explorer, followed by disagreement analysis, local inference, explanations, and a read-only model catalog.
+Start with validation prediction evidence for the two supported Wine recipes, including new supported reruns. The [artifact contract](decisions/005-validation-predictions.md) keeps rc6 records readable and reserves the held-out test partition. The development branch adds a read-only prediction explorer in Stage 7.2. The checkpoint requires a safety audit, regressions, archived compatibility verification and documented acceptance results. Subsequent milestones follow the same gates. Disagreement analysis, local inference, explanations and a read-only model catalog require separate approval.
 
 ## Later stages
 
