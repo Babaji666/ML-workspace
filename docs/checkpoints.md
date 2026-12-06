@@ -12,7 +12,7 @@ Stages 1–5 are complete. The CLI, SDK and bundled browser dashboard share one 
 
 - **Stage 6.** Failed-run log recovery is implemented. The next checkpoint is an independent installation on a second machine and a timed pilot of the tasks in the [evaluation protocol](evaluation.md).
 - **Release and evaluation.** Install the package on a second machine, run the documented clean-start workflow and pilot the comparison study. Public distribution and any claims about improved student outcomes depend on that evidence.
-- **Stage 7.2 development.** The Prediction Explorer reads the accepted Stage 7.1 evidence from new Wine fits and supported reruns. [Acceptance results](#stage-72--prediction-explorer) are ready for owner review. Stage 7.3 requires separate approval.
+- **Stage 7.3 development.** Stage 7.2 was accepted. Model disagreement analysis is ready for owner review. [Stage 7.3 acceptance](#stage-73--model-disagreement-analysis).
 
 See the [development plan](development-plan.md) for stage scope and [contributor guide](../CONTRIBUTING.md) for the update workflow.
 
@@ -356,3 +356,39 @@ On this Windows machine an in-process HTTP TestClient exercised a newly trained 
 The observed decision-tree matrix was `[[11,1,0],[2,12,0],[0,0,10]]`, totaling 33 correct of 36 validation rows. The other 36 held-out rows stayed outside the explorer. The measurements cover warm local HTTP application calls on this dataset. Each request revalidates the evidence. The limits are 8 MiB per snapshot, 1 MiB per structured artifact, 64 classes and 100 rows per API page. Human screen-reader assessment and multi-machine performance were outside this check.
 
 Local implementation commits: `6904474` (API, integrity and tests), `a98edb5` (browser safeguard and rerun recovery check), `b9761e4` (interface, browser coverage and production bundle). The GitHub freeze remains in effect.
+
+## Stage 7.3 · Model Disagreement Analysis
+
+**Local development checkpoint, awaiting owner review.** Clean starting commit 30facfa. Schema 5 and release instructions are unchanged. Main and v0.2.0rc6 remain at e2efaf9. Stage 6 independent installation and participant evaluation remain open.
+
+The new [pair endpoints](api.md#paired-validation-predictions-unreleased-stage-73) reuse the aggregate comparison verdict. Each run independently validates its prediction contract, manifest, snapshot, split and raw metrics. A request-local cache shares only verified bytes under matching digest, registered size and size limit. Pair reads execute no model and write no evidence. The [comparison interface](dashboard.md#inspect-model-disagreements-unreleased-stage-73) loads rows on demand. References retain each run ID, prediction digest and validation row index.
+
+### Scientific and safety results
+
+With logistic regression on the left and the tree on the right, 33 of 36 validation rows were correct on both sides. The three left-only correct rows were 25 (actual 0, tree 1), 65 and 71 (actual 1, tree 0). All 36 test rows remained held out. Tests cover swapping, pagination, a genuine zero-disagreement rerun, equal aggregate metrics with four different predicted labels, and two different incorrect predictions on the same row. Accuracy delta uses unrounded inputs and absolute tolerance 2e-12 plus two ulps at 1.0. No causal or significance inference is made.
+
+The audit exercised simultaneous opposite-order requests, excluded rows, invalid parameters, unauthorized cross-origin writes, corrupt or missing registered bytes, malformed records, changed bindings, and incompatible partitions. The pair test verified a single read per distinct digest on the measured pair. Existing Run Explorer budget tests retained four SELECTs and zero artifact reads. Browser coverage included delayed filter and row responses, rapid selection and swapping, detail retry, keyboard controls, accessible names, axe scans and mobile overflow checks.
+
+### Verification and resolved failures
+
+- The pre-implementation Wine regression failed with 404. On the final backend the full suite passed **93 tests in 99.21 s**, with one existing TestClient deprecation warning. Tests used disposable workspaces.
+- The final production build passed **54 Chromium tests in 1.8 min**. Earlier full runs finished 48/54, 49/54 and 53/54. Corrections addressed accessible test selectors, a keyboard-inaccessible comparison table scroll area and a dark-theme focus outline measuring only 1.22:1. An intermediate run also detected inconsistent test options while the browser specification was being revised. The final run used a fixed configuration. The single-run Predictions interface was untouched.
+- Python 3.12.10 loaded the branch editable package. The isolated worker recipe digest was 6cdb60c74f37a8c8b8d1c04b735c55f99a5d74ee59e6861edb6939f51fb5ebf2. The negative preflight rejected the archived worker. A copied rc6 workspace supported aggregate comparisons and reported unavailable row evidence. All three historical runs, ten blob hashes and the logical SQL dump survived the read rehearsal. Storage reported healthy. The archived-child rerun, altered-source rejection and rc6 reopen tests also passed. A temporary audit helper initially held a Windows SQLite handle during cleanup. Explicit closure fixed the rehearsal.
+- Ruff lint and format, Prettier, TypeScript/Vite, lock verification and installed-dependency consistency passed. An initial Ruff run identified test formatting and lambda style issues. Offline npm audit reported zero findings. pip-audit could not refresh PyPI metadata with outbound access disabled. An offline scan checked all 32 installed third-party package names and exact versions against the cached PyPI release advisory responses dated 2026-12-06; zero findings. The private project was excluded. Both dependency lockfiles match the accepted baseline. These results describe locally available advisory data.
+- The local wheel built from the sdist matched all 11 dashboard files and five migrations by path and SHA-256. API and disagreement module bytes matched the checkout. The isolated wheel install served both new routes and passed the archived storage rehearsal.
+
+### Performance and screenshots
+
+Final installed wheel, one Windows machine, 36 validation rows, in-process HTTP client, five warm-up rounds and 100 interleaved requests per operation:
+
+| Operation | Median | p95 |
+| --- | ---: | ---: |
+| All labels, first page | 8.88 ms | 11.47 ms |
+| Different labels, first page | 8.72 ms | 11.69 ms |
+| Paired row detail | 9.16 ms | 10.92 ms |
+
+The 25 ms warm p95 threshold triggers investigation. A separate disposable boundary fixture combined an 8,388,231-byte snapshot, two 1 MiB prediction records and 64 classes. It took 0.248 s with 52,478,224 bytes peak traced Python allocations. This figure excludes native allocations and process overhead. Neither measurement establishes a cross-machine bound.
+
+[Light desktop](images/paired-light-1366.png) · [Dark desktop](images/paired-dark-1366.png) · [Light mobile](images/paired-light-360.png) · [Dark mobile](images/paired-dark-360.png).
+
+Local commits a86a37b (failing scientific specification), 006c117 (pair API and integrity tests), b567968 (comparison UI, accessibility and browser coverage). Further implementation and Stage 7.2 visual maintenance require separate owner approval.

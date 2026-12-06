@@ -72,3 +72,9 @@ Tab and Shift+Tab cycle inside the open mobile menu or workspace search. Escape 
 Open a completed Wine run and select **Predictions**. Read the confusion matrix across each actual class to see where its examples were assigned. Select a cell, filter by **Prediction outcome**, or combine both controls. The per-class metrics always cover all validation rows. Support counts observed examples. An undefined ratio appears as **Undefined**.
 
 Choose **Inspect** on a row to see its recorded probabilities, snapshot feature values, and copyable evidence reference. Snapshot indices start at zero after the CSV header. Filtering and pagination keep those indices stable. The two Wine recipes reserve all 36 held-out rows. Historical runs created with rc6 show a missing-evidence message. Inspecting a row reads the saved evaluation and leaves the run untouched.
+
+## Inspect model disagreements (unreleased Stage 7.3)
+
+In **Compare runs**, choose two compatible runs and expand **Prediction disagreements**. The initial list contains different predicted labels. Filter by correctness to distinguish rows only one model classified correctly from rows where both chose a wrong class. Two wrong predictions can differ. The summary always describes the whole validation partition.
+
+Choose **Inspect row** to see the recorded probability for each class on each side, the shared feature values and both evidence references. Expand the exact values to copy either citation. A probability of 1 is a recorded model output. These observations describe this validation set and do not establish calibration, causation, statistical significance or general superiority. Swapping runs reverses the baseline and candidate. Historical aggregate comparisons remain available when prediction files are absent.
