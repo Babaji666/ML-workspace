@@ -52,6 +52,34 @@ def seed(sdk: Client, directory: Path):
 
 
 if __name__ == "__main__":
+    # The rerun subprocess uses this interpreter with -I. Check the exact import
+    # location and source bytes before creating a test workspace or starting a server.
+    import tomllib
+    from importlib.metadata import version
+
+    from ml_workspace import local_runner, reproduce
+    from ml_workspace.reproduce import source_digest
+
+    checkout = EXAMPLE.parents[2]
+    expected = checkout / "src" / "ml_workspace"
+    project = tomllib.loads((checkout / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    if not sys.flags.isolated or version(project["name"]) != project["version"]:
+        raise SystemExit("Use isolated Python with the checkout package version.")
+    for module in (local_runner, reproduce):
+        imported = Path(module.__file__).resolve()
+        current = expected / imported.name
+        if imported != current.resolve() or source_digest(imported.read_bytes()) != source_digest(
+            current.read_bytes()
+        ):
+            raise SystemExit(
+                f"Browser worker identity mismatch: {sys.executable} imports {imported}; "
+                f"expected {current}. Set MLW_TEST_PYTHON to this checkout's editable environment."
+            )
+    print(
+        f"Browser worker: {sys.executable}, ml-workspace-local {version('ml-workspace-local')}, "
+        f"source {source_digest(Path(reproduce.__file__).read_bytes())}",
+        flush=True,
+    )
     port = int(sys.argv[1])
     with TemporaryDirectory(prefix="mlw-browser-") as folder:
         directory = Path(folder)

@@ -5,11 +5,13 @@ const port = Number(process.env.MLW_TEST_PORT || 18546);
 if (!Number.isInteger(port) || port < 1 || port > 65535)
   throw Error("Invalid MLW_TEST_PORT.");
 const baseURL = "http://127.0.0.1:" + port;
-const python = resolve(
-  "..",
-  ".venv",
-  process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
-);
+const python = process.env.MLW_TEST_PYTHON
+  ? resolve(process.env.MLW_TEST_PYTHON)
+  : resolve(
+      "..",
+      ".venv",
+      process.platform === "win32" ? "Scripts/python.exe" : "bin/python",
+    );
 
 export default defineConfig({
   testDir: "./e2e",
@@ -24,7 +26,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: `"${python}" e2e/serve_fixture.py ${port}`,
+    command: `"${python}" -I e2e/serve_fixture.py ${port}`,
     url: baseURL + "/api/v1/health",
     timeout: 60000,
     reuseExistingServer: false,

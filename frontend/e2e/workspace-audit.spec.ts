@@ -428,10 +428,19 @@ test("a lost rerun response recovers the committed child after reload", async ({
     .toBe(before + 1);
   await expect(page).toHaveURL(new RegExp("/runs/" + child! + "(?:[?]|$)"));
   await page.goto(url);
+  // This click starts a fresh Python process. Count children after the worker
+  // acknowledges the new run so interpreter startup is outside the count assertion.
+  const finished = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      new URL(response.url()).pathname ===
+        "/api/v1/runs/" + parent.id + "/rerun",
+  );
   await rerun.click();
-  await expect
-    .poll(async () => (await (await request.get(path)).json()).total)
-    .toBe(before + 2);
+  const response = await finished;
+  expect(response.status()).toBe(201);
+  expect((await response.json()).run_id).not.toBe(child!);
+  expect((await (await request.get(path)).json()).total).toBe(before + 2);
 });
 
 test("an unfinished run links to manual recovery and preserves its logs", async ({

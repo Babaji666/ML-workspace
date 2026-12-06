@@ -48,3 +48,9 @@ Playwright starts an isolated local workspace on port 18546, trains two Wine bas
 4. Keep the owner's project memory current with a short pointer to the repository record.
 
 Keep workspaces, virtual environments, temporary build directories, test artifacts and private data outside source history. The distributed dashboard bundle is versioned. See the project's [Git ignore rules](.gitignore).
+
+### Browser worker identity
+
+For a development environment outside the default `.venv`, set `$env:MLW_TEST_PYTHON = (Resolve-Path .stage7-venv/Scripts/python.exe).Path` at the checkout root before entering `frontend`. The fixture starts in isolated mode, the same mode used by the rerun subprocess. It checks the package version and the resolved local runner and recipe sources against this checkout before seeding a disposable workspace. An archived rc6 wheel shares the version number and has different source identity.
+
+Every significant implementation checkpoint requires a safety audit, regression tests, a compatibility rehearsal and documented acceptance results. Resolve failing mandatory checks before advancing.
