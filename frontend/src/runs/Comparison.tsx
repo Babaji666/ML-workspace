@@ -1,3 +1,4 @@
+import { Disagreements } from "./Disagreements";
 import { ChartPanel } from "../charts/ChartPanel";
 import { ScoreBars } from "../charts/RunCharts";
 import { metricValue } from "../MetricColumns";
@@ -257,7 +258,12 @@ function ComparisonResult({
         }
       >
         {metrics.length ? (
-          <div className="rv-scroll">
+          <div
+            className="rv-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Recorded metrics for baseline and candidate"
+          >
             <table className="rv-table">
               <caption className="rv-sr">
                 Metrics for baseline and candidate
@@ -319,6 +325,14 @@ function ComparisonResult({
           </p>
         )}
       </Card>
+      {report.comparable && (
+        <Disagreements
+          left={report.left.id}
+          right={report.right.id}
+          baseline={baseline}
+          candidate={candidate}
+        />
+      )}
       {report.comparable && chartKeys.length > 0 && (
         <section className="panel optional-chart">
           <button
@@ -347,7 +361,12 @@ function ComparisonResult({
         }
       >
         {differences.length ? (
-          <div className="rv-scroll">
+          <div
+            className="rv-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Recorded configuration differences"
+          >
             <table className="rv-table rv-differences">
               <caption className="rv-sr">
                 Recorded configuration differences

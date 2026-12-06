@@ -764,3 +764,8 @@
   outline-offset: -2px;
   font-weight: 700;
 }
+
+.rv-scroll[role="region"]:focus {
+  outline: 3px solid var(--rv-ink);
+  outline-offset: 2px;
+}
