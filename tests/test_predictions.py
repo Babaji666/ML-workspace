@@ -139,6 +139,12 @@ def test_archived_rc6_child_is_eligible_without_rewriting_history(tmp_path, monk
             endpoint = f"/api/v1/runs/{historical['id']}/predictions"
             assert client.http.get(endpoint).json()["available"] is False
             assert client.http.get(endpoint + "/0").status_code == 404
+        paired = "/api/v1/comparisons/predictions"
+        historical_pair = {
+            "left": parent["id"],
+            "right": next(r["id"] for r in originals if r["id"] != parent["id"]),
+        }
+        assert client.http.get(paired, params=historical_pair).json()["state"] == "unavailable"
         source = client.artifact_bytes(parent["id"], "reproduce.py")
         assert source_digest(source) == RC6_RERUN_SOURCE
         data = client.dataset_bytes(parent["dataset_version_id"])
@@ -281,6 +287,15 @@ def test_explorer_refuses_damaged_evidence(wine, tmp_path, damage):
     for suffix in ("", "/0"):
         response = client.http.get(f"/api/v1/runs/{run['id']}/predictions{suffix}")
         assert response.status_code == (500 if damage in {"missing", "corrupt"} else 422)
+        pair_ids = {
+            "left": run["id"],
+            "right": next(
+                item["id"] for item in client.list_runs()["items"] if item["id"] != run["id"]
+            ),
+        }
+        paired = client.http.get("/api/v1/comparisons/predictions" + suffix, params=pair_ids)
+        assert paired.status_code == response.status_code
+        assert "items" not in paired.json()
         assert "items" not in response.json()
 
 
@@ -366,4 +381,162 @@ def test_wine_disagreement_pair(wine):
         == 65
     )
     assert client.http.get(path, params={**params, "right": left}).status_code == 422
+    from concurrent.futures import ThreadPoolExecutor
+
+    forward = {**params, "outcome": "left_only_correct"}
+    reverse = {"left": tree["id"], "right": left, "outcome": "left_only_correct"}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(
+            pool.map(
+                lambda query: client.http.get(path, params=query).json(), [forward, reverse] * 4
+            )
+        )
+    assert [result["total"] for result in results] == [3, 0] * 4
+    for suffix in ("/-1", "/no"):
+        assert client.http.get(path + suffix, params=params).status_code == 422
+    split = json.loads(client.artifact_bytes(tree["id"], "split.json"))
+    for idx in (split["test"][0], split["train"][0]):
+        assert client.http.get(f"{path}/{idx}", params=params).status_code == 404
+    assert (
+        client.http.post(
+            path, params=params, headers={"Origin": "https://example.invalid"}
+        ).status_code
+        == 403
+    )
     assert client.http.get(path + "/999", params=params).status_code == 404
+
+
+def test_pair_bounds_and_scientific_cases(wine, tmp_path):
+    import time
+    import tracemalloc
+
+    from sklearn.metrics import f1_score
+
+    from ml_workspace.comparison import METRICS
+    from ml_workspace.disagreements import paired_predictions, probability_map
+    from ml_workspace.service import WorkspaceService
+
+    client, tree, _ = wine
+    service = WorkspaceService(Workspace.open(tmp_path / "workspace"))
+    runs = [client.get_run(r["id"]) for r in client.list_runs()["items"]]
+    ids = [r["id"] for r in runs]
+    # Build disposable, independently bound records using the same real blob store.
+    from io import BytesIO
+
+    def blob(raw):
+        digest, size = service.store.put(BytesIO(raw))
+        return {"digest": digest, "size_bytes": size}
+
+    snapshot = client.dataset_bytes(tree["dataset_version_id"]).splitlines()
+    padding = b"0" * ((8 * 1024**2 - sum(map(len, snapshot)) - 500) // 178)
+    dataset = blob(b"\n".join([snapshot[0], *(padding + line for line in snapshot[1:])]) + b"\n")
+    for side, run in enumerate(runs):
+        entries = {a["name"]: a for a in run["artifacts"]}
+
+        def read(name):
+            return json.loads(client.artifact_bytes(run["id"], name))
+
+        manifest, split, record = map(read, ["manifest.json", "split.json", PREDICTIONS_ARTIFACT])
+        run["dataset_version"] = {**run["dataset_version"], **dataset}
+        for value in [manifest, split, record]:
+            value["dataset_digest"] = dataset["digest"]
+        manifest["evaluation"]["labels"] = record["labels"] = list(range(64))
+        for name, value in [("manifest.json", manifest), ("split.json", split)]:
+            entries[name].update(blob(json.dumps(value).encode()))
+            record["artifact_digests"][name] = entries[name]["digest"]
+        rows = record["rows"]
+        # Swap which of two same-class rows is wrong; a third row is wrong on both sides.
+        same = [r for r in rows if r["observed"] == 0]
+        for r in rows:
+            r.update(predicted=r["observed"], probabilities=None)
+        same[side]["predicted"] = 1
+        same[2]["predicted"] = 1 + side
+        # Equal aggregates require equal per-class FP counts across predictors too.
+        same[3]["predicted"] = 2 - side
+        actual = [r["observed"] for r in rows]
+        predicted = [r["predicted"] for r in rows]
+        run["metrics"] = dict(
+            zip(
+                METRICS,
+                [
+                    sum(x == y for x, y in zip(actual, predicted)) / len(rows),
+                    f1_score(
+                        actual, predicted, labels=list(range(64)), average="macro", zero_division=0
+                    ),
+                ],
+                strict=True,
+            )
+        )
+        entries[PREDICTIONS_ARTIFACT].update(blob(json.dumps(record).encode().ljust(1024**2)))
+    assert runs[0]["metrics"] == runs[1]["metrics"]
+    from unittest.mock import patch
+
+    with patch.object(service, "run", side_effect=lambda key: runs[ids.index(key)]):
+        tracemalloc.start()
+        try:
+            start = time.perf_counter()
+            page = paired_predictions(service, *ids)
+            elapsed = time.perf_counter() - start
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        print(f"Near limits: snapshot={dataset['size_bytes']} bytes, peak={peak}, {elapsed:.3f}s")
+        assert peak < 160 * 1024**2 and elapsed < 15
+        assert page["total"] == 4 and page["summary"]["different_correctness"] == 2
+        assert page["summary"]["both_incorrect"] == 2
+        assert probability_map([7, 2], [0.8, 0.2]) == {7: 0.8, 2: 0.2}
+        with pytest.raises(InvalidInput):
+            probability_map([7, 7], [0.5, 0.5])
+
+
+def test_pair_availability_and_read_budget(wine, tmp_path, monkeypatch):
+    from collections import Counter
+
+    from ml_workspace import disagreements
+
+    client, parent, _ = wine
+    child = client.rerun(parent["id"])["run_id"]
+    other = next(
+        r["id"] for r in client.list_runs()["items"] if r["id"] not in (child, parent["id"])
+    )
+    counts = Counter()
+    read = disagreements._verified_bytes
+
+    def counted(service, entry, cap):
+        counts[entry["digest"]] += 1
+        return read(service, entry, cap)
+
+    monkeypatch.setattr(disagreements, "_verified_bytes", counted)
+    api = "/api/v1/comparisons/predictions"
+    pair = {"left": parent["id"], "right": child}
+    page = client.http.get(api, params=pair).json()
+    assert page["state"] == "available" and page["total"] == 0
+    assert page["summary"]["validation_rows"] == 36
+    assert max(counts.values()) == 1
+    assert counts[parent["dataset_version"]["digest"]] == 1
+    assert client.http.get(api, params={**pair, "limit": 101}).status_code == 422
+    # Make a protocol mismatch on a disposable copy of the saved split.
+    split = json.loads(client.artifact_bytes(child, "split.json"))
+    split["validation"].reverse()
+    raw = json.dumps(split).encode()
+    digest = hashlib.sha256(raw).hexdigest()
+    root = tmp_path / "workspace"
+    path = root / "blobs" / digest[:2] / digest
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes(raw)
+    with sqlite3.connect(root / "metadata.sqlite3") as db:
+        db.execute("INSERT INTO blobs VALUES (?,?)", (digest, len(raw)))
+        db.execute(
+            "UPDATE artifacts SET digest=? WHERE run_id=? AND name='split.json'", (digest, child)
+        )
+    counts.clear()
+    response = client.http.get(api, params=pair).json()
+    assert (
+        response["state"] == "incompatible" and "Different validation_rows." in response["reasons"]
+    )
+    assert parent["dataset_version"]["digest"] not in counts
+    assert "summary" not in response
+    assert (
+        client.http.get(api, params={"left": other, "right": parent["id"]}).json()["state"]
+        == "available"
+    )

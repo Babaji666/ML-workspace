@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ml_workspace.database import Database
+from ml_workspace.disagreements import LabelMatch, Outcome, paired_predictions
 from ml_workspace.discovery import WorkspaceExplorer
 from ml_workspace.errors import NotFound, WorkspaceError
 from ml_workspace.local_runner import LocalRunner
@@ -283,6 +284,29 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             body.parent_run_id,
             rerun_operation_id=str(body.rerun_operation_id) if body.rerun_operation_id else None,
         )
+
+    @app.get("/api/v1/comparisons/predictions")
+    def paired_page(
+        left: str,
+        right: str,
+        limit: PageLimit = 10,
+        offset: PageOffset = 0,
+        label_match: LabelMatch = "different",
+        outcome: Outcome = "all",
+    ):
+        return paired_predictions(
+            service,
+            left,
+            right,
+            limit=limit,
+            offset=offset,
+            label_match=label_match,
+            outcome=outcome,
+        )
+
+    @app.get("/api/v1/comparisons/predictions/{row_index}")
+    def paired_row(left: str, right: str, row_index: Annotated[int, Field(ge=0, le=2**63 - 1)]):
+        return paired_predictions(service, left, right, index=row_index)
 
     @app.get("/api/v1/comparisons")
     def comparison(left: str, right: str):
