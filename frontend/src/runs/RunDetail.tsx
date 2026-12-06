@@ -520,10 +520,17 @@ function LoadedRun({
           </div>
           <h1 className="page-title">{labelModel(run, run.manifest)}</h1>
           <Relationship run={run} />
-          <p className="rv-sub">
-            {run.display_label} · <code>{run.id}</code> ·{" "}
-            <RunTime value={run.started_at} expanded />
-          </p>
+          <p className="rv-sub">{run.display_label}</p>
+          <details className="prediction-disclosure run-identity-details">
+            <summary>Run identity</summary>
+            <p>
+              <code>{run.id}</code>
+            </p>
+            <p>
+              <RunTime value={run.started_at} expanded />
+            </p>
+            <Copy text={run.started_at} name="Copy exact timestamp" />
+          </details>
         </div>
         <div className="rv-actions">
           {run.parent_run_id && run.status === "COMPLETED" && (

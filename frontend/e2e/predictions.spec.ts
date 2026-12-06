@@ -71,7 +71,7 @@ for (const theme of ["light", "dark"]) {
     await inspect.focus();
     await page.keyboard.press("Enter");
     await expect(
-      page.getByRole("heading", { name: "Recorded probabilities" }),
+      page.getByRole("table", { name: "Recorded model probabilities" }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Snapshot features" }),

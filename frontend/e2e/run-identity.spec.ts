@@ -150,7 +150,16 @@ test("run identity and metric preferences survive navigation", async ({
     .first()
     .click();
   await expect(page.getByRole("button", { name: "Copy run ID" })).toBeVisible();
-  await expect(page.locator("time").first()).toBeVisible();
+  const identity = page.locator("details").filter({ hasText: "Run identity" });
+  await identity.locator("summary").press("Enter");
+  await expect(identity.locator("time")).toBeVisible();
+  await expect(identity.locator("time")).toHaveAttribute(
+    "datetime",
+    /^\d{4}-\d{2}-\d{2}T/,
+  );
+  await expect(
+    identity.getByRole("button", { name: "Copy exact timestamp" }),
+  ).toBeVisible();
 });
 
 test("verification explains each rerun outcome separately from execution status", async ({

@@ -1,5 +1,13 @@
-import { useEffect, useState } from "react";
-import { apiRun, Card, Copy, Fields, Notice, useRecord } from "./presentation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { apiRun, Card, Fields, Notice, useRecord } from "./presentation";
+
+import { ConfusionMatrix } from "./ConfusionMatrix";
+import {
+  EvidenceReferences,
+  PredictionPager,
+  PredictionSelect,
+  RecordedProbabilities,
+} from "./PredictionEvidence";
 
 type Row = {
   row_index: number;
@@ -40,7 +48,15 @@ type Result =
 const metric = (value: number | null) =>
   value === null ? "Undefined" : value.toFixed(3);
 
-function Inspection({ path, index }: { path: string; index: number }) {
+function Inspection({
+  restoreFocus,
+  path,
+  index,
+}: {
+  path: string;
+  index: number;
+  restoreFocus: () => void;
+}) {
   const { data, error, retry } = useRecord<RowDetail>(path + "/" + index);
   return (
     <Card title={"Validation row " + index}>
@@ -49,29 +65,32 @@ function Inspection({ path, index }: { path: string; index: number }) {
           <p>
             Observed class {data.observed} · Predicted class {data.predicted}
           </p>
-          <h3>Recorded probabilities</h3>
-          {data.probabilities ? (
-            <dl className="rv-fields">
-              {data.labels.map((label, i) => (
-                <div key={label}>
-                  <dt>Class {label}</dt>
-                  <dd>{String(data.probabilities![i])}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p>Probabilities were not recorded.</p>
-          )}
+          <RecordedProbabilities
+            columns={["Probability"]}
+            rows={data.labels.map((label, i) => ({
+              label,
+              values: [data.probabilities?.[i] ?? null],
+            }))}
+          />
           <h3>Snapshot features</h3>
           <Fields values={data.features} />
-          <h3>Evidence reference</h3>
-          <code className="prediction-reference">{data.reference}</code>{" "}
-          <Copy text={data.reference} name="Copy reference" />
+          <EvidenceReferences
+            entries={[
+              { label: "Validation row " + index, reference: data.reference },
+            ]}
+          />
         </>
       ) : (
         <Notice
           text={error || "Loading validation row…"}
-          retry={error ? retry : undefined}
+          retry={
+            error
+              ? () => {
+                  restoreFocus();
+                  retry();
+                }
+              : undefined
+          }
         />
       )}
     </Card>
@@ -80,6 +99,7 @@ function Inspection({ path, index }: { path: string; index: number }) {
 
 export function Predictions({ id }: { id: string }) {
   const path = apiRun(id) + "/predictions";
+  const inspectTrigger = useRef<HTMLButtonElement>(null);
   const [offset, setOffset] = useState(0),
     [outcome, setOutcome] = useState("all");
   const [cell, setCell] = useState<[number, number] | null>(null),
@@ -94,10 +114,18 @@ export function Predictions({ id }: { id: string }) {
     query.set("predicted", String(cell[1]));
   }
   const { data, error, retry } = useRecord<Result>(path + "?" + query);
-  const reset = () => {
+  const tableControls = useRef<HTMLDivElement>(null);
+  const reset = useCallback(() => {
     setOffset(0);
     setIndex(null);
-  };
+  }, []);
+  const selectCell = useCallback(
+    (selection: [number, number]) => {
+      reset();
+      setCell(selection);
+    },
+    [reset],
+  );
   // Keep the filter controls mounted while reading the next page for this run.
   // Row values always come from the current request.
   const [previousSummary, setPreviousSummary] = useState<Summary>();
@@ -131,49 +159,12 @@ export function Predictions({ id }: { id: string }) {
           {(100 * summary.accuracy).toFixed(2)}% · Macro-F1{" "}
           {metric(summary.macro_f1)}
         </p>
-        <p>Choose a cell to filter the prediction table.</p>
-        <div className="prediction-scroll">
-          <table className="rv-table">
-            <caption>
-              Actual classes in rows, predicted classes in columns
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Actual class</th>
-                {summary.labels.map((label) => (
-                  <th scope="col" key={label}>
-                    Predicted {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {summary.labels.map((actual, i) => (
-                <tr key={actual}>
-                  <th scope="row">{actual}</th>
-                  {summary.labels.map((predicted, j) => (
-                    <td key={predicted}>
-                      <button
-                        className="rv-button prediction-cell"
-                        type="button"
-                        aria-label={`Actual ${actual}, predicted ${predicted}: ${summary.matrix[i][j]}`}
-                        aria-pressed={
-                          cell?.[0] === actual && cell[1] === predicted
-                        }
-                        onClick={() => {
-                          reset();
-                          setCell([actual, predicted]);
-                        }}
-                      >
-                        {summary.matrix[i][j]}
-                      </button>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ConfusionMatrix
+          labels={summary.labels}
+          matrix={summary.matrix}
+          selection={cell}
+          select={selectCell}
+        />
       </Card>
       <Card title="Per-class metrics">
         <div className="prediction-scroll">
@@ -202,26 +193,25 @@ export function Predictions({ id }: { id: string }) {
         </div>
       </Card>
       <Card title="Validation predictions">
-        <div className="rv-actions">
-          <label>
-            Prediction outcome{" "}
-            <select
-              value={outcome}
-              onChange={(e) => {
-                reset();
-                setOutcome(e.target.value);
-              }}
-            >
-              <option value="all">All predictions</option>
-              <option value="correct">Correct</option>
-              <option value="incorrect">Incorrect</option>
-            </select>
-          </label>
+        <div className="rv-actions" ref={tableControls}>
+          <PredictionSelect
+            label="Prediction outcome"
+            value={outcome}
+            onChange={(e) => {
+              reset();
+              setOutcome(e.target.value);
+            }}
+          >
+            <option value="all">All predictions</option>
+            <option value="correct">Correct</option>
+            <option value="incorrect">Incorrect</option>
+          </PredictionSelect>
           {cell && (
             <button
               className="rv-button"
               type="button"
               onClick={() => {
+                tableControls.current?.querySelector("select")?.focus();
                 reset();
                 setCell(null);
               }}
@@ -239,21 +229,25 @@ export function Predictions({ id }: { id: string }) {
               : "No validation rows match these filters."}
         </p>
         <div className="prediction-scroll">
-          <table className="rv-table" aria-label="Validation predictions">
+          <table
+            className="rv-table prediction-rows"
+            aria-label="Validation predictions"
+          >
             <thead>
               <tr>
-                {["Snapshot row", "Actual", "Predicted", "Inspection"].map(
-                  (h) => (
-                    <th key={h} scope="col">
-                      {h}
-                    </th>
-                  ),
-                )}
+                {["Row", "Actual", "Predicted", "Inspect"].map((h) => (
+                  <th key={h} scope="col">
+                    {h}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
               {items.map((row) => (
-                <tr key={row.row_index}>
+                <tr
+                  key={row.row_index}
+                  data-inspected={row.row_index === index}
+                >
                   <th scope="row">{row.row_index}</th>
                   <td>{row.observed}</td>
                   <td>{row.predicted}</td>
@@ -262,9 +256,14 @@ export function Predictions({ id }: { id: string }) {
                       className="rv-button"
                       aria-label={"Inspect row " + row.row_index}
                       aria-pressed={row.row_index === index}
-                      onClick={() => setIndex(row.row_index)}
+                      onClick={(event) => {
+                        inspectTrigger.current = event.currentTarget;
+                        setIndex(
+                          row.row_index === index ? null : row.row_index,
+                        );
+                      }}
                     >
-                      Inspect
+                      {row.row_index === index ? "Inspecting" : "Inspect"}
                     </button>
                   </td>
                 </tr>
@@ -272,30 +271,24 @@ export function Predictions({ id }: { id: string }) {
             </tbody>
           </table>
         </div>
-        <div className="rv-actions">
-          <button
-            className="rv-button"
-            disabled={offset === 0}
-            onClick={() => {
-              setIndex(null);
-              setOffset(offset - limit);
-            }}
-          >
-            Previous page
-          </button>
-          <button
-            className="rv-button"
-            disabled={!data || offset + limit >= total}
-            onClick={() => {
-              setIndex(null);
-              setOffset(offset + limit);
-            }}
-          >
-            Next page
-          </button>
-        </div>
+        <PredictionPager
+          offset={offset}
+          limit={limit}
+          total={data ? total : null}
+          noun="page"
+          change={(value) => {
+            setIndex(null);
+            setOffset(value);
+          }}
+        />
       </Card>
-      {index !== null && <Inspection path={path} index={index} />}
+      {index !== null && (
+        <Inspection
+          path={path}
+          index={index}
+          restoreFocus={() => inspectTrigger.current?.focus()}
+        />
+      )}
     </>
   );
 }

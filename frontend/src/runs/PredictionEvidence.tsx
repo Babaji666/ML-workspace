@@ -1,0 +1,192 @@
+import type { ComponentProps } from "react";
+import { Copy } from "./presentation";
+
+export function PredictionSelect({
+  label,
+  children,
+  ...props
+}: ComponentProps<"select"> & { label: string }) {
+  return (
+    <label className="select-wrap prediction-select">
+      <span>{label}</span>
+      <select {...props}>{children}</select>
+    </label>
+  );
+}
+
+function percent(value: number) {
+  if (value === 0 || value === 1) return 100 * value + "%";
+  if (value < 0.0001) return "<0.01%";
+  const rounded = (100 * value).toFixed(2);
+  return rounded === "100.00" ? ">99.99%" : rounded + "%";
+}
+
+export function RecordedProbabilities({
+  rows,
+  columns,
+}: {
+  rows: { label: number; values: readonly (number | null)[] }[];
+  columns: readonly string[];
+}) {
+  return (
+    <>
+      <table className="rv-table probability-table">
+        <caption>Recorded model probabilities</caption>
+        <thead>
+          <tr>
+            <th scope="col">Class</th>
+            {columns.map((name) => (
+              <th key={name} scope="col">
+                {name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.label}>
+              <th scope="row">{row.label}</th>
+              {columns.map((name, index) => {
+                const value = row.values[index];
+                return (
+                  <td key={name}>
+                    {value === null ? (
+                      "Unrecorded"
+                    ) : (
+                      <div className="probability-value">
+                        <span>{percent(value)}</span>
+                        <span aria-hidden="true" className="probability-track">
+                          <span
+                            data-side={index}
+                            style={{ width: 100 * value + "%" }}
+                          />
+                        </span>
+                      </div>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.some((row) => row.values.some((value) => value !== null)) && (
+        <details className="prediction-disclosure">
+          <summary>Exact probabilities</summary>
+          <table
+            className="rv-table probability-table"
+            aria-label="Exact recorded probabilities"
+          >
+            <thead>
+              <tr>
+                <th scope="col">Class</th>
+                {columns.map((name) => (
+                  <th key={name} scope="col">
+                    {name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.label}>
+                  <th scope="row">{row.label}</th>
+                  {columns.map((name, index) => (
+                    <td key={name}>
+                      {row.values[index] === null
+                        ? "Unrecorded"
+                        : String(row.values[index])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <Copy
+            name="Copy exact probabilities"
+            text={JSON.stringify(
+              rows.map((row) => ({
+                class: row.label,
+                ...Object.fromEntries(
+                  columns.map((name, index) => [name, row.values[index]]),
+                ),
+              })),
+              null,
+              2,
+            )}
+          />
+        </details>
+      )}
+    </>
+  );
+}
+
+export function EvidenceReferences({
+  entries,
+}: {
+  entries: { label: string; reference: string }[];
+}) {
+  return (
+    <div className="prediction-citations">
+      <details className="prediction-disclosure">
+        <summary>Evidence references</summary>
+        {entries.map((entry) => (
+          <p key={entry.label}>
+            {entry.label}{" "}
+            <code className="prediction-reference">{entry.reference}</code>
+          </p>
+        ))}
+      </details>
+      <div className="rv-actions">
+        {entries.map((entry) => (
+          <Copy
+            key={entry.reference}
+            name={"Copy " + entry.label + " reference"}
+            text={entry.reference}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function PredictionPager({
+  offset,
+  limit,
+  total,
+  change,
+  noun,
+}: {
+  offset: number;
+  limit: number;
+  total: number | null;
+  change: (offset: number) => void;
+  noun: string;
+}) {
+  const canGoBack = offset > 0 && total !== null;
+  const canGoForward = total !== null && offset + limit < total;
+  return (
+    <nav className="rv-actions" aria-label="Prediction pages">
+      <button
+        type="button"
+        className="rv-button"
+        aria-disabled={!canGoBack}
+        onClick={() => {
+          if (canGoBack) change(offset - limit);
+        }}
+      >
+        Previous {noun}
+      </button>
+      <button
+        type="button"
+        className="rv-button"
+        aria-disabled={!canGoForward}
+        onClick={() => {
+          if (canGoForward) change(offset + limit);
+        }}
+      >
+        Next {noun}
+      </button>
+    </nav>
+  );
+}
