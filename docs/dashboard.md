@@ -66,3 +66,9 @@ One browser-triggered fit can run at a time. If the environment differs, use the
 If the dashboard loses contact with the local API, check that `mlw serve` is running at the address open in your browser. Use **Try again** beside the error to reload the affected view. The run explorer refreshes its summary and evidence together. Dataset library and profile retries repeat the read in place. For a missing dataset version, **Dataset library** takes you back to the saved snapshots.
 
 Tab and Shift+Tab cycle inside the open mobile menu or workspace search. Escape returns focus to the launcher. When a column profile is wider than the screen, tab from **Filter columns** to the table and use the left and right arrow keys to see the remaining columns.
+
+## Inspect validation predictions (unreleased Stage 7.2)
+
+Open a completed Wine run and select **Predictions**. Read the confusion matrix across each actual class to see where its examples were assigned. Select a cell, filter by **Prediction outcome**, or combine both controls. The per-class metrics always cover all validation rows. Support counts observed examples. An undefined ratio appears as **Undefined**.
+
+Choose **Inspect** on a row to see its recorded probabilities, snapshot feature values, and copyable evidence reference. Snapshot indices start at zero after the CSV header. Filtering and pagination keep those indices stable. The two Wine recipes reserve all 36 held-out rows. Historical runs created with rc6 show a missing-evidence message. Inspecting a row reads the saved evaluation and leaves the run untouched.

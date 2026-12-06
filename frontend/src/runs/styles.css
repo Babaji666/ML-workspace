@@ -747,3 +747,20 @@
     padding: 8px 5px;
   }
 }
+
+.prediction-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.prediction-scroll caption {
+  text-align: left;
+  padding: 4px 0 10px;
+}
+.prediction-reference {
+  overflow-wrap: anywhere;
+}
+.prediction-cell[aria-pressed="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+  font-weight: 700;
+}
