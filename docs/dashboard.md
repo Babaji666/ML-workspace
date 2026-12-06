@@ -78,3 +78,10 @@ Choose **Inspect** on a row to see its recorded probabilities, snapshot feature 
 In **Compare runs**, choose two compatible runs and expand **Prediction disagreements**. The initial list contains different predicted labels. Filter by correctness to distinguish rows only one model classified correctly from rows where both chose a wrong class. Two wrong predictions can differ. The summary always describes the whole validation partition.
 
 Choose **Inspect row** to see the recorded probability for each class on each side, the shared feature values and both evidence references. Expand the exact values to copy either citation. A probability of 1 is a recorded model output. These observations describe this validation set and do not establish calibration, causation, statistical significance or general superiority. Swapping runs reverses the baseline and candidate. Historical aggregate comparisons remain available when prediction files are absent.
+
+
+### Navigate and inspect prediction evidence
+
+The confusion matrix uses actual classes down the rows and predicted classes across the columns. A check marks a correct count and a cross marks an incorrect count. Tab enters or leaves the matrix. Arrow keys move one cell at a time. Home and End move across the current row. Ctrl+Home and Ctrl+End go to the first and last cells. Enter or Space applies the focused cell as a filter.
+
+Compare runs shows whole-validation correctness counts above the filters and matching-row counts above the results. Inspecting a row highlights its result. The probability bars share a 0–100% scale and display recorded model outputs. Expand **Exact probabilities** to read or copy the recorded numeric values, and **Evidence references** to read the full citations. The copy actions return the full references. Expand **Run identity** on a single run for the full ID and exact timestamp.

@@ -12,7 +12,7 @@ Stages 1–5 are complete. The CLI, SDK and bundled browser dashboard share one 
 
 - **Stage 6.** Failed-run log recovery is implemented. The next checkpoint is an independent installation on a second machine and a timed pilot of the tasks in the [evaluation protocol](evaluation.md).
 - **Release and evaluation.** Install the package on a second machine, run the documented clean-start workflow and pilot the comparison study. Public distribution and any claims about improved student outcomes depend on that evidence.
-- **Stage 7.3 development.** Stage 7.2 was accepted. Model disagreement analysis is ready for owner review. [Stage 7.3 acceptance](#stage-73--model-disagreement-analysis).
+- **Stage 7 dashboard maintenance.** Stages 7.2 and 7.3 were accepted. The consolidated dashboard maintenance checkpoint is ready for owner review. [Maintenance acceptance](#2026-12-07--stage-7273-dashboard-maintenance).
 
 See the [development plan](development-plan.md) for stage scope and [contributor guide](../CONTRIBUTING.md) for the update workflow.
 
@@ -392,3 +392,39 @@ The 25 ms warm p95 threshold triggers investigation. A separate disposable bound
 [Light desktop](images/paired-light-1366.png) · [Dark desktop](images/paired-dark-1366.png) · [Light mobile](images/paired-light-360.png) · [Dark mobile](images/paired-dark-360.png).
 
 Local commits a86a37b (failing scientific specification), 006c117 (pair API and integrity tests), b567968 (comparison UI, accessibility and browser coverage). Further implementation and Stage 7.2 visual maintenance require separate owner approval.
+
+## 2026-12-07 · Stage 7.2–7.3 dashboard maintenance
+
+The maintenance checkpoint started at accepted commit `ee60a00` on `development/stage-7`. The dashboard now groups the matrix headings, marks correct and incorrect cells with symbols, and supports all 4,096 cells with one Tab stop and directional movement. Run identity and evidence references expand on demand. Exact timestamps, raw probabilities, full IDs and citations remain copyable. Compare runs presents global correctness counts, a separate filtered count, a desktop results table, stacked mobile results, and a selected-row inspector with class-aligned probability bars.
+
+### Baseline and fixes
+
+Five new browser tests failed before implementation. At 360 px the matrix headings overflowed their wrapper. At 1366 px the cells lacked a correctness cue. The large matrix lacked a single Tab stop. A separate real-viewport sticky-header probe passed at 360, 768 and 1366 px before and after maintenance. The header rule was left in place. The first capture command selected zero tests because its grep pattern was anchored to the bare test title. Re-running by theme captured the four baseline viewports.
+
+Intermediate checks found 4.28:1 contrast on the selected row, a clipped mobile inspection control, and dark chart controls with a 1.54:1 boundary or no boundary. The fixes use existing text and control-border tokens, shorter column headings, and an inset inspection focus ring. The viewport review also found unequal physical bar widths. Equal-width columns and a geometry assertion now enforce the shared scale. The browser harness now verifies the actual text passed to clipboard writes, locates the native filter by its role, opens the identity details before checking exact timestamps, and waits for the rerun worker to commit and lose its response before asserting recovery. The 503 fixture stays intercepted until the error appears, accounting for the first request being cancelled during a React remount. A zoom probe initially kept Playwright's emulated viewport. With the browser's native viewport, actual 200% Chromium zoom confirmed 391 CSS pixels, legible matrix headings, reverse Tab and comparison reflow.
+
+### Acceptance
+
+- Full Python suite with archived paths supplied passed 93 tests in 159.35 s. Existing TestClient deprecation warning. The full browser suite passed 63 tests in 3.1 min, including both axe matrices and the equal-width probability-bar check. The browser run covered light and dark at 360 and 1366 px, existing targeted contrast checks, keyboard and cancellation behavior, and the 200-run Explorer. Human screen-reader testing remains open.
+- The Wine pair retained rows 25, 65 and 71 as the three disagreements, with 33 both correct and 36 held-out rows excluded. The unchanged API and database implementation passed the existing integrity, corruption, cross-origin write, partition and query-budget checks. Tests used disposable workspaces. Explorer retained four SELECTs and zero artifact reads for the paged list. Exact-value disclosures issued no evidence rereads.
+- Python 3.12.10 imported the editable checkout. The isolated worker source fingerprint remained `6cdb60c74f37a8c8b8d1c04b735c55f99a5d74ee59e6861edb6939f51fb5ebf2`. The fixture rejected the archived worker. The installed-wheel storage rehearsal preserved all three historical rc6 runs, ten blob hashes and the logical SQL dump. Storage reported healthy on schema 5. The historical-child rerun and archived reopening tests passed.
+- Ruff lint and format, Prettier, TypeScript and Vite, lock and installed dependency checks passed. Offline npm audit reported zero findings. All 32 auditable installed Python dependency versions matched the cached December 6 PyPI responses and had zero listed findings. A live advisory refresh was outside the remote freeze. The wheel built from the sdist matched all 11 static files and five migrations by path and SHA-256. Both inspectors opened from the installed wheel in Chromium.
+
+### Measurements
+
+The synthetic 64-class browser fixture measured 527 ms from opening the tab to detecting all cells, 142 ms for Ctrl+End and the focus assertion, and 7,382,232 bytes of additional Chromium JavaScript heap. The render duration includes Playwright, the fixture HTTP exchange and table layout. The memory figure is a Chromium JavaScript heap delta. It excludes native memory and is a single local sample.
+
+The installed-wheel Wine benchmark used five warm-ups and 100 interleaved in-process requests per operation. An initial run alongside browser tests reached 26.56–28.04 ms paired p95. The follow-up ran after the browser suites finished.
+
+| Operation | Median | p95 |
+| --- | ---: | ---: |
+| Single-run first page | 11.08 ms | 16.51 ms |
+| Single-run incorrect rows | 11.62 ms | 16.08 ms |
+| Single-run row detail | 10.96 ms | 15.77 ms |
+| Paired first page, all labels | 14.98 ms | 19.83 ms |
+| Paired first page, different labels | 14.72 ms | 18.52 ms |
+| Paired row detail | 15.13 ms | 22.12 ms |
+
+The 25 ms warm p95 threshold is an investigation trigger for the local Wine workload. The measurements are specific to this host and workload.
+
+[Before and after viewport screenshots](images/prediction-maintenance/README.md) cover both themes at mobile and desktop widths. Local commits `42748c0` (baseline regressions), `8b98de2` (single-run inspection and matrix navigation) and `d6d3d29` (paired comparison, controls and bundle), and `1293c33` (equal-width probability bars). Main and `v0.2.0rc6` remain at `e2efaf9`. Stage 6 independent installation and participant evaluation remain open. Stage 7.4 awaits separate approval.
