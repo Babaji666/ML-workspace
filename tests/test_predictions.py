@@ -330,3 +330,40 @@ def test_explorer_requires_completed_evaluation(wine):
         assert client.http.get(endpoint + "/10").status_code == 404
         if client.get_run(run["id"])["status"] == "RUNNING":
             client.finish_run(run["id"], status="FAILED", error_message="fixture")
+
+
+def test_wine_disagreement_pair(wine):
+    client, tree, _ = wine
+    left = next(r["id"] for r in client.list_runs()["items"] if r["id"] != tree["id"])
+    params = {"left": left, "right": tree["id"]}
+    path = "/api/v1/comparisons/predictions"
+    page = client.http.get(path, params=params)
+    assert page.status_code == 200
+    assert page.json()["summary"] == dict(
+        validation_rows=36,
+        different_predicted_labels=3,
+        different_correctness=3,
+        both_correct=33,
+        left_only_correct=3,
+        right_only_correct=0,
+        both_incorrect=0,
+    )
+    assert [r["row_index"] for r in page.json()["items"]] == [25, 65, 71]
+    detail = client.http.get(path + "/25", params=params).json()
+    assert detail["features"]["alcohol"] == "13.05"
+    assert detail["probabilities"][1] == {
+        "label": 1,
+        "left": detail["probabilities"][1]["left"],
+        "right": 1,
+    }
+    swapped = client.http.get(path, params={"left": tree["id"], "right": left}).json()
+    assert swapped["summary"]["right_only_correct"] == 3
+    assert swapped["items"][0]["left"] == detail["right"]
+    assert (
+        client.http.get(path, params={**params, "limit": 1, "offset": 1}).json()["items"][0][
+            "row_index"
+        ]
+        == 65
+    )
+    assert client.http.get(path, params={**params, "right": left}).status_code == 422
+    assert client.http.get(path + "/999", params=params).status_code == 404
