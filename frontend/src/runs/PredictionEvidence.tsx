@@ -162,17 +162,19 @@ export function PredictionPager({
   total,
   change,
   noun,
+  label = "Prediction pages",
 }: {
   offset: number;
   limit: number;
   total: number | null;
   change: (offset: number) => void;
   noun: string;
+  label?: string;
 }) {
   const canGoBack = offset > 0 && total !== null;
   const canGoForward = total !== null && offset + limit < total;
   return (
-    <nav className="rv-actions" aria-label="Prediction pages">
+    <nav className="rv-actions" aria-label={label}>
       <button
         type="button"
         className="rv-button"

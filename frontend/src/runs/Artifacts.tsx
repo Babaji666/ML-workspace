@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Card, Notice, apiRun, size } from "./presentation";
+import { PredictionPager } from "./PredictionEvidence";
 import type { RunRecord } from "./types";
 
 function TextPreview({ url, name }: { url: string; name: string }) {
@@ -38,16 +39,45 @@ function TextPreview({ url, name }: { url: string; name: string }) {
   );
 }
 
+const ARTIFACTS_PER_PAGE = 50;
+const integer = new Intl.NumberFormat("en-US");
+
 export function Artifacts({ run }: { run: RunRecord }) {
   const [preview, setPreview] = useState("");
+  const [requestedOffset, setOffset] = useState(0);
+  const total = run.artifacts.length;
+  const lastOffset =
+    Math.floor(Math.max(total - 1, 0) / ARTIFACTS_PER_PAGE) *
+    ARTIFACTS_PER_PAGE;
+  const offset = Math.min(requestedOffset, lastOffset);
+  const end = Math.min(offset + ARTIFACTS_PER_PAGE, total);
   return (
     <Card
       title="Saved artifacts"
       extra={<span className="rv-count">{run.artifacts.length} files</span>}
     >
-      {run.artifacts.length ? (
+      {total > ARTIFACTS_PER_PAGE && (
+        <>
+          <p role="status" className="rv-sub">
+            {integer.format(offset + 1)}–{integer.format(end)} of{" "}
+            {integer.format(total)} artifacts
+          </p>
+          <PredictionPager
+            offset={offset}
+            limit={ARTIFACTS_PER_PAGE}
+            total={total}
+            noun="artifacts"
+            label="Artifact pages"
+            change={(next) => {
+              setOffset(next);
+              setPreview("");
+            }}
+          />
+        </>
+      )}
+      {total ? (
         <ul className="rv-files">
-          {run.artifacts.map((item) => {
+          {run.artifacts.slice(offset, end).map((item) => {
             const url =
               "/api/v1" +
               apiRun(run.id) +

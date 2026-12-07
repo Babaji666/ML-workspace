@@ -759,3 +759,43 @@ test("audit column profile gives keyboard guidance only when columns overflow", 
     ).toBeLessThanOrEqual(width);
   }
 });
+
+test("large artifact collections keep a bounded and keyboard-accessible page", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (await request.get("/api/v1/runs?limit=1")).json();
+  const run = items[0];
+  await page.route("**/api/v1/runs/" + run.id + "/detail", async (route) => {
+    const response = await route.fetch();
+    const detail = await response.json();
+    detail.artifacts = Array.from({ length: 10000 }, (_, index) => ({
+      name: "artifact-" + String(index).padStart(5, "0") + ".txt",
+      digest: "a".repeat(64),
+      size_bytes: 42,
+    }));
+    await route.fulfill({ response, json: detail });
+  });
+  await page.setViewportSize({ width: 360, height: 900 });
+  const start = Date.now();
+  await page.goto("/#/runs/" + run.id + "?tab=artifacts");
+  const rows = page.locator(".artifact-row");
+  await expect(rows.first()).toBeVisible();
+  console.log(
+    "Artifact arrival ms",
+    Date.now() - start,
+    "mounted rows",
+    await rows.count(),
+  );
+  expect(await rows.count()).toBeLessThanOrEqual(50);
+  const next = page.getByRole("button", { name: "Next artifacts" });
+  await next.focus();
+  await page.keyboard.press("Enter");
+  await expect(next).toBeFocused();
+  await expect(
+    page.getByRole("status").filter({ hasText: "51–100 of 10,000" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Download artifact-00050.txt" }),
+  ).toBeVisible();
+});
