@@ -24,14 +24,16 @@ function percent(value: number) {
 export function RecordedProbabilities({
   rows,
   columns,
+  kind = "Recorded",
 }: {
-  rows: { label: number; values: readonly (number | null)[] }[];
+  rows: { label: number | string; values: readonly (number | null)[] }[];
   columns: readonly string[];
+  kind?: "Recorded" | "Computed";
 }) {
   return (
     <>
       <table className="rv-table probability-table">
-        <caption>Recorded model probabilities</caption>
+        <caption>{kind} model probabilities</caption>
         <thead>
           <tr>
             <th scope="col">Class</th>
@@ -75,7 +77,7 @@ export function RecordedProbabilities({
           <summary>Exact probabilities</summary>
           <table
             className="rv-table probability-table"
-            aria-label="Exact recorded probabilities"
+            aria-label={"Exact " + kind.toLowerCase() + " probabilities"}
           >
             <thead>
               <tr>
@@ -103,7 +105,11 @@ export function RecordedProbabilities({
             </tbody>
           </table>
           <Copy
-            name="Copy exact probabilities"
+            name={
+              kind === "Recorded"
+                ? "Copy exact probabilities"
+                : "Copy exact computed probabilities"
+            }
             text={JSON.stringify(
               rows.map((row) => ({
                 class: row.label,

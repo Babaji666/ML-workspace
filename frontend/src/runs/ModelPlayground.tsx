@@ -1,0 +1,551 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { api, ApiError } from "../shared";
+import { apiRun, Card, Copy, label, Notice, useRecord } from "./presentation";
+import {
+  PredictionPager,
+  PredictionSelect,
+  RecordedProbabilities,
+} from "./PredictionEvidence";
+import "./playground.css";
+
+type ClassIdentity = number | string;
+type Feature = { name: string; training_min: number; training_max: number };
+type Available = {
+  state: "available";
+  run_id: string;
+  family: string;
+  model_reference: string;
+  model_digest: string;
+  evaluator_revision: string;
+  features: Feature[];
+  classes: ClassIdentity[];
+  capabilities: { output_kind: "classification"; validation_samples: boolean };
+};
+const unavailable = {
+  run_incomplete: "Inference requires a completed run.",
+  family_unqualified:
+    "Logistic regression inference is withheld. Recorded predictions and reruns remain available where supported.",
+  export_not_recorded: "This historical run has no recorded numerical export.",
+  recipe_unsupported:
+    "This run uses a recipe without a registered inference adapter.",
+};
+type Metadata =
+  | Available
+  | { state: "unavailable"; reason: keyof typeof unavailable };
+type Row = { row_index: number };
+type Sample = Row & {
+  features: Record<string, string>;
+  labels: ClassIdentity[];
+  observed: ClassIdentity;
+  predicted: ClassIdentity;
+  probabilities: number[] | null;
+  reference: string;
+};
+type SamplePage =
+  | { available: false; reason: string }
+  | {
+      available: true;
+      items: Row[];
+      offset: number;
+      limit: number;
+      total: number;
+    };
+type Receipt = {
+  version: number;
+  run_id: string;
+  model_reference: string;
+  model_digest: string;
+  evaluator_revision: string;
+  input_sha256: string;
+  inputs: { name: string; binary64_hex: string }[];
+  output_kind: "classification";
+  predicted_class: ClassIdentity;
+  probabilities: { class: ClassIdentity; value: number }[];
+};
+type Result = {
+  kind: "computed_playground_prediction";
+  receipt: Receipt;
+  range_warnings: { feature: string; direction: "below" | "above" }[];
+  persisted: false;
+};
+
+const jsonNumber = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
+const validToken = (token: string) =>
+  token.length <= 64 &&
+  jsonNumber.test(token) &&
+  Number.isFinite(Number(token));
+
+function sampleToken(value: string | undefined): string {
+  const text = value?.trim() ?? "";
+  if (validToken(text)) return text;
+  if (!decimal.test(text) || !Number.isFinite(Number(text))) return "";
+  const number = Number(text);
+  return Object.is(number, -0) ? "-0" : String(number);
+}
+
+function predictionBody(model: Available, values: string[]) {
+  const features = model.features.map(
+    ({ name }, index) => JSON.stringify(name) + ":" + values[index].trim(),
+  );
+  return (
+    JSON.stringify({
+      expected_model_digest: model.model_digest,
+      expected_evaluator_revision: model.evaluator_revision,
+    }).slice(0, -1) +
+    ',"features":{' +
+    features.join(",") +
+    "}}"
+  );
+}
+
+function ComputedResult({ result }: { result: Result }) {
+  const { receipt } = result;
+  return (
+    <Card title="Computed locally">
+      <p className="playground-class">Class {receipt.predicted_class}</p>
+      <RecordedProbabilities
+        kind="Computed"
+        columns={["Probability"]}
+        rows={receipt.probabilities.map(({ class: identity, value }) => ({
+          label: identity,
+          values: [value],
+        }))}
+      />
+      <details className="prediction-disclosure playground-receipt">
+        <summary>Computation receipt</summary>
+        <dl>
+          <dt>Input fingerprint</dt>
+          <dd>
+            <code>{receipt.input_sha256}</code>
+          </dd>
+          <dt>Model reference</dt>
+          <dd>
+            <code>{receipt.model_reference}</code>
+          </dd>
+          <dt>Evaluator</dt>
+          <dd>
+            <code>{receipt.evaluator_revision}</code>
+          </dd>
+          {receipt.inputs.map(({ name, binary64_hex }) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>
+                <code>{binary64_hex}</code>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <Copy
+          name="Copy computation receipt"
+          text={JSON.stringify(receipt, null, 2)}
+        />
+      </details>
+    </Card>
+  );
+}
+
+function RecordedSample({ sample }: { sample: Sample }) {
+  return (
+    <Card title="Recorded validation prediction">
+      <p>
+        Row {sample.row_index} · Observed class {sample.observed} · Predicted
+        class {sample.predicted}
+      </p>
+      <RecordedProbabilities
+        columns={["Probability"]}
+        rows={sample.labels.map((identity, index) => ({
+          label: identity,
+          values: [sample.probabilities?.[index] ?? null],
+        }))}
+      />
+      <details className="prediction-disclosure playground-receipt">
+        <summary>Validation row reference</summary>
+        <p>
+          <code>{sample.reference}</code>
+        </p>
+        <Copy name="Copy validation row reference" text={sample.reference} />
+      </details>
+    </Card>
+  );
+}
+
+function PlaygroundForm({
+  model,
+  reload,
+}: {
+  model: Available;
+  reload: () => void;
+}) {
+  const path = apiRun(model.run_id);
+  const [values, setValues] = useState(() => model.features.map(() => ""));
+  const [sample, setSample] = useState<Sample>();
+  const [selection, setSelection] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [sampleError, setSampleError] = useState("");
+  const [samplePending, setSamplePending] = useState(false);
+  const [result, setResult] = useState<Result>();
+  const [pending, setPending] = useState(false);
+  const [failure, setFailure] = useState<{
+    message: string;
+    field?: number;
+    blocked?: boolean;
+  }>();
+  const submission = useRef<AbortController>(null);
+  const sampling = useRef<AbortController>(null);
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const predictions = path + "/predictions";
+  const rows = useRecord<SamplePage>(
+    model.capabilities.validation_samples
+      ? predictions + "?limit=10&offset=" + offset
+      : "",
+  );
+
+  useEffect(
+    () => () => {
+      submission.current?.abort();
+      sampling.current?.abort();
+    },
+    [],
+  );
+
+  function invalidate() {
+    submission.current?.abort();
+    submission.current = null;
+    setResult(undefined);
+    setPending(false);
+    setFailure((previous) => (previous?.blocked ? previous : undefined));
+  }
+
+  function reset() {
+    invalidate();
+    setValues(
+      model.features.map(({ name }) => sampleToken(sample?.features[name])),
+    );
+  }
+
+  async function choose(index: string) {
+    invalidate();
+    sampling.current?.abort();
+    sampling.current = null;
+    setSelection(index);
+    setSample(undefined);
+    setSampleError("");
+    setSamplePending(Boolean(index));
+    if (!index) {
+      setValues(model.features.map(() => ""));
+      return;
+    }
+    const controller = new AbortController();
+    sampling.current = controller;
+    try {
+      const record = await api<Sample>(
+        predictions + "/" + encodeURIComponent(index),
+        controller.signal,
+      );
+      if (sampling.current !== controller || controller.signal.aborted) return;
+      setSample(record);
+      setValues(
+        model.features.map(({ name }) => sampleToken(record.features[name])),
+      );
+    } catch (error) {
+      if (sampling.current === controller && !controller.signal.aborted)
+        setSampleError(
+          error instanceof Error
+            ? error.message
+            : "Could not load the validation sample.",
+        );
+    } finally {
+      if (sampling.current === controller && !controller.signal.aborted) {
+        sampling.current = null;
+        setSamplePending(false);
+      }
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (samplePending || failure?.blocked) return;
+    invalidate();
+    const invalid = values.findIndex((value) => !validToken(value.trim()));
+    if (invalid >= 0) {
+      setFailure({
+        field: invalid,
+        message: "Enter a finite decimal number using JSON number format.",
+      });
+      inputs.current[invalid]?.focus();
+      return;
+    }
+
+    const controller = new AbortController();
+    submission.current = controller;
+    setPending(true);
+    const active = () =>
+      submission.current === controller && !controller.signal.aborted;
+    try {
+      const response = await api<Result>(
+        path + "/playground/predict",
+        controller.signal,
+        predictionBody(model, values),
+      );
+      if (!active()) return;
+      const { receipt } = response;
+      if (
+        receipt.run_id !== model.run_id ||
+        receipt.model_digest !== model.model_digest ||
+        receipt.evaluator_revision !== model.evaluator_revision ||
+        receipt.model_reference !== model.model_reference
+      ) {
+        reload();
+        return;
+      }
+      setResult(response);
+    } catch (error) {
+      if (!active()) return;
+      if (error instanceof ApiError && error.status === 409) {
+        reload();
+        return;
+      }
+      const index =
+        error instanceof ApiError
+          ? model.features.findIndex(({ name }) => name === error.field)
+          : -1;
+      setFailure({
+        message: error instanceof Error ? error.message : "Prediction failed.",
+        field:
+          error instanceof ApiError
+            ? index < 0
+              ? undefined
+              : index
+            : undefined,
+        blocked: error instanceof ApiError && error.code === "invalid_evidence",
+      });
+      if (index >= 0) inputs.current[index]?.focus();
+    } finally {
+      if (active()) {
+        submission.current = null;
+        setPending(false);
+      }
+    }
+  }
+
+  const page = rows.data?.available ? rows.data : undefined;
+  const edited =
+    sample &&
+    model.features.some(
+      ({ name }, index) => values[index] !== sampleToken(sample.features[name]),
+    );
+  return (
+    <div className="playground-layout">
+      <Card title="Model inputs">
+        {model.capabilities.validation_samples && (
+          <div className="playground-samples">
+            <PredictionSelect
+              label="Validation sample"
+              value={selection}
+              onChange={(event) => void choose(event.target.value)}
+            >
+              <option value="">Manual inputs</option>
+              {selection &&
+                !page?.items.some(
+                  (row) => String(row.row_index) === selection,
+                ) && <option value={selection}>Row {selection}</option>}
+              {page?.items.map(({ row_index }) => (
+                <option key={row_index} value={row_index}>
+                  Row {row_index}
+                </option>
+              ))}
+            </PredictionSelect>
+            {page && page.total > page.limit && (
+              <PredictionPager
+                offset={offset}
+                limit={page.limit}
+                total={page.total}
+                change={setOffset}
+                noun="samples"
+              />
+            )}
+            {!rows.data && (
+              <Notice
+                text={rows.error || "Loading validation samples…"}
+                retry={rows.error ? rows.retry : undefined}
+              />
+            )}
+            {rows.data && !rows.data.available && (
+              <Notice text={rows.data.reason} />
+            )}
+            {samplePending && <Notice text="Loading validation sample…" />}
+            {sampleError && (
+              <Notice text={sampleError} retry={() => void choose(selection)} />
+            )}
+            {sample && (
+              <p>
+                {edited
+                  ? "Edited from validation row "
+                  : "Loaded validation row "}
+                {sample.row_index}
+              </p>
+            )}
+          </div>
+        )}
+        <form onSubmit={(event) => void submit(event)} noValidate>
+          <div className="playground-features">
+            {model.features.map((feature, index) => {
+              const id = "playground-feature-" + index;
+              const text = values[index].trim();
+              const number = Number(text);
+              const warning = validToken(text)
+                ? number < feature.training_min
+                  ? "Below the recorded training minimum."
+                  : number > feature.training_max
+                    ? "Above the recorded training maximum."
+                    : ""
+                : "";
+              return (
+                <div key={feature.name} className="playground-field">
+                  <label htmlFor={id}>{label(feature.name)}</label>
+                  <input
+                    id={id}
+                    type="text"
+                    inputMode="decimal"
+                    spellCheck={false}
+                    autoComplete="off"
+                    aria-invalid={failure?.field === index || undefined}
+                    aria-describedby={
+                      id +
+                      "-details" +
+                      (failure?.field === index ? " playground-error" : "")
+                    }
+                    ref={(element) => {
+                      inputs.current[index] = element;
+                    }}
+                    value={values[index]}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      invalidate();
+                      sampling.current?.abort();
+                      sampling.current = null;
+                      setSamplePending(false);
+                      setValues((previous) =>
+                        previous.map((entry, i) =>
+                          i === index ? value : entry,
+                        ),
+                      );
+                    }}
+                  />
+                  <p id={id + "-details"}>
+                    Training range {String(feature.training_min)} to{" "}
+                    {String(feature.training_max)}
+                    {warning && (
+                      <strong className="playground-warning">{warning}</strong>
+                    )}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+          {failure && (
+            <p id="playground-error" role="alert">
+              {failure.message}
+            </p>
+          )}
+          <div className="rv-actions playground-actions">
+            <button
+              className="rv-button rv-primary"
+              type="submit"
+              disabled={samplePending || failure?.blocked}
+            >
+              Predict
+            </button>
+            <button
+              className="rv-button"
+              type="button"
+              onClick={reset}
+              disabled={samplePending}
+            >
+              {sample ? "Reset to sample" : "Clear inputs"}
+            </button>
+            {failure?.blocked && (
+              <button className="rv-button" type="button" onClick={reload}>
+                Verify again
+              </button>
+            )}
+          </div>
+        </form>
+      </Card>
+      <div className="playground-results">
+        <div role="status" aria-live="polite">
+          {pending
+            ? "Computing prediction…"
+            : result
+              ? "Computed prediction available."
+              : ""}
+        </div>
+        {result ? (
+          <ComputedResult result={result} />
+        ) : (
+          !pending && (
+            <Card title="Computed prediction">
+              <p>Submit the feature values to compute a local prediction.</p>
+            </Card>
+          )
+        )}
+        {sample && <RecordedSample sample={sample} />}
+      </div>
+    </div>
+  );
+}
+
+export function ModelPlayground({ id }: { id: string }) {
+  const { data, error, retry } = useRecord<Metadata>(
+    apiRun(id) + "/playground",
+  );
+  return (
+    <section className="model-playground" aria-labelledby="playground-heading">
+      <header>
+        <h2 id="playground-heading">Model Playground</h2>
+        {data?.state === "available" && (
+          <>
+            <p>
+              {label(data.family.replaceAll("-", " "))} · Local numerical
+              inference
+            </p>
+            <details className="prediction-disclosure playground-receipt">
+              <summary>Model identity</summary>
+              <p>
+                Run <code>{data.run_id}</code>
+              </p>
+              <p>
+                Model digest <code>{data.model_digest}</code>
+              </p>
+              <p>
+                Evaluator <code>{data.evaluator_revision}</code>
+              </p>
+              <Copy name="Copy model reference" text={data.model_reference} />
+            </details>
+          </>
+        )}
+      </header>
+      {!data && (
+        <Notice
+          text={error || "Verifying inference model…"}
+          retry={error ? retry : undefined}
+        />
+      )}
+      {data?.state === "unavailable" && (
+        <Notice text={unavailable[data.reason]} />
+      )}
+      {data?.state === "available" && (
+        <PlaygroundForm
+          key={JSON.stringify([
+            data.run_id,
+            data.model_digest,
+            data.evaluator_revision,
+          ])}
+          model={data}
+          reload={retry}
+        />
+      )}
+    </section>
+  );
+}

@@ -4,6 +4,7 @@ import { RunCharts } from "../charts/RunCharts";
 import { RunLogs } from "./RunLogs";
 import { LineageMap } from "./LineageMap";
 import { Predictions } from "./Predictions";
+import { ModelPlayground } from "./ModelPlayground";
 import { Artifacts } from "./Artifacts";
 import { useState } from "react";
 import {
@@ -491,6 +492,7 @@ const sections = [
   "Lineage",
   "Charts",
   "Predictions",
+  "Playground",
   "Artifacts",
   "Logs",
 ] as const;
@@ -579,6 +581,7 @@ function LoadedRun({
       {section === "Lineage" && <Lineage run={run} />}
       {section === "Charts" && <RunCharts run={run} />}
       {section === "Predictions" && <Predictions id={run.id} />}
+      {section === "Playground" && <ModelPlayground key={run.id} id={run.id} />}
       {section === "Logs" && <RunLogs id={run.id} />}
       {section === "Artifacts" && <Artifacts run={run} />}
     </div>

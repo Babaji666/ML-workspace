@@ -43,6 +43,14 @@ for (const theme of ["light", "dark"])
         path: info.outputPath("playground-full.png"),
         fullPage: true,
       });
+      if (width === 360) {
+        await page
+          .getByRole("heading", { name: "Computed locally" })
+          .evaluate((element) => element.scrollIntoView({ block: "center" }));
+        await page.screenshot({
+          path: info.outputPath("playground-result-viewport.png"),
+        });
+      }
       const axe = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
         .analyze();
@@ -167,4 +175,98 @@ test("synthetic capabilities drive fields, class labels and stale results", asyn
   });
   await expect(table.getByRole("rowheader", { name: "ready" })).toBeVisible();
   await expect(table.getByRole("rowheader", { name: "pending" })).toBeVisible();
+});
+
+test("playground keeps inputs on busy and copies the exact server receipt", async ({
+  page,
+  request,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (text: string) =>
+          sessionStorage.setItem("copied-receipt", text),
+      },
+    });
+  });
+  const { items } = await (await request.get("/api/v1/runs?limit=100")).json();
+  const tree = items.find(
+    (run) =>
+      run.experiment_name === "wine-classification" &&
+      run.parameters.model === "tree",
+  );
+  const logistic = items.find(
+    (run) =>
+      run.experiment_name === "wine-classification" &&
+      run.parameters.model === "logistic",
+  );
+  await page.goto("/#/runs/" + logistic.id + "?tab=playground");
+  await expect(
+    page.getByText(/Logistic regression inference is withheld/),
+  ).toBeVisible();
+  await page.goto("/#/runs/" + tree.id + "?tab=playground");
+  const predict = page.getByRole("button", { name: "Predict", exact: true });
+  const alcohol = page.getByLabel("Alcohol", { exact: true });
+  await predict.focus();
+  await page.keyboard.press("Enter");
+  await expect(alcohol).toBeFocused();
+  await expect(alcohol).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("alert")).toContainText("Enter a finite decimal");
+  await page.getByLabel("Validation sample").selectOption({ index: 1 });
+  await expect(
+    page.getByRole("heading", { name: "Recorded validation prediction" }),
+  ).toBeVisible();
+  await alcohol.fill("-0.0");
+  await expect(
+    page.getByText("Below the recorded training minimum.").first(),
+  ).toBeVisible();
+  const post = "**/playground/predict";
+  await page.route(
+    post,
+    (route) =>
+      route.fulfill({
+        status: 429,
+        headers: { "Retry-After": "1" },
+        json: { code: "busy", detail: "Both playground slots are busy." },
+      }),
+    { times: 1 },
+  );
+  await predict.click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Both playground slots are busy.",
+  );
+  await expect(alcohol).toHaveValue("-0.0");
+  const response = page.waitForResponse((resp) =>
+    resp.url().endsWith("/playground/predict"),
+  );
+  await predict.click();
+  const receipt = (await (await response).json()).receipt;
+  await page.getByText("Computation receipt", { exact: true }).click();
+  await page.getByRole("button", { name: "Copy computation receipt" }).click();
+  const copied = await page.evaluate(() =>
+    sessionStorage.getItem("copied-receipt"),
+  );
+  expect(JSON.parse(copied!)).toEqual(receipt);
+  await page.route(
+    post,
+    (route) =>
+      route.fulfill({
+        status: 500,
+        json: {
+          code: "invalid_evidence",
+          detail: "Model evidence could not be verified.",
+        },
+      }),
+    { times: 1 },
+  );
+  await predict.click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Model evidence could not be verified.",
+  );
+  await expect(predict).toBeDisabled();
+  await expect(
+    page.getByRole("table", { name: "Computed model probabilities" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Verify again" }).click();
+  await expect(predict).toBeEnabled();
 });

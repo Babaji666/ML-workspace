@@ -84,12 +84,32 @@ export function Icon({
   const Symbol = icons[name];
   return <Symbol size={size} strokeWidth={1.7} aria-hidden="true" />;
 }
-export async function api<T>(path: string, signal?: AbortSignal): Promise<T> {
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+    readonly field?: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function api<T>(
+  path: string,
+  signal?: AbortSignal,
+  body?: string,
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch("/api/v1" + path, {
       signal,
-      headers: { Accept: "application/json" },
+      method: body === undefined ? "GET" : "POST",
+      body,
+      headers:
+        body === undefined
+          ? { Accept: "application/json" }
+          : { Accept: "application/json", "Content-Type": "application/json" },
     });
   } catch (error) {
     if (signal?.aborted || !(error instanceof TypeError)) throw error;
@@ -99,7 +119,7 @@ export async function api<T>(path: string, signal?: AbortSignal): Promise<T> {
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    throw Error(
+    throw new ApiError(
       typeof body?.detail === "string"
         ? body.detail
         : response.status >= 500
@@ -107,6 +127,9 @@ export async function api<T>(path: string, signal?: AbortSignal): Promise<T> {
             response.status +
             ")."
           : "Request failed (HTTP " + response.status + ").",
+      response.status,
+      body?.code,
+      body?.field,
     );
   }
   return response.json();
