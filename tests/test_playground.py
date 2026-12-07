@@ -323,7 +323,7 @@ def test_loopback_partial_upload_disconnect_and_deadline(tmp_path):
     app = create_app(Workspace.initialize(tmp_path / "workspace").root)
     partial = (
         f"POST {PATH}/unused/playground/predict HTTP/1.1\r\nHost: localhost\r\n"
-        "Content-Type: application/json\r\nContent-Length: 100\r\n\r\n{"
+        "Content-Type: application/json\r\nContent-Length: 100\r\nExpect: 100-continue\r\n\r\n"
     ).encode()
     with (
         loopback(app) as port,
@@ -333,12 +333,12 @@ def test_loopback_partial_upload_disconnect_and_deadline(tmp_path):
             socket.create_connection(("127.0.0.1", port), timeout=8) as first,
             socket.create_connection(("127.0.0.1", port), timeout=8) as second,
         ):
-            first.sendall(partial)
-            second.sendall(partial)
-            deadline = time.monotonic() + 3
+            for connection in (first, second):
+                connection.sendall(partial)
+                assert b" 100 " in connection.recv(4096)
+                connection.sendall(b"{")
             path = f"{PATH}/probe/playground"
-            while http.get(path).status_code != 429:
-                assert time.monotonic() < deadline
+            assert http.get(path).status_code == 429
             first.shutdown(socket.SHUT_RDWR)
             first.close()
             deadline = time.monotonic() + 3
