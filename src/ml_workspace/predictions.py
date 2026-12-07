@@ -5,6 +5,7 @@ import hashlib
 import io
 import math
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -56,15 +57,22 @@ def _artifact_digests(run: dict) -> dict[str, str]:
     return {name: digests[name] for name in BOUND_ARTIFACTS}
 
 
+SnapshotObserver = Callable[[int, list[str]], None]
+
+
 def _validate_observed(
-    record: ValidationPredictions, dataset: bytes, columns: list[str], size: int
+    record: ValidationPredictions,
+    dataset: bytes,
+    columns: list[str],
+    size: int,
+    observe: SnapshotObserver | None,
 ) -> None:
     if hashlib.sha256(dataset).hexdigest() != record.dataset_digest:
         raise InvalidInput("Dataset bytes disagree with the validation predictions.")
     expected = {row.row_index: row.observed for row in record.rows}
     count = 0
     try:
-        source = csv.reader(io.StringIO(dataset.decode("utf-8-sig"), newline=""))
+        source = csv.reader(io.TextIOWrapper(io.BytesIO(dataset), encoding="utf-8-sig", newline=""))
         if next(source, None) != columns:
             raise InvalidInput("Dataset columns disagree with the validation predictions.")
         for index, row in enumerate(source):
@@ -73,6 +81,8 @@ def _validate_observed(
                 raise InvalidInput("Dataset row width disagrees with the recorded columns.")
             if index in expected and float(row[-1]) != expected[index]:
                 raise InvalidInput("Observed class disagrees with the dataset snapshot.")
+            if observe is not None:
+                observe(index, row)
     except (UnicodeError, csv.Error, ValueError) as error:
         raise InvalidInput("Invalid classification snapshot.") from error
     if count != size:
@@ -97,7 +107,12 @@ def _validate_metrics(record: ValidationPredictions, metrics: dict) -> None:
 
 
 def _validate(
-    record: ValidationPredictions, run: dict, manifest: Manifest, split: Split, dataset: bytes
+    record: ValidationPredictions,
+    run: dict,
+    manifest: Manifest,
+    split: Split,
+    dataset: bytes,
+    observe: SnapshotObserver | None = None,
 ) -> None:
     if (
         record.run_id != run["id"]
@@ -133,12 +148,19 @@ def _validate(
         dataset,
         [*manifest.features, manifest.target],
         len(split.train) + len(split.validation) + len(split.test),
+        observe,
     )
     _validate_metrics(record, run["metrics"])
 
 
 def read_validation_predictions(
-    run: dict, read: ReadArtifact, dataset: bytes, *, max_classes: int | None = None
+    run: dict,
+    read: ReadArtifact,
+    dataset: bytes,
+    *,
+    max_classes: int | None = None,
+    definition: tuple[Manifest, Split] | None = None,
+    observe: SnapshotObserver | None = None,
 ) -> ValidationPredictions:
     """Verify recorded evidence using a verified blob reader and snapshot bytes."""
     if run["status"] != "COMPLETED":
@@ -146,7 +168,10 @@ def read_validation_predictions(
     record = read_record(run, read, PREDICTIONS_ARTIFACT, ValidationPredictions)
     if max_classes is not None and len(record.labels) > max_classes:
         raise InvalidInput(f"The explorer supports at most {max_classes} recorded classes.")
-    _validate(record, run, read_manifest(run, read), read_split(run, read), dataset)
+    manifest, split = (
+        definition if definition is not None else (read_manifest(run, read), read_split(run, read))
+    )
+    _validate(record, run, manifest, split, dataset, observe)
     return record
 
 

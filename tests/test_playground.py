@@ -185,8 +185,8 @@ def test_availability_evidence_states(trained, monkeypatch):
     original = WorkspaceService.run
     historical = {"remove_export": False, "status": "COMPLETED"}
 
-    def run(service, run_id):
-        record = original(service, run_id)
+    def run(service, run_id, **options):
+        record = original(service, run_id, **options)
         if run_id == tree["id"]:
             record["status"] = historical["status"]
             if historical["remove_export"]:
@@ -234,14 +234,14 @@ def test_loopback_admission_tracks_actual_disconnected_workers(tmp_path, monkeyp
     calls = []
     original = WorkspaceService.run
 
-    def blocked(service, run_id):
+    def blocked(service, run_id, **options):
         calls.append(run_id)
         if run_id in started:
             started[run_id].set()
             assert release.wait(12)
             if run_id == "two":
                 raise OSError("simulated disk failure")
-        return original(service, run_id)
+        return original(service, run_id, **options)
 
     monkeypatch.setattr(WorkspaceService, "run", blocked)
     with loopback(app) as port:
@@ -359,6 +359,7 @@ def test_adapter_interface_supplies_other_feature_and_class_identities(trained, 
 
     class FixtureAdapter:
         artifact_name = "inference-model.v1.json"
+        evidence_names = ()
 
         def load(self, _service, _run):
             def predict(values):
@@ -535,8 +536,8 @@ def test_intact_tree_outside_qualified_profile(trained, tmp_path, monkeypatch, s
     }
     original = WorkspaceService.run
 
-    def view(instance, run_id):
-        record = original(instance, run_id)
+    def view(instance, run_id, **options):
+        record = original(instance, run_id, **options)
         if run_id == run["id"]:
             record["artifacts"] = [
                 replacements.get(entry["name"], entry) for entry in record["artifacts"]
@@ -586,3 +587,67 @@ def test_forbidden_playground_responses_use_the_route_contract(tmp_path, method,
         existing = http.post(f"{PATH}/unused/finish", headers={"Origin": "null"})
         assert existing.status_code == 403
         assert existing.json() == {"detail": "Cross-origin write refused."}
+
+
+def test_inference_skips_unrelated_artifacts(trained, tmp_path, monkeypatch):
+    from ml_workspace import playground
+
+    client, runs, _, _ = trained
+    run = runs["tree"]
+    path = endpoint(run)
+    baseline = client.http.get(path).json()
+    service = WorkspaceService(Workspace.open(tmp_path / "workspace"))
+    model = next(a for a in run["artifacts"] if a["name"] == "model.pkl")
+    with service.database.connect() as conn:
+        conn.executemany(
+            "INSERT INTO artifacts VALUES (?, ?, ?)",
+            [(run["id"], f"extra-{index:05d}", model["digest"]) for index in range(10_000)],
+        )
+    prepare = playground.prepare_model
+
+    def check_projection(service, record):
+        assert len(record["artifacts"]) == 6
+        return prepare(service, record)
+
+    monkeypatch.setattr(playground, "prepare_model", check_projection)
+    assert client.http.get(path).json() == baseline
+    assert len(client.get_run(run["id"])["artifacts"]) == len(run["artifacts"]) + 10_000
+
+    with service.database.connect() as conn:
+        conn.execute("INSERT INTO parameters VALUES (?, 'unexpected', 'true')", (run["id"],))
+    rejected = client.http.get(path)
+    assert rejected.status_code == 500
+    assert rejected.json()["code"] == "invalid_evidence"
+
+
+def test_inference_parses_manifest_and_split_once(trained, monkeypatch):
+    from ml_workspace import comparison
+
+    client, runs, _, _ = trained
+    parse = comparison.read_record
+    counts = {"manifest.json": 0, "split.json": 0}
+
+    def counted(run, read, name, schema):
+        if name in counts:
+            counts[name] += 1
+        return parse(run, read, name, schema)
+
+    monkeypatch.setattr(comparison, "read_record", counted)
+    assert client.http.get(endpoint(runs["tree"])).status_code == 200
+    assert counts == {"manifest.json": 1, "split.json": 1}
+
+
+def test_inference_traverses_snapshot_once(trained, monkeypatch):
+    import csv
+
+    client, runs, _, _ = trained
+    reader = csv.reader
+    calls = []
+
+    def counted(*args, **kwargs):
+        calls.append(1)
+        return reader(*args, **kwargs)
+
+    monkeypatch.setattr(csv, "reader", counted)
+    assert client.http.get(endpoint(runs["tree"])).status_code == 200
+    assert len(calls) == 1

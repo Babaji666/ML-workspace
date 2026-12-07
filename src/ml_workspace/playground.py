@@ -15,7 +15,7 @@ from starlette.requests import ClientDisconnect
 
 from ml_workspace.bounded_json import check_depth, unique_fields
 from ml_workspace.errors import IntegrityFailure, InvalidInput, NotFound
-from ml_workspace.playground_models import PreparedModel, prepare_model
+from ml_workspace.playground_models import PreparedModel, inference_artifact_names, prepare_model
 from ml_workspace.service import WorkspaceService
 
 MAX_REQUEST_BYTES = 8192
@@ -169,7 +169,8 @@ class Playground:
 
     def _work(self, run_id: str, payload: dict | None) -> JSONResponse:
         try:
-            model = prepare_model(self.service, self.service.run(run_id))
+            run = self.service.run(run_id, artifact_names=inference_artifact_names())
+            model = prepare_model(self.service, run)
             if isinstance(model, str):
                 if payload is not None:
                     raise PlaygroundError(

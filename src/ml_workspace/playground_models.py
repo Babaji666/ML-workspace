@@ -15,6 +15,7 @@ from ml_workspace.inference_model import (
     load_model,
 )
 from ml_workspace.prediction_explorer import MIB, _verified_bytes
+from ml_workspace.predictions import PREDICTIONS_ARTIFACT
 from ml_workspace.reproduce import (
     WINE_TRAINING_SOURCES,
     source_digest,
@@ -84,6 +85,7 @@ class PreparedModel:
 
 class ModelAdapter(Protocol):
     artifact_name: str
+    evidence_names: tuple[str, ...]
 
     def load(self, service: WorkspaceService, run: dict) -> PreparedModel | Unavailable: ...
 
@@ -92,6 +94,14 @@ class ModelAdapter(Protocol):
 
 class WineTreeAdapter:
     artifact_name = EXPORT_NAME
+    evidence_names = (
+        "manifest.json",
+        "split.json",
+        "model.pkl",
+        PREDICTIONS_ARTIFACT,
+        "train.py",
+        "reproduce.py",
+    )
 
     def load(self, service: WorkspaceService, run: dict) -> PreparedModel | Unavailable:
         try:
@@ -170,6 +180,18 @@ class WineTreeAdapter:
 
 
 ADAPTERS: tuple[ModelAdapter, ...] = (WineTreeAdapter(),)
+
+
+def inference_artifact_names() -> tuple[str, ...]:
+    return tuple(
+        sorted(
+            {
+                name
+                for adapter in ADAPTERS
+                for name in (adapter.artifact_name, *adapter.evidence_names)
+            }
+        )
+    )
 
 
 def prepare_model(service: WorkspaceService, run: dict) -> PreparedModel | Unavailable:

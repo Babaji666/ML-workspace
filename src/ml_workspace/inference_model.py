@@ -1,7 +1,5 @@
 """Bounded numerical evidence for the qualified Wine decision tree."""
 
-import csv
-import io
 import json
 import math
 import struct
@@ -275,8 +273,20 @@ def load_model(service: WorkspaceService, run: dict) -> VerifiedModel | None:
         raise InvalidInput("Numerical export disagrees with the supported Wine recipe.")
 
     data = _verified_bytes(service, run["dataset_version"], 8 * MIB)
-    predictions = read_validation_predictions(run, read, data, max_classes=3)
-    verify_snapshot_predictions(record, data, split.train, predictions.rows)
+    selected = set(split.train) | set(split.validation)
+    vectors = {}
+
+    def observe(index: int, row: list[str]) -> None:
+        if index in selected:
+            vector = [float(value) for value in row[:-1]]
+            if not all(math.isfinite(value) for value in vector):
+                raise InvalidInput("Invalid numeric features in the Wine snapshot.")
+            vectors[index] = vector
+
+    predictions = read_validation_predictions(
+        run, read, data, max_classes=3, definition=(manifest, split), observe=observe
+    )
+    verify_snapshot_predictions(record, vectors, split.train, predictions.rows)
     parameters = manifest.parameters
     if (
         parameters != _QUALIFIED_PARAMETERS
@@ -291,26 +301,10 @@ def load_model(service: WorkspaceService, run: dict) -> VerifiedModel | None:
     return VerifiedModel(record, entry["digest"])
 
 
-def verify_snapshot_predictions(record, snapshot, training_indices, predictions) -> None:
-    # Parse numeric features only for training bounds and recorded validation rows.
-    validation = {row.row_index for row in predictions}
-    training = set(training_indices)
-    selected = training | validation
-    vectors = {}
-    rows = csv.reader(io.StringIO(snapshot.decode("utf-8-sig"), newline=""))
-    next(rows)
-    try:
-        for index, row in enumerate(rows):
-            if index in selected:
-                vector = [float(value) for value in row[:-1]]
-                if not all(math.isfinite(value) for value in vector):
-                    raise ValueError("Non-finite snapshot feature")
-                vectors[index] = vector
-    except (ValueError, csv.Error) as error:
-        raise InvalidInput("Invalid numeric features in the Wine snapshot.") from error
+def verify_snapshot_predictions(record, vectors, training_indices, predictions) -> None:
     for bounds, observed in zip(
         record.training_ranges,
-        zip(*(vectors[index] for index in training), strict=True),
+        zip(*(vectors[index] for index in training_indices), strict=True),
         strict=True,
     ):
         if (bounds.min, bounds.max) != (min(observed), max(observed)):

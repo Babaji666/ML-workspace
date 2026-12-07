@@ -52,12 +52,16 @@ class WorkspaceService:
 
     def dataset_version(self, version_id: str) -> dict:
         with self.database.connect() as connection:
-            row = connection.execute(
-                """SELECT v.*, d.name AS dataset_name, b.size_bytes
-                FROM dataset_versions v JOIN datasets d ON d.id = v.dataset_id
-                JOIN blobs b ON b.digest = v.digest WHERE v.id = ?""",
-                (version_id,),
-            ).fetchone()
+            return self._dataset_version(connection, version_id)
+
+    @staticmethod
+    def _dataset_version(connection, version_id: str) -> dict:
+        row = connection.execute(
+            """SELECT v.*, d.name AS dataset_name, b.size_bytes
+            FROM dataset_versions v JOIN datasets d ON d.id = v.dataset_id
+            JOIN blobs b ON b.digest = v.digest WHERE v.id = ?""",
+            (version_id,),
+        ).fetchone()
         if row is None:
             raise NotFound("Dataset version does not exist.")
         return {**dict(row), "format": "csv", "encoding": "utf-8-sig", "delimiter": ","}
@@ -132,8 +136,9 @@ class WorkspaceService:
             )
         return json.loads(self.read_artifact(child["id"], "reproduction.json"))
 
-    def run(self, run_id: str) -> dict:
+    def run(self, run_id: str, *, artifact_names: tuple[str, ...] | None = None) -> dict:
         with self.database.connect() as connection:
+            connection.execute("BEGIN")
             row = connection.execute(
                 """SELECT r.*, e.name AS experiment_name FROM runs r
                 JOIN experiments e ON e.id = r.experiment_id WHERE r.id = ?""",
@@ -151,20 +156,28 @@ class WorkspaceService:
                 item["name"]: item["value"]
                 for item in connection.execute("SELECT * FROM metrics WHERE run_id = ?", (run_id,))
             }
+            artifact_filter = ""
+            bindings = (run_id,)
+            if artifact_names is not None:
+                placeholders = ", ".join("?" for _ in artifact_names)
+                artifact_filter = f" AND a.name IN ({placeholders})"
+                bindings += artifact_names
             artifacts = [
                 dict(item)
                 for item in connection.execute(
-                    """SELECT a.name, a.digest, b.size_bytes FROM artifacts a
-                JOIN blobs b ON a.digest = b.digest WHERE run_id = ? ORDER BY a.name""",
-                    (run_id,),
+                    f"""SELECT a.name, a.digest, b.size_bytes FROM artifacts a
+                JOIN blobs b ON a.digest = b.digest WHERE run_id = ?{artifact_filter}
+                ORDER BY a.name""",
+                    bindings,
                 )
             ]
+            dataset = self._dataset_version(connection, row["dataset_version_id"])
         return {
             **dict(row),
             "parameters": parameters,
             "metrics": metrics,
             "artifacts": artifacts,
-            "dataset_version": self.dataset_version(row["dataset_version_id"]),
+            "dataset_version": dataset,
         }
 
     def log_values(self, run_id: str, parameters: dict, metrics: dict) -> dict:
