@@ -175,6 +175,53 @@ test("synthetic capabilities drive fields, class labels and stale results", asyn
   });
   await expect(table.getByRole("rowheader", { name: "ready" })).toBeVisible();
   await expect(table.getByRole("rowheader", { name: "pending" })).toBeVisible();
+
+  const other = items.find((item) => item.id !== run.id);
+  await page.route("**/runs/" + other.id + "/playground", (route) =>
+    route.fulfill({
+      json: {
+        state: "available",
+        run_id: other.id,
+        family: "another-fixture",
+        model_reference: "other-model",
+        model_digest: "c".repeat(64),
+        evaluator_revision: "other-v1",
+        classes: ["low", "high"],
+        capabilities: {
+          output_kind: "classification",
+          validation_samples: false,
+        },
+        features: [{ name: "pressure", training_min: 0, training_max: 10 }],
+        range_partition: "train",
+      },
+    }),
+  );
+  let finishOld!: () => void;
+  const oldResponse = new Promise<void>((resolve) => {
+    finishOld = resolve;
+  });
+  await page.route(
+    "**/runs/" + run.id + "/playground/predict",
+    async (route) => {
+      await oldResponse;
+      await route.fulfill({ json: result }).catch(() => {});
+    },
+    { times: 1 },
+  );
+  const oldSubmission = page.waitForRequest((request) =>
+    request.url().endsWith("/playground/predict"),
+  );
+  await page.getByRole("button", { name: "Predict", exact: true }).click();
+  await oldSubmission;
+  await page.evaluate((id) => {
+    location.hash = "#/runs/" + id + "?tab=playground";
+  }, other.id);
+  await expect(page.getByLabel("Pressure", { exact: true })).toBeVisible();
+  finishOld();
+  await expect(table).toHaveCount(0);
+  await expect(page.getByLabel("Signal strength", { exact: true })).toHaveCount(
+    0,
+  );
 });
 
 test("playground keeps inputs on busy and copies the exact server receipt", async ({

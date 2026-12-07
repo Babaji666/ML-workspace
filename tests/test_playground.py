@@ -47,6 +47,8 @@ def test_available_and_unqualified(trained):
 
 @pytest.mark.parametrize("child", [False, True])
 def test_receipts_and_sklearn_parity(trained, child):
+    import numpy as np
+
     client, runs, fitted, _ = trained
     run = runs["tree"]
     if child:
@@ -61,6 +63,24 @@ def test_receipts_and_sklearn_parity(trained, child):
     for index in split["test"]:
         assert client.http.get(f"{PATH}/{run['id']}/predictions/{index}").status_code == 404
 
+    classifier = model[-1]
+    boundaries = []
+    for node, feature in enumerate(classifier.tree_.feature):
+        if feature < 0:
+            continue
+        reached = classifier.decision_path(training)[:, node].toarray().ravel() != 0
+        threshold = classifier.tree_.threshold[node]
+        narrowed = np.float32(threshold)
+        for value in (
+            threshold,
+            np.nextafter(threshold, np.inf),
+            np.nextafter(narrowed, np.float32(-np.inf)),
+            np.nextafter(narrowed, np.float32(np.inf)),
+        ):
+            probe = training[reached][0].copy()
+            probe[feature] = value
+            boundaries.append(probe.tolist())
+
     for vector in [
         *[
             [
@@ -71,7 +91,7 @@ def test_receipts_and_sklearn_parity(trained, child):
             ]
             for item in rows
         ],
-        *training[:8].tolist(),
+        *boundaries,
     ]:
         values = dict(zip(names, vector, strict=True))
         response = client.http.post(path + "/predict", json=body(meta, values))
@@ -111,6 +131,18 @@ def test_signed_zero_and_request_boundaries(trained):
     signed = client.http.post(post, content=negative, headers=headers).json()["receipt"]
     assert signed["inputs"][0]["binary64_hex"] == "-0x0.0p+0"
     assert signed["input_sha256"] != positive["input_sha256"]
+    underflow = negative.replace(b":-0", b":-1e-400")
+    equivalent = client.http.post(post, content=underflow, headers=headers).json()["receipt"]
+    assert equivalent["input_sha256"] == signed["input_sha256"]
+    one = raw.replace(f'"{name}":0'.encode(), f'"{name}":1e0'.encode())
+    adjacent = one.replace(b":1e0", b":1.0000000000000002")
+    first, second = [
+        client.http.post(post, content=data, headers=headers).json()["receipt"]
+        for data in (one, adjacent)
+    ]
+    assert first["input_sha256"] != second["input_sha256"]
+    assert first["probabilities"] == second["probabilities"]
+    assert first["predicted_class"] == second["predicted_class"]
     for size in (8191, 8192, 8193):
         padded = raw.ljust(size, b" ")
         response = client.http.post(
@@ -369,6 +401,7 @@ def test_archived_playground_is_read_only(tmp_path, environment):
     import shutil
     import sqlite3
     from contextlib import closing
+
     from fastapi.testclient import TestClient
 
     archived = os.environ.get(environment)
@@ -424,3 +457,37 @@ def test_corrupt_export_returns_integrity_error(trained, tmp_path):
     assert response.status_code == 500
     assert response.json()["code"] == "invalid_evidence"
     assert "receipt" not in response.json()
+
+
+def test_playground_wire_preserves_tied_tree_output(trained, monkeypatch):
+    import numpy as np
+    from sklearn.tree import DecisionTreeClassifier
+
+    from ml_workspace import playground_models
+    from ml_workspace.inference_model import VerifiedModel, parse_export
+
+    client, runs, _, _ = trained
+    tree = runs["tree"]
+    path = endpoint(tree)
+    reference = DecisionTreeClassifier(max_depth=3, random_state=42)
+    inputs = np.zeros((6, 13))
+    reference.fit(inputs, [2, 1, 0, 2, 1, 0])
+    artifact = next(
+        entry for entry in tree["artifacts"] if entry["name"] == "inference-model.v1.json"
+    )
+    export = json.loads(client.artifact_bytes(tree["id"], artifact["name"]))
+    export["nodes"] = [{"kind": "leaf", "probabilities": reference.tree_.value[0, 0].tolist()}]
+    fixture = VerifiedModel(parse_export(json.dumps(export).encode()), artifact["digest"])
+    monkeypatch.setattr(playground_models, "load_model", lambda _service, _run: fixture)
+    meta = client.http.get(path).json()
+    prediction = client.http.post(
+        path + "/predict",
+        json=body(meta, dict.fromkeys((f["name"] for f in meta["features"]), 0)),
+    )
+    assert prediction.status_code == 200
+    receipt = prediction.json()["receipt"]
+    assert receipt["predicted_class"] == reference.predict(inputs[:1])[0] == 0
+    assert [item["class"] for item in receipt["probabilities"]] == reference.classes_.tolist()
+    assert [item["value"] for item in receipt["probabilities"]] == pytest.approx(
+        reference.predict_proba(inputs[:1])[0], abs=1e-12, rel=0
+    )
