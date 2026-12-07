@@ -428,3 +428,53 @@ The installed-wheel Wine benchmark used five warm-ups and 100 interleaved in-pro
 The 25 ms warm p95 threshold is an investigation trigger for the local Wine workload. The measurements are specific to this host and workload.
 
 [Before and after viewport screenshots](images/prediction-maintenance/README.md) cover both themes at mobile and desktop widths. Local commits `42748c0` (baseline regressions), `8b98de2` (single-run inspection and matrix navigation) and `d6d3d29` (paired comparison, controls and bundle), and `1293c33` (equal-width probability bars). Main and `v0.2.0rc6` remain at `e2efaf9`. Stage 6 independent installation and participant evaluation remain open. Stage 7.4 awaits separate approval.
+
+## 2026-12-07 · Stage 7.4a–b numerical inference evidence
+
+Started at accepted commit `6a79ad7` on `development/stage-7`. The decision tree records a versioned numerical export before a supported new original or rerun completes. The reader verifies bounded artifact bytes, source and dataset bindings, topology, training ranges and parity with recorded validation evidence. The held-out rows remain excluded. The registered `model.pkl` digest is a provenance field. The reader never opens the binary. See [the contract and proposed transport bounds](decisions/007-numerical-inference-evidence.md).
+
+### Independent qualification
+
+Tested Python 3.12.10, scikit-learn 1.9.1 and NumPy 2.5.5. The tree matched 36/36 validation classes with maximum probability error 0 on both the original and the child. Threshold probes covered neighboring binary32 values, several distinct binary64 values mapping to the same binary32 and paths that a binary64-only implementation would route differently. Additional checks covered all leaves, the fitted tie rule, signs of zero, binary32 extrema and subnormals, overflow, class ordering and malformed state. These are finite checks for the tested build and recipes.
+
+The logistic candidate matched 36/36 validation classes with maximum probability error 2.22e-16 on both the original and the child. The validation rows alone would have missed the following failures. Both inputs are in the declared finite domain. Exact class agreement and the 1e-12 absolute probability tolerance remain the gates.
+
+| Probe | scikit-learn class | Candidate class | Maximum probability error |
+| --- | ---: | ---: | ---: |
+| Near a tied class score | 1 | 2 | 1.11e-16 |
+| Extreme finite features | 0 | 2 | 0.5 |
+
+Inputs in the feature order documented in the contract:
+
+```text
+[12.85, 3.27, 2.58, 22.0, 106.0, 1.65, 0.6, 0.6, 0.96, 5.58, 1.306555990358805, 2.11, 570.0]
+[1.305e21, 1.73e20, 2.04e20, 1.24e21, 9.2e21, 2.7200000000000003e20, 3.27e20, 1.7000000000000002e19, 2.91e20, 7.2e20, -5.391050663354805e20, 2.91e20, 1.15e23]
+```
+
+The candidate uses the fitted scaler, sums binary64 coefficient products in feature order, adds the intercept, takes the first maximum and computes maximum-shifted softmax. The extreme input produced probabilities [0.5, 0, 0.5] in scikit-learn and [0, 0, 1] with the candidate. The candidate stays unqualified. New logistic originals and children still record their usual evidence and completed reruns reproduced both reported scores with zero error.
+
+### Tests, audit and compatibility
+
+- The first eight new tests failed on the accepted base. The numerical loader and historical digest constant were absent, no export was saved and the required-upload failure could not be triggered. After implementation, these tests and the additional tied-leaf and rehashed-content checks passed. Ruff initially found test import placement and ordering issues. The imports were corrected and Ruff lint and format passed.
+- The full Python suite passed 103 tests in 60.05 seconds with one existing Starlette TestClient deprecation warning. The complete Playwright suite passed 63 tests in 1.4 minutes, including the existing light and dark desktop/mobile accessibility matrix. The four-SELECT Explorer regression, paired Wine disagreement count, and existing origin and localhost safeguards passed. No new playground browser or transport tests apply before routes and UI are implemented.
+- Malformed and oversized evidence, topology, source and run linkage, ranges, rehashed but incorrect numerical state, and failure lifecycle passed on disposable workspaces. The loader test rejected any open of the registered model binary. Old source allowlists were retained and the accepted Stage 7 normalized worker digest `6cdb60c74f37a8c8b8d1c04b735c55f99a5d74ee59e6861edb6939f51fb5ebf2` is now explicit. The development worker was `646e93d0ceb40232e7f2e6bd6bc16cbbc5b3f61805b58b0a263f59639bd2081d`. The browser preflight rejected the archived worker before workspace startup.
+- Archived rc6 and pre-7.4 Stage 7 originals and children remained eligible for supported reruns. Read-only rehearsal on disposable copies preserved the logical SQL dump, schema 5 and all blob hashes for three rc6 runs (10 blobs), four pre-7.4 runs (15 blobs), and four 7.4 runs (17 blobs). Storage was healthy for all three copies. Historical data had no numerical exports. The new tree original and rerun both had independently verified exports.
+- Prettier, TypeScript/Vite and the offline uv lock check passed. The development environment had no pip module or standalone msgpack. The dependency checks were rerun with uv and the cache reader with the existing Python pip-vendored decoder. The installed development, base-wheel and ML-wheel dependency checks passed. Offline npm audit reported zero findings. The 32 exact installed third-party Python versions had zero findings in cached December 6 PyPI responses. Live advisory refresh was unavailable under the freeze.
+- The wheel built from the sdist matched all 11 static files and 5 migrations by path and SHA-256. The packaged numerical modules matched the checkout. In an isolated ML wheel install, the sdist example and supported reruns produced the expected completed runs. The base wheel read and evaluated both tree exports with scikit-learn absent. The workspace remained healthy.
+
+### Measurements
+
+Wheel A was the accepted checkout build, B the numerical export build. Fresh-process A–B–B–A alternation used the same interpreter, dependencies and copied pre-7.4 Wine workspace. Each pair summary transport used five warm-up requests and 100 timed requests. Cold is the first request after starting its transport and may still benefit from the OS cache.
+
+| Build | In-process cold / median / p95, ms | Loopback cold / median / p95, ms |
+| --- | --- | --- |
+| A | 34.65 / 4.68 / 5.88 | 12.51 / 4.21 / 4.87 |
+| B | 27.07 / 4.59 / 5.65 | 12.63 / 4.01 / 4.60 |
+| B | 62.90 / 4.60 / 5.56 | 11.43 / 4.15 / 4.86 |
+| A | 22.46 / 4.56 / 5.41 | 10.12 / 4.33 / 5.59 |
+
+The earlier latency increase remains open. The quiet A–B comparison did not reproduce it and cannot establish its cause. The 25 ms warm p95 investigation trigger remains in use.
+
+Base-wheel internal verification of the 3,152-byte export measured 1.49 ms median and 1.60 ms p95. Parsing a valid export padded to 64 KiB measured 0.44 ms median and 0.49 ms p95. Numerical evaluation averaged 2.56 microseconds over 20,000 calls. Two threads ran 40 verified reads and cap-size parses each. Traced Python allocations peaked at 528,810 bytes. Process working set moved from 60,284,928 to 60,895,232 bytes, with a lifetime peak of 64,577,536 bytes. These are internal measurements on this host. Route-level admission, network latency and overload behavior await implementation.
+
+Local commits `f6038a8` (failing export and historical regressions) and `85cd09d` (qualified tree artifact and verification). Main and `v0.2.0rc6` are frozen at `e2efaf9`. Stage 6 independent installation and participant evaluation remain open. Stage 7.4c requires owner approval.
