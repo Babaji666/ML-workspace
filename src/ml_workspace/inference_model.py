@@ -48,6 +48,38 @@ _FINITE = Annotated[float, Field(allow_inf_nan=False)]
 _THREE_PROBABILITIES = Annotated[list[Probability], Field(min_length=3, max_length=3)]
 
 
+# Recorded settings from the independently qualified scikit-learn build.
+# Compare recorded metadata without importing an ML runtime in the reader.
+_QUALIFIED_PARAMETERS = {
+    "ccp_alpha": 0.0,
+    "class_weight": None,
+    "criterion": "gini",
+    "max_depth": 3,
+    "max_features": None,
+    "max_leaf_nodes": None,
+    "min_impurity_decrease": 0.0,
+    "min_samples_leaf": 1,
+    "min_samples_split": 2,
+    "min_weight_fraction_leaf": 0.0,
+    "monotonic_cst": None,
+    "random_state": 42,
+    "splitter": "best",
+}
+_QUALIFIED_PACKAGES = {
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "joblib": "1.6.0",
+    "threadpoolctl": "3.8.0",
+}
+_QUALIFIED_PYTHON = "3.12.10"
+_QUALIFIED_PLATFORM = "Windows-11-10.0.26300-SP0"
+
+
+class UnqualifiedTreeProfile(InvalidInput):
+    """The verified Wine evidence is outside the tested training profile."""
+
+
 class TrainingRange(Record):
     min: _FINITE
     max: _FINITE
@@ -233,7 +265,6 @@ def load_model(service: WorkspaceService, run: dict) -> VerifiedModel | None:
         manifest.classifier != "DecisionTreeClassifier"
         or manifest.preprocessing != "passthrough"
         or manifest.preprocessing_parameters != {}
-        or manifest.parameters.get("max_depth") != 3
         or manifest.target != "cultivar"
         or manifest.seed != 42
         or run["parameters"] != {"model": "tree", "seed": 42}
@@ -246,6 +277,17 @@ def load_model(service: WorkspaceService, run: dict) -> VerifiedModel | None:
     data = _verified_bytes(service, run["dataset_version"], 8 * MIB)
     predictions = read_validation_predictions(run, read, data, max_classes=3)
     verify_snapshot_predictions(record, data, split.train, predictions.rows)
+    parameters = manifest.parameters
+    if (
+        parameters != _QUALIFIED_PARAMETERS
+        or any(
+            type(parameters[key]) is not type(value) for key, value in _QUALIFIED_PARAMETERS.items()
+        )
+        or manifest.python != _QUALIFIED_PYTHON
+        or manifest.platform != _QUALIFIED_PLATFORM
+        or manifest.packages != _QUALIFIED_PACKAGES
+    ):
+        raise UnqualifiedTreeProfile("Wine tree training profile is outside qualification.")
     return VerifiedModel(record, entry["digest"])
 
 

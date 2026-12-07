@@ -136,6 +136,15 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
 
     @app.middleware("http")
     async def check_local_request(request: Request, call_next):
+        # The Playground routes apply stricter local access checks and return
+        # their own error envelope. Other endpoints keep the existing policy.
+        parts = request.url.path.split("/")
+        if len(parts) >= 6 and parts[:4] == ["", "api", "v1", "runs"] and parts[4]:
+            if (request.method, parts[5:]) in (
+                ("GET", ["playground"]),
+                ("POST", ["playground", "predict"]),
+            ):
+                return await call_next(request)
         if local_port is not None and request.url.hostname not in LOOPBACK_HOSTS:
             return JSONResponse(status_code=403, content={"detail": "Use the local workspace URL."})
         origin = request.headers.get("origin")

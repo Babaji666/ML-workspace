@@ -491,3 +491,98 @@ def test_playground_wire_preserves_tied_tree_output(trained, monkeypatch):
     assert [item["value"] for item in receipt["probabilities"]] == pytest.approx(
         reference.predict_proba(inputs[:1])[0], abs=1e-12, rel=0
     )
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value"),
+    [
+        ("parameters", "criterion", "entropy"),
+        ("parameters", "min_samples_leaf", 2),
+        ("packages", "scikit-learn", "1.9.0"),
+        ("packages", "scipy", "1.18.0"),
+        (None, "python", "3.12.9"),
+        (None, "platform", "Linux-test"),
+    ],
+)
+def test_intact_tree_outside_qualified_profile(trained, tmp_path, monkeypatch, section, key, value):
+    from io import BytesIO
+
+    client, runs, _, _ = trained
+    run = runs["tree"]
+    path = endpoint(run)
+    metadata = client.http.get(path).json()
+    service = WorkspaceService(Workspace.open(tmp_path / "workspace"))
+    variants = {
+        name: json.loads(client.artifact_bytes(run["id"], name))
+        for name in ("manifest.json", "validation-predictions.v1.json", "inference-model.v1.json")
+    }
+    manifest, predictions, export = variants.values()
+    (manifest if section is None else manifest[section])[key] = value
+
+    def store(name, record):
+        raw = json.dumps(record).encode("utf-8")
+        digest, size = service.store.put(BytesIO(raw))
+        return {"name": name, "digest": digest, "size_bytes": size}
+
+    manifest_entry = store("manifest.json", manifest)
+    predictions["artifact_digests"]["manifest.json"] = manifest_entry["digest"]
+    predictions_entry = store("validation-predictions.v1.json", predictions)
+    export["artifact_digests"]["manifest.json"] = manifest_entry["digest"]
+    export["artifact_digests"][predictions_entry["name"]] = predictions_entry["digest"]
+    export_entry = store("inference-model.v1.json", export)
+    replacements = {
+        entry["name"]: entry for entry in (manifest_entry, predictions_entry, export_entry)
+    }
+    original = WorkspaceService.run
+
+    def view(instance, run_id):
+        record = original(instance, run_id)
+        if run_id == run["id"]:
+            record["artifacts"] = [
+                replacements.get(entry["name"], entry) for entry in record["artifacts"]
+            ]
+        return record
+
+    monkeypatch.setattr(WorkspaceService, "run", view)
+    response = client.http.get(path)
+    assert response.status_code == 200
+    assert response.json() == {
+        "state": "unavailable",
+        "run_id": run["id"],
+        "reason": "recipe_unsupported",
+    }
+    result = client.http.post(path + "/predict", json=body(metadata, {}))
+    assert result.status_code == 409
+    assert result.json()["reason"] == "recipe_unsupported"
+
+    # A contradictory export stays invalid even when the profile is outside qualification.
+    export["run_id"] = "another-run"
+    replacements[export_entry["name"]] = store(export_entry["name"], export)
+    response = client.http.get(path)
+    assert response.status_code == 500
+    assert response.json()["code"] == "invalid_evidence"
+
+
+@pytest.mark.parametrize(
+    ("method", "suffix", "headers"),
+    [
+        ("GET", "", {"Origin": "null"}),
+        ("POST", "/predict", {"Origin": "https://example.invalid"}),
+        ("GET", "", {"Host": "example.invalid"}),
+        ("POST", "/predict", {"Host": "example.invalid"}),
+    ],
+)
+def test_forbidden_playground_responses_use_the_route_contract(tmp_path, method, suffix, headers):
+    from fastapi.testclient import TestClient
+
+    root = Workspace.initialize(tmp_path / "workspace").root
+    with TestClient(create_app(root, local_port=8100), base_url="http://localhost:8100") as http:
+        response = http.request(method, f"{PATH}/unused/playground" + suffix, headers=headers)
+        assert response.status_code == 403
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json()["code"] == "local_request_required"
+        assert isinstance(response.json()["detail"], str)
+
+        existing = http.post(f"{PATH}/unused/finish", headers={"Origin": "null"})
+        assert existing.status_code == 403
+        assert existing.json() == {"detail": "Cross-origin write refused."}

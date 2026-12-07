@@ -201,7 +201,13 @@ class Playground:
         origins = request.headers.getlist("origin")
         origin = f"{request.url.scheme}://{request.url.netloc}"
         if request.url.hostname not in loopback_hosts or (origins and origins != [origin]):
-            return _respond({"detail": "Use the same local workspace origin."}, 403)
+            return _respond(
+                {
+                    "code": "local_request_required",
+                    "detail": "Use the same local workspace origin.",
+                },
+                403,
+            )
         if not self.slots.acquire(blocking=False):
             return _respond(
                 {"code": "busy", "detail": "Both playground slots are busy."},

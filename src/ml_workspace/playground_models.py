@@ -10,6 +10,7 @@ from ml_workspace.inference_model import (
     EVALUATOR_REVISION,
     EXPORT_NAME,
     FEATURES,
+    UnqualifiedTreeProfile,
     evaluate,
     load_model,
 )
@@ -84,7 +85,7 @@ class PreparedModel:
 class ModelAdapter(Protocol):
     artifact_name: str
 
-    def load(self, service: WorkspaceService, run: dict) -> PreparedModel: ...
+    def load(self, service: WorkspaceService, run: dict) -> PreparedModel | Unavailable: ...
 
     def absence(self, service: WorkspaceService, run: dict) -> Unavailable | None: ...
 
@@ -92,8 +93,11 @@ class ModelAdapter(Protocol):
 class WineTreeAdapter:
     artifact_name = EXPORT_NAME
 
-    def load(self, service: WorkspaceService, run: dict) -> PreparedModel:
-        model = load_model(service, run)
+    def load(self, service: WorkspaceService, run: dict) -> PreparedModel | Unavailable:
+        try:
+            model = load_model(service, run)
+        except UnqualifiedTreeProfile:
+            return "recipe_unsupported"
         if model is None:
             raise InvalidInput("Missing numerical export.")
         record = model.record
