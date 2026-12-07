@@ -531,3 +531,63 @@ One candidate batch in the first run hit 26.35 ms in-process p95. The repeat did
 The overload measurement initially timed out waiting for both sockets to enter the upload reader. The successful repeat synchronized on each server's HTTP 100 Continue reply. The loopback regression uses the same signal. The first accepted metadata reply after disconnect took 7.61 ms. Two clients completed 40 requests each at the 8,192-byte cap. Traced Python allocations peaked at 786,023 bytes. Working set grew from 66,449,408 to 69,410,816 bytes, with a process lifetime peak of 69,554,176 bytes. Results are local measurements, including application and transport overhead.
 
 Local implementation commits `88a4639`, `696d5fc`, `989e4a3`, `bd6d098` and `fd036f5` preserve the GitHub freeze. Main and `v0.2.0rc6` remain at `e2efaf9`. Further stages require explicit approval.
+
+
+## 2026-12-07 · Stage 7.4d consolidated Playground qualification
+
+Started at `021de16` on `development/stage-7`. The [training profile](decisions/007-numerical-inference-evidence.md#consolidated-qualification) now checks all recorded estimator settings, Python, Windows build and five ML package versions after evidence integrity and numerical reconciliation. A coherent out-of-profile tree uses `recipe_unsupported`. Contradictory evidence retains the integrity error. Local Playground refusals use `403`, `local_request_required` and `Cache-Control: no-store`. Regression tests preserve the existing refusal envelope on other write endpoints.
+
+The dashboard keeps the last loaded sample and its editable values while a replacement is pending. Failure gives a retry for the requested row. Editing cancels pending replacement. The result renders only when the active request and model identities agree and every ordered receipt input matches the submitted binary64 identity. An unsupported output kind has a readable unavailable state. Wine decision tree remains the sole registration. Logistic remains available for training, evaluation and supported reruns.
+
+### Failures and corrections
+
+- The accepted backend failed ten new cases. Six intact out-of-profile records were incorrectly available. Four local access refusals lacked the consistent code or cache directive. All ten passed after the correction. The profile tests include a conflicting run ID on the re-bound export and verify it remains invalid.
+- The accepted browser failed the sample replacement and signed-zero receipt regressions. A later focused pass verified those fixes and reproduced the missing unsupported-output state. The final test run passed all three cases. The synthetic positive response now carries the exact submitted rounded binary64 identity.
+- Ruff initially flagged one response line for length. The formatter corrected it. Prettier initially disagreed because the file write ran from the repository root. Writing and checking from the frontend directory passed. The archived browser-worker preflight refused the archived installation as expected.
+
+### Safety and verification
+
+| Area | Actual result |
+| --- | --- |
+| Environment | CPython 3.12.10, editable package resolved to this checkout, declared package version 0.2.0rc6, worker fingerprint `646e93d0ceb40232e7f2e6bd6bc16cbbc5b3f61805b58b0a263f59639bd2081d`. The installed environments used the same worker source. |
+| Scientific correctness | Full suite passed exact tree class parity and absolute tolerance `1e-12` with zero relative tolerance for original and child. Tests cover all 36 validation rows, reachable leaves, threshold probes and ties. The 36 held-out lookups return 404. The Wine pair still has three disagreements. Both logistic workflows passed. |
+| Security and resources | Streaming 8,191/8,192/8,193-byte tests, strict JSON and model identity, evidence corruption, same-origin refusal and capped reads passed. Real loopback tests passed five-second upload timeout, read disconnect, two-slot admission, worker disconnect/exception, immediate overload and later recovery. The numeric reader verifies registered bindings without opening the binary or executing stored source. |
+| Historical records | The suite exercised archives including an rc6 child used as a parent. An independent installed-base-wheel read rehearsal preserved logical SQL and all blob hashes across rc6 (3 runs, 10 blobs), pre-7.4 (4 runs, 15 blobs), and 7.4 (4 runs, 17 blobs), with schema 5 and healthy storage. Explorer still uses four queries with no per-row artifact reads. |
+| Regression suites | **126 Python passed in 173.56 s**, with historical fixtures enabled and one existing Starlette TestClient warning. **75 Playwright passed in 2.6 min**, including both Playground themes at 360 and 1366 px, axe and the existing application accessibility matrix. The isolated installed base wheel passed real 200% Chromium zoom at 391 effective CSS px, keyboard error focus, and receipt display for positive and negative zero, signed underflow, subnormals and adjacent normal values. |
+| Build and packaging | Ruff lint and format, Prettier, TypeScript/Vite and offline uv lock passed. The development, isolated base and ML-extra environments passed dependency compatibility. The wheel built from the sdist matched 11 static files, 5 migrations and the numerical modules. ML extra trained and reran both reference families from the packaged example. The base wheel evaluated both tree exports without scikit-learn. |
+| Dependency audit | Offline npm audit reported zero findings. The exact 32 installed development third-party versions showed no findings in the cached December 6 PyPI advisory responses. |
+| Skipped | Zero automated tests skipped in the final suites. |
+| Unavailable | A live advisory refresh under the freeze and a human screen-reader session. Stage 6 independent installation and participant evaluation remain open. |
+
+### Controlled Windows measurements
+
+Fresh processes used the same interpreter, its dependencies and separate copies of the same archived Wine workspace. A was the accepted 7.4c wheel, B the candidate. Each transport used five warm-ups and 100 timed paired-comparison requests with nearest-rank p95. Values are cold / median / p95 in ms. Cold is the first request on the transport and can benefit from OS caching.
+
+| Run | In-process | Loopback |
+| --- | ---: | ---: |
+| A repeat 1 | 40.40 / 8.33 / 11.24 | 41.18 / 11.40 / 18.40 |
+| A repeat 2 | 48.60 / 10.07 / 16.24 | 21.24 / 9.85 / 12.82 |
+| A | 43.02 / 10.19 / 17.52 | 29.87 / 11.23 / 17.77 |
+| B | 48.51 / 10.24 / 21.68 | 19.23 / 12.02 / 19.56 |
+| B | 95.68 / 12.73 / 19.88 | 28.43 / 12.16 / 18.84 |
+| A | 42.96 / 12.28 / 16.16 | 17.13 / 13.40 / 17.98 |
+
+The same build showed tail variation. The candidate crossed neither transport's 25 ms warm p95 investigation threshold in these runs. The earlier outlier remains an open investigation and these samples establish no cause.
+
+| Playground operation on installed base wheel | In-process cold / median / p95, ms | Loopback cold / median / p95, ms |
+| --- | ---: | ---: |
+| Metadata | 11.02 / 8.11 / 12.43 | 10.58 / 9.35 / 14.94 |
+| Prediction | 8.91 / 12.63 / 19.09 | 9.39 / 9.26 / 15.46 |
+| Rejection while both upload slots are held | — | 1.89 / 2.19 / 3.49 |
+
+The first accepted metadata response after a disconnect took 9.44 ms. Two loopback clients ran 40 requests each at the 8,192-byte body cap against ordinary evidence. Peak traced Python allocation was 937,581 bytes and process lifetime peak working set was 68,071,424 bytes.
+
+In a separate in-process fixture, 30 timed ordinary metadata requests measured 16.56 ms median and 24.55 ms p95, using 0.531 CPU seconds across cold and timed calls. Adding 10,000 unrelated artifact metadata entries to the disposable run measured 54.14 ms median and 77.35 ms p95 with 1.641 CPU seconds. Using the same metadata-heavy run view with a bound 8 MiB snapshot, 1 MiB manifest/split/prediction records and a 64 KiB export gave 289.01/358.02 ms median/p95 for metadata and 296.10/363.79 ms for prediction (12 timed calls each, 3.766/3.672 CPU seconds including cold). The fixture increased byte sizes with whitespace and preserved the held-out rows. Two concurrent requests in four calls peaked at 108,760,496 traced Python bytes and 196,894,720 process lifetime working-set bytes. These stress measurements expose the cost of materializing unrelated metadata and repeated bounded evidence parsing. A scoped metadata projection and any parsing changes require separate evidence and review. No cache or capacity change was needed for this checkpoint.
+
+Synthetic 13-, 64- and 256-feature forms passed keyboard correction and overflow checks at 360 px. Test observation from navigation to mounted fields was 164, 170 and 181 ms after navigation returned. Edit automation through two animation frames took 42, 55 and 71 ms. Chromium reported roughly 5.25, 4.58 and 6.05 MB in used JS heap. These are single observations with browser scheduling and automation overhead. DOM tab order grows with field count. Grouping and an error summary are worth evaluating when a real adapter needs those sizes. The synthetic results confer no model qualification.
+
+### Architecture and review
+
+[Adapter extension contracts](architecture.md#adapter-extension-contracts-for-future-stages) describe reusable transport, metadata, output discriminants, receipts and the classification-specific work needed for a new adapter. The [navigation proposal](navigation-proposal.md) identifies the current workflow gaps and proposes context-aware routes without a navigation implementation. [Installed-wheel screenshots](images/playground-qualification/README.md) cover both themes at desktop and mobile sizes, plus sample recovery.
+
+Implementation commits are `4ed325a` (profile and API) and `3a6fcac` (dashboard and browser tests). Local main and `v0.2.0rc6` remain at `e2efaf9`. The reviewed tree training profile is intentionally specific to the tested environment. Logistic inference remains withheld with both documented counterexamples. Stage 7.5, logistic remediation and website integration await separate approval.
