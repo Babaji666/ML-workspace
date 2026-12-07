@@ -641,3 +641,9 @@ The [local benchmark](../scripts/measure_scalability.py) measures on disposable 
 - Offline sdist and installed wheel verification matched 11 static files and five migrations. The ML-extra wheel trained and reran both reference models. The base wheel used the two qualified tree exports without scikit-learn. Archived rc6, pre-7.4 and 7.4 copies preserved schema 5, logical SQL and 10, 15 and 17 original blob hashes, respectively. The four-query Explorer and zero per-row artifact reads held. Logistic inference remains withheld.
 
 Local code commits are `62dadd1`, `ca6cd03` and `528e3ab`. The GitHub freeze remains active, and Stage 6 independent installation and participant evaluation remain open.
+
+## 2026-12-08 · Stage 7.4e R1 measurement and attribution
+
+The R1 benchmark ran on December 7 against the installed wheel verified against accepted checkpoint `6f637da`. The [baseline record](performance/stage-74e-r1.md) contains workload definitions, raw evidence, observed bands, proposed gates and separate owner decisions. The loopback soak completed 20 cycles and 1,800.093 seconds. Mixed-load Explorer latency reproduced on real loopback and in-process. Parsing-only pressure reproduced the slowdown, while digest-only scans stayed near idle. The sampled limiter showed no sustained queue. SQL replay identified separate scale costs in Explorer and the experiment catalog. The power-state transition divides the initial and post-soak timing periods.
+
+R1 changed benchmark tooling and documentation only. The [19-issue register](ISSUES.md) retains unresolved findings and verified resolution scopes. The production diff against `6f637da` is empty. Frozen refs remain at `e2efaf9`. Approval of the committed baseline and remediation scope is required before R2. R3 and Stage 7.5 remain unauthorized.

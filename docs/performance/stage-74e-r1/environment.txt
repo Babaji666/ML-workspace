@@ -1,0 +1,49 @@
+2026-12-07T19:36:49.1241456+05:30
+
+Caption                : Microsoft Windows 11 Home Single Language
+Version                : 10.0.26300
+BuildNumber            : 26300
+TotalVisibleMemorySize : 22849908
+FreePhysicalMemory     : 3674872
+
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+Name                      : AMD Ryzen AI 7 350 w/ Radeon 860M
+NumberOfCores             : 8
+NumberOfLogicalProcessors : 16
+
+
+BatteryStatus            : 2
+EstimatedChargeRemaining : 79
+
+
+Algorithm : SHA256
+Hash      : E4AC6FE59F832B9CF7A98B5DDB220173ADAF8B0F825D8A76B267F029A0A35B0D
+Path      : <stage-worktree>\.cache\stage74e-packages\ml_workspace_local-0.2.0rc6-py3-none-any.whl
+
+Using Python 3.12.10 environment at: .cache\stage74e-base
+Package            Version
+------------------ ----------
+annotated-doc      0.0.7
+annotated-types    0.8.0
+anyio              4.16.0
+certifi            2026.11.20
+click              8.5.1
+fastapi            0.165.0
+h11                0.16.0
+httpcore           1.0.9
+httpx              0.28.1
+idna               3.21
+ml-workspace-local 0.2.0rc6
+opentelemetry-api  1.45.3
+pydantic           2.14.4
+pydantic-core      2.50.5
+python-multipart   0.0.34
+starlette          1.10.0
+typing-extensions  4.16.0
+typing-inspection  0.4.5
+uvicorn            0.54.0
+Python 3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]
+040000 tree 406225b95d7b3b0a8fee4b5150eee59e481f6853	frontend
+100644 blob 49594bba41654e1713eb67e47e95a018d72a23d2	pyproject.toml
+040000 tree f0e911014da0d8c95772b2fd711f83f87390dc11	src
