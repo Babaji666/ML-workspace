@@ -591,3 +591,53 @@ Synthetic 13-, 64- and 256-feature forms passed keyboard correction and overflow
 [Adapter extension contracts](architecture.md#adapter-extension-contracts-for-future-stages) describe reusable transport, metadata, output discriminants, receipts and the classification-specific work needed for a new adapter. The [navigation proposal](navigation-proposal.md) identifies the current workflow gaps and proposes context-aware routes without a navigation implementation. [Installed-wheel screenshots](images/playground-qualification/README.md) cover both themes at desktop and mobile sizes, plus sample recovery.
 
 Implementation commits are `4ed325a` (profile and API) and `3a6fcac` (dashboard and browser tests). Local main and `v0.2.0rc6` remain at `e2efaf9`. The reviewed tree training profile is intentionally specific to the tested environment. Logistic inference remains withheld with both documented counterexamples. Stage 7.5, logistic remediation and website integration await separate approval.
+
+
+## 2026-12-07 · Stage 7.4e scalability qualification
+
+Started from `1091b72` on `development/stage-7`. Playground now retrieves only the artifact names declared by trusted adapters. It retains all run parameters and metrics for eligibility and reads the run, dataset and artifact registrations from a single short SQLite transaction. Verified evidence processing happens after the connection closes. Manifest and split parsing now happens once per inference. The CSV snapshot uses one incremental decoding and row traversal for structural checks, observed classes, and collection of permitted numeric values. Digest and binding checks, exact held-out exclusion, model qualification and parity remain mandatory.
+
+The Saved artifacts view mounts up to 50 entries with accessible previous and next controls and explicit ranges. Preview and download still use the same evidence URLs. Public run details still transmit the complete artifact metadata collection. [Desktop](images/stage-74e/artifacts-dark.png) and [mobile](images/stage-74e/artifacts-light.png) show the installed wheel on page two of the synthetic 10,000-entry fixture.
+
+### Before and after
+
+The existing 7.4d stress harness ran before code changes and reproduced elevated workload cost. Its first repeat reported metadata p95 5.35 ms ordinary versus 31.85 ms at 10,000 extra entries and 153.49 ms near-limit prediction p95. The complete controlled bands below were collected after the changes, using the frozen baseline and candidate in alternating fresh processes. The initial repeat did not establish the entire matrix or final acceptance bands before implementation.
+
+| Workload | Accepted baseline | Stage 7.4e |
+| --- | ---: | ---: |
+| Ordinary metadata in-process p95, two blocks of 100 | 6.24–6.61 ms | 5.26–5.54 ms |
+| Metadata p95 with 10,000 extra entries, two blocks of 100 | 37.81–40.44 ms | 4.96–5.00 ms |
+| SQL SELECT statements and artifact rows at 10,000 extra entries | 5 SELECTs, 10,007 artifact rows | 5 SELECTs, 6 artifact rows |
+| Peak traced allocation for an instrumented ordinary artifact-heavy metadata request | about 5.08 MB | about 0.25 MB |
+| Near-limit prediction, 12 timed calls per batch | 178.05–187.09 ms p95 | 56.47–59.62 ms p95 |
+| Near-limit prediction process CPU time, cold and timed calls | 2.23–2.30 s | 0.70–0.72 s |
+| Two simultaneous near-limit requests, Python traced peak | 63.03–108.77 MB | 23.14–24.84 MB |
+| Process lifetime working-set peak from the near-limit harness | 150.88–195.38 MB | 98.78–99.59 MB |
+| Browser synthetic artifacts, one observation per build | 10,000 mounted rows, 1,680 ms to first visible row | 50 mounted rows, 252 ms to first visible row |
+
+The indexed lookup used both `run_id` and `name`; the accepted lookup used `run_id` alone. The ordinary six verified logical reads totaled 33,614 bytes and excluded `model.pkl`. Regression counters measured two to one manifest parses, two to one split parses and two to one CSV traversals. The separately instrumented stress sequence attributed 1,345 ms total to the combined snapshot scan and digest region, 287 ms to hashing calls, 145 ms to manifest/split read and parse, and 14 ms to JSON response serialization. These measurements span multiple workload cells, overlap by design, and are excluded from headline timings. Near-limit nearest-rank p95 is the maximum of each 12-call sample.
+
+The installed base wheel recorded ordinary loopback prediction p95 4.97 ms, metadata 4.60 ms, overload 1.17 ms and recovery after upload disconnect 4.18 ms. Two clients each completed 40 capped body requests on ordinary evidence with 737,044 traced peak bytes. The established 25 ms threshold applies to the ordinary Wine investigation workload.
+
+A supplemental full metadata/evidence matrix gave near-limit prediction p95 of 179.39 ms accepted and 55.63 ms candidate with ordinary metadata, and 206.57 ms accepted and 78.76 ms candidate with heavy metadata. The candidate heavy cell was noisier in this run. Across six cycles of four requests with two clients, sampled candidate working set stayed between 76.82 and 77.67 MB. Traced live allocations fluctuated between 87 and 174 KB; the short measurement does not establish long-session behavior.
+
+### Broader workload measurements
+
+| Seeded synthetic runs | First page p95 | Deep page p95 | Broad search p95 | Metric-key p95 |
+| ---: | ---: | ---: | ---: | ---: |
+| 200 | 4.95 ms | 4.81 ms | 4.84 ms | 3.16 ms |
+| 1,000 | 6.52 ms | 6.66 ms | 6.84 ms | 4.40 ms |
+| 10,000 | 35.90 ms | 56.86 ms | 47.59 ms | 17.16 ms |
+
+A tall three-column CSV at 104,857,591 bytes imported in 2.07 s. Profile median was 12.32 s and histogram median was 3.77 s, each based on two timed calls after warm-up. Two concurrent profiles completed in approximately 25.8 s each. Explorer p95 in that mixed batch was 207.43 ms, compared with 4.13 ms without concurrent profiles. The mixed-load observation comes from one batch. It warrants controlled attribution before changing scheduling. A change to worker scheduling or overload policy needs separate approval. Deep-page cost warrants a query-plan study before proposing indexes or changing the public API. See the [issues register](ISSUES.md).
+
+The [local benchmark](../scripts/measure_scalability.py) measures on disposable copies. The [100-sample blocks](performance/stage-74e-artifacts.jsonl) preserve raw ordered observations. [Collection and dataset samples](performance/stage-74e-broader.jsonl) include the mixed profile run. Candidate comparisons include installed-wheel near-limit checks and editable-process artifact timings. Browser arrival timings include test automation and request transfer.
+
+### Verification
+
+- Initial regressions failed for unrelated artifact rows, duplicate manifest/split parses and duplicate CSV traversal. Each passed after the changes. The first large-browser test targeted the wrong detail route. After correcting the fixture, it failed with 10,000 mounted rows and passed after pagination.
+- Python passed **129 tests in 91.95 seconds** with historical fixtures enabled. Playwright passed **76 tests in 1.7 minutes**. No automated skips were reported. The suites cover scoped rejection, scientific parity and recorded comparisons, corruption, body limits, origin and Host safety, cancellation, concurrency, keyboard navigation, theme and responsiveness checks. The archived browser worker was refused in the environment preflight as expected. CPython 3.12.10 used the stage worktree and worker digest `646e93d0ceb40232e7f2e6bd6bc16cbbc5b3f61805b58b0a263f59639bd2081d`.
+- Ruff, Prettier, TypeScript, production build, uv lock and installed environment checks passed. An initial long line was corrected by the formatter. Offline npm reported zero vulnerabilities and 32 exact installed Python versions had zero findings in cached December 6 PyPI records. Live advisory refresh and human screen-reader testing remain unavailable.
+- Offline sdist and installed wheel verification matched 11 static files and five migrations. The ML-extra wheel trained and reran both reference models. The base wheel used the two qualified tree exports without scikit-learn. Archived rc6, pre-7.4 and 7.4 copies preserved schema 5, logical SQL and 10, 15 and 17 original blob hashes, respectively. The four-query Explorer and zero per-row artifact reads held. Logistic inference remains withheld.
+
+Local code commits are `62dadd1`, `ca6cd03` and `528e3ab`. The GitHub freeze remains active, and Stage 6 independent installation and participant evaluation remain open.
