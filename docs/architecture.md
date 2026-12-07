@@ -60,3 +60,19 @@ erDiagram
 - The local server accepts loopback hostnames and checks the browser origin on writes. The worker connects to the configured local port. The [dashboard decision](decisions/003-local-dashboard.md) explains the deployment and trust boundary.
 
 See the [foundation decision record](decisions/001-local-foundation.md) for the rationale behind SQLite, one Python package, and storage by content digest.
+
+## Local inference adapters
+
+The Playground reads ordered feature metadata, output capabilities and class identities from a verified run. A small local service owns HTTP admission, UTF-8 parsing, limits, identity checks and ephemeral receipts. It hands a validated vector to a statically registered adapter. Each adapter declares its evidence filename, verifies its provenance, describes its fields and output kind, and supplies its numerical evaluator. Source bytes and numerical exports are data. Adapter selection uses trusted repository code and explicit registration.
+
+The Wine tree adapter owns the 13-feature, three-class and binary32 traversal constraints. The service treats classification as an output discriminant with a predicted class and class-labelled probabilities. A later regression branch can declare a scalar output with units when available. Other task types can add their own discriminant, capability metadata and frontend renderer. A later input type can declare its own validated representation and receipt canonicalization version. The shared receipt still identifies the exact submitted inputs, model and evaluator.
+
+| Future adapter | Evidence and qualification work |
+| --- | --- |
+| Additional datasets | Export verified feature identities, ordering, dtypes and supported ranges from the fitted pipeline. Bind the artifact to the run, snapshot and partition. Admit each recipe only after independent output and boundary tests. |
+| Random Forest | Export bounded trees and explicit aggregation semantics, including class alignment, traversal precision and tie rules. Test accumulation order, workload limits and parity. |
+| XGBoost | Define a reviewed representation and validate supported objectives, base scores, missing-value handling, traversal and margin-to-output transformation. Decide separately whether an optional runtime is worthwhile. |
+| Regression | Declare a regression output and its feature preprocessing, exact scalar prediction and applicable units. Qualify arithmetic and error tolerances against the fitted predictor before enabling a renderer. |
+| Neural networks | Select a reviewed, non-executable weight or graph representation with explicit shapes, resource bounds and supported operators. Qualify the chosen runtime and preprocessing separately. |
+
+The only runtime registration in this checkpoint is the qualified Wine decision tree. Synthetic adapters in tests demonstrate interface behavior with different feature counts and class identities. See [numerical inference evidence](decisions/007-numerical-inference-evidence.md) and [the local API contract](api.md#model-playground-unreleased-stage-74c).

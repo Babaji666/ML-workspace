@@ -478,3 +478,56 @@ The earlier latency increase remains open. The quiet A–B comparison did not re
 Base-wheel internal verification of the 3,152-byte export measured 1.49 ms median and 1.60 ms p95. Parsing a valid export padded to 64 KiB measured 0.44 ms median and 0.49 ms p95. Numerical evaluation averaged 2.56 microseconds over 20,000 calls. Two threads ran 40 verified reads and cap-size parses each. Traced Python allocations peaked at 528,810 bytes. Process working set moved from 60,284,928 to 60,895,232 bytes, with a lifetime peak of 64,577,536 bytes. These are internal measurements on this host. Route-level admission, network latency and overload behavior await implementation.
 
 Local commits `f6038a8` (failing export and historical regressions) and `85cd09d` (qualified tree artifact and verification). Main and `v0.2.0rc6` are frozen at `e2efaf9`. Stage 6 independent installation and participant evaluation remain open. Stage 7.4c requires owner approval.
+
+## 2026-12-07 · Stage 7.4c Model Playground
+
+Development started at `555a3ba`. The run detail Playground can compute a local prediction from a recorded numerical tree. It loads editable validation samples, shows the fitted training ranges and keeps the saved validation result and new computation in separate panels. A copied receipt carries the exact submitted binary64 feature identities, input digest, evaluator revision, model digest and class-labelled output. Edits and navigation invalidate older submissions.
+
+The shared service owns transport, admission, model identity checks and receipt construction. One statically registered adapter supplies the qualified Wine tree. An adapter interface fixture with two features and string class labels, plus a browser fixture with changing capabilities, verify the interface independently of Wine qualification. Logistic inference remains withheld. Historical Wine runs remain available for inspection, comparison and supported reruns. See the [adapter design](architecture.md#local-inference-adapters), [API contract](api.md#model-playground-unreleased-stage-74c), and [viewport captures](images/model-playground/README.md).
+
+### Red tests and fixes
+
+Seven initial backend tests failed on the accepted baseline. The routes returned 404, no numerical receipt metadata was available, the blocked workers never started, and the raw streaming test received 404 instead of 413. The synthetic browser test failed because the Playground exposed no feature controls. Ruff flagged imports in the new fixture and long test lines. The tests were formatted and the fixture registered as a pytest plugin. An initial Prettier invocation used a path relative to the wrong directory. Re-running with the explicit frontend file path succeeded.
+
+The installed-wheel smoke initially searched for assets under `/assets/` and missed the dashboard's `/dashboard-assets/` mount. With the correct mount the smoke verified the asset responses and computed both the original and rerun tree predictions via the API from the base environment. The existing Starlette TestClient deprecation and Node test runner warnings persisted.
+
+### Safety and verification
+
+- Endpoint parity checks cover the original and child, all 36 saved validation rows, reachable threshold neighbors and the fitted tie rule in an isolated test fixture. Classes agree exactly and probabilities meet the absolute tolerance of `1e-12`. The request parser preserves signed zero and signed underflow zero. Different binary64 inputs with the same binary32 traversal can have different receipt digests. Held-out indices return 404 from the recorded validation-row route.
+- Streaming rejection was checked at 8,191, 8,192 and 8,193 bytes and through an ASGI probe that fails if more data is read after the cap is crossed. Real loopback tests cover mixed GET/POST admission, overload before additional work, an interrupted upload, an actual five-second upload deadline, an interrupted response with active work, a worker exception and subsequent recovery. Foreign and null origins, non-loopback hosts, malformed inputs, stale identities and damaged export bytes were refused.
+- Archived rc6 and Stage 7 datasets were tested in disposable copies. Playground requests preserved schema 5, logical SQL contents and every existing blob hash. Historical tree absence, withheld logistic inference, incomplete runs and damaged evidence are distinct. Existing supported reruns, the four-SELECT Explorer budget and recorded scientific contracts passed the regression suite.
+- The release candidate's worker was rejected by the browser preflight. The isolated development interpreter was CPython 3.12.10, importing this checkout with normalized worker digest `646e93d0ceb40232e7f2e6bd6bc16cbbc5b3f61805b58b0a263f59639bd2081d`. Ruff, Prettier, TypeScript/Vite, the offline uv lock check and development/base/ML installed dependency checks passed.
+- The sdist and locally built wheel matched the 11 static files and five migrations by path and SHA-256. The ML-extra wheel produced and reran both reference families from the sdist example. The installed base wheel served the dashboard and verified and predicted the original and child tree without scikit-learn. The Chromium browser smoke passed at actual 200% zoom and 391 effective CSS pixels, including keyboard submission and invalid-field focus.
+- Offline npm audit reported zero advisories. The 32 exact installed third-party Python versions had zero listed findings in the December 6 cached PyPI responses. Live advisory refresh was unavailable under the freeze. Human screen-reader testing and cross-machine evaluation remain open. Automated checks distinguish the two probability tables and include axe in both themes at mobile and desktop sizes.
+
+### Suite results
+
+| Outcome | Result |
+| --- | --- |
+| Passed | Python passed 116 tests in 121.42 s, then 116 again in 150.48 s after synchronizing the loopback fixture. Both runs enabled the historical workspace fixtures. Final Chromium suite 69 tests in 2.1 min. |
+| Failed before implementation | Seven backend regressions and one synthetic browser regression. The later wheel harness's asset-mount assertion also failed initially and passed after correcting the URL. |
+| Skipped | Zero automated tests in the final suites. |
+| Unavailable | A live advisory refresh during the network freeze and a human screen-reader session. Stage 6 independent installation and participant evaluation remain open. |
+
+### Controlled measurements
+
+The second A–B–B–A run used fresh processes, matching dependencies and copies of the same pre-7.4 Wine workspace. A was the accepted 7.4a–b wheel. B was the 7.4c wheel. Each transport had five warm-ups and 100 timed paired prediction requests. Cold includes the first request on the transport and may benefit from operating-system caches.
+
+| Build | In-process cold / median / p95, ms | Loopback cold / median / p95, ms |
+| --- | --- | --- |
+| A | 69.74 / 8.68 / 11.12 | 19.68 / 6.68 / 9.21 |
+| B | 97.06 / 9.49 / 18.58 | 17.61 / 7.93 / 10.65 |
+| B | 51.31 / 9.24 / 12.20 | 14.82 / 7.42 / 8.94 |
+| A | 42.53 / 8.12 / 14.06 | 16.89 / 6.77 / 10.07 |
+
+One candidate batch in the first run hit 26.35 ms in-process p95. The repeat did not cross the 25 ms investigation threshold. The variation remains an open investigation. These runs do not establish a cause.
+
+| Playground operation on the installed base wheel | In-process cold / median / p95, ms | Loopback cold / median / p95, ms |
+| --- | --- | --- |
+| Metadata | 6.85 / 7.18 / 9.92 | 7.65 / 8.14 / 9.80 |
+| Prediction | 10.44 / 7.72 / 10.43 | 7.75 / 7.25 / 9.62 |
+| Rejection with two active uploads | — | 2.23 / 1.25 / 1.77 |
+
+The overload measurement initially timed out waiting for both sockets to enter the upload reader. The successful repeat synchronized on each server's HTTP 100 Continue reply. The loopback regression uses the same signal. The first accepted metadata reply after disconnect took 7.61 ms. Two clients completed 40 requests each at the 8,192-byte cap. Traced Python allocations peaked at 786,023 bytes. Working set grew from 66,449,408 to 69,410,816 bytes, with a process lifetime peak of 69,554,176 bytes. Results are local measurements, including application and transport overhead.
+
+Local implementation commits `88a4639`, `696d5fc`, `989e4a3`, `bd6d098` and `fd036f5` preserve the GitHub freeze. Main and `v0.2.0rc6` remain at `e2efaf9`. Further stages require explicit approval.

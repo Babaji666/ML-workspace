@@ -1,6 +1,6 @@
 # Numerical inference evidence for the Wine decision tree
 
-Status for Stage 7.4a–b. The internal reader and exporter are available in the development build. The API and dashboard require separate approval.
+Stage 7.4a–b defined the numerical reader and exporter. Stage 7.4c uses this contract in the development build. See the [Playground API](../api.md#model-playground-unreleased-stage-74c) for the transport and receipt contract.
 
 ## Supported input and numerical qualification
 
@@ -18,9 +18,9 @@ The exporter uses the fitted pipeline and the same validation arrays as the exis
 
 There are three distinct checks. Verified numerical export means bounded, well-formed bytes registered on the run and bound to its checked evidence. Registered model digest identifies the opaque binary associated with the run. Numerical parity measures agreement with observed reference model behavior. The exporter records provenance within a trusted local workspace. These checks provide no signed attestation of model authenticity against a local writer who can rewrite all workspace bytes. The evaluator never opens or deserializes model binaries. Reviewed source bytes are hashed and never executed from storage.
 
-## Interface boundaries for Stage 7.4c review
+## Interface boundaries adopted in Stage 7.4c
 
 - Retain schema 5. The proposed inference POST accepts one UTF-8 JSON object and at most 8,192 payload bytes, counting streamed bytes even when the length header is absent. Reject oversized payloads with HTTP 413 and unsupported media types with 415. Require exact feature keys, explicit artifact identity and same-origin loopback access.
 - Admit at most two concurrent playground requests per server process across metadata verification, read and evaluation. Refuse excess work immediately with HTTP 429 and a retry indication. Hold the slot until actual work ends, including after a client disconnect if a worker is still running. Releasing a cancelled request early would let background work exceed the cap. Verify these semantics when implementing the endpoints.
-- Use the model reference `mlw:run:<run-id>:sha256:<export-digest>:inference-model:v1` and evaluator revision `wine-tree-numeric-v1`. A proposed ephemeral computation receipt contains those identities, the exact submitted feature vector in contract order, its SHA-256 identity and the computed class/probabilities. Encode each accepted binary64 input as its exact Python `float.hex()` string, including signed zero, and hash the UTF-8 compact JSON array of those strings. Use the accepted feature order from the verified artifact. A source validation-row reference identifies the recorded sample only. A computed receipt has no recorded-evaluation reference, storage entry or authority over metrics.
-- Serve no generic dataset-row lookup. If a later dashboard offers editable samples, use the existing verified validation row APIs. Stage 7.4c owns route-level overload, cancellation and request-limit tests. Stage 7.4a–b adds no server routes.
+- Use the model reference `mlw:run:<run-id>:sha256:<export-digest>:inference-model:v1` and evaluator revision `wine-tree-numeric-v1`. The ephemeral computation receipt contains those identities, the exact submitted feature vector in contract order, its SHA-256 identity and the computed class/probabilities. Encode each accepted binary64 input as its exact Python `float.hex()` string, including signed zero, and hash the UTF-8 compact JSON array of those strings. Use the accepted feature order from the verified artifact. A source validation-row reference identifies the recorded sample only. A computed receipt has no recorded-evaluation reference, storage entry or authority over metrics.
+- Serve no generic dataset-row lookup. The dashboard loads editable samples from the existing verified validation row APIs. Transport regressions exercise overload, cancellation and request limits in Stage 7.4c.

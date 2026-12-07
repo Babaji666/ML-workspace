@@ -85,3 +85,11 @@ Choose **Inspect row** to see the recorded probability for each class on each si
 The confusion matrix uses actual classes down the rows and predicted classes across the columns. A check marks a correct count and a cross marks an incorrect count. Tab enters or leaves the matrix. Arrow keys move one cell at a time. Home and End move across the current row. Ctrl+Home and Ctrl+End go to the first and last cells. Enter or Space applies the focused cell as a filter.
 
 Compare runs shows whole-validation correctness counts above the filters and matching-row counts above the results. Inspecting a row highlights its result. The probability bars share a 0–100% scale and display recorded model outputs. Expand **Exact probabilities** to read or copy the recorded numeric values, and **Evidence references** to read the full citations. The copy actions return the full references. Expand **Run identity** on a single run for the full ID and exact timestamp.
+
+## Compute a local prediction (unreleased Stage 7.4c)
+
+Open a qualified run and select **Playground**. Choose a recorded validation sample or enter features manually. The form lists the min and max observed in the fitted training rows. A range warning only describes where your value falls relative to those observations.
+
+Select **Predict** to compute the class and probabilities locally. The result includes exact probabilities and a copyable computation receipt. A sample's **Recorded validation prediction** has its own row reference. Editing a feature clears the active computation. **Reset to sample** restores the source values for another explicit submission.
+
+Historical trees without numerical exports and unqualified logistic runs have distinct availability messages. Use the recorded **Predictions** tab for historical evaluation evidence. Logistic training, evaluation and supported reruns remain available.
