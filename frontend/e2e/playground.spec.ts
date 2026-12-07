@@ -164,7 +164,18 @@ test("synthetic capabilities drive fields, class labels and stale results", asyn
   await page.getByLabel("Temperature", { exact: true }).fill("2");
   respond();
   await page.route("**/playground/predict", (route) =>
-    route.fulfill({ json: result }),
+    route.fulfill({
+      json: {
+        ...result,
+        receipt: {
+          ...receipt,
+          inputs: [
+            receipt.inputs[0],
+            { name: "temperature", binary64_hex: "0x1.0000000000000p+1" },
+          ],
+        },
+      },
+    }),
   );
   await expect(
     page.getByRole("table", { name: "Computed model probabilities" }),
@@ -317,3 +328,212 @@ test("playground keeps inputs on busy and copies the exact server receipt", asyn
   await page.getByRole("button", { name: "Verify again" }).click();
   await expect(predict).toBeEnabled();
 });
+
+test("failed or cancelled sample replacement keeps the committed sample", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (await request.get("/api/v1/runs?limit=100")).json();
+  const tree = items.find(
+    (run) =>
+      run.experiment_name === "wine-classification" &&
+      run.parameters.model === "tree",
+  );
+  await page.goto("/#/runs/" + tree.id + "?tab=playground");
+  const selector = page.getByLabel("Validation sample");
+  const alcohol = page.getByLabel("Alcohol", { exact: true });
+  await selector.selectOption({ index: 1 });
+  const first = await selector.inputValue();
+  await expect(page.getByText("Loaded validation row " + first)).toBeVisible();
+  const firstValue = await alcohol.inputValue();
+  const second = await selector.locator("option").nth(2).getAttribute("value");
+  const path = "**/predictions/" + second;
+  await page.route(
+    path,
+    (route) =>
+      route.fulfill({
+        status: 500,
+        json: { detail: "Sample temporarily unavailable." },
+      }),
+    { times: 1 },
+  );
+  await selector.selectOption(second!);
+  await expect(page.getByText("Sample temporarily unavailable.")).toBeVisible();
+  await expect(selector).toHaveValue(first);
+  await expect(alcohol).toHaveValue(firstValue);
+  await expect(page.getByText("Loaded validation row " + first)).toBeVisible();
+
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    path,
+    async (route) => {
+      await held;
+      await route.continue().catch(() => {});
+    },
+    { times: 1 },
+  );
+  try {
+    await selector.selectOption(second!);
+    await expect(page.getByText("Loading validation sample…")).toBeVisible();
+    await alcohol.fill("-0");
+    await expect(selector).toHaveValue(first);
+    await expect(
+      page.getByText("Edited from validation row " + first),
+    ).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(alcohol).toHaveValue("-0");
+  await page.getByRole("button", { name: "Reset to sample" }).click();
+  await expect(alcohol).toHaveValue(firstValue);
+});
+
+test("same-model receipt with a different signed-zero input is rejected", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (await request.get("/api/v1/runs?limit=100")).json();
+  const tree = items.find(
+    (run) =>
+      run.experiment_name === "wine-classification" &&
+      run.parameters.model === "tree",
+  );
+  await page.goto("/#/runs/" + tree.id + "?tab=playground");
+  await page.getByLabel("Validation sample").selectOption({ index: 1 });
+  await expect(
+    page.getByRole("heading", { name: "Recorded validation prediction" }),
+  ).toBeVisible();
+  await page.getByLabel("Alcohol", { exact: true }).fill("-0");
+  await page.route(
+    "**/playground/predict",
+    async (route) => {
+      const body = route
+        .request()
+        .postData()!
+        .replace('"alcohol":-0', '"alcohol":0');
+      const upstream = await route.fetch({ postData: body });
+      expect(upstream.ok()).toBe(true);
+      await route.fulfill({ response: upstream });
+    },
+    { times: 1 },
+  );
+  const predict = page.getByRole("button", { name: "Predict", exact: true });
+  await predict.click();
+  await expect(page.getByRole("alert")).toContainText(
+    "receipt does not match the submitted inputs",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Computed locally" }),
+  ).toHaveCount(0);
+  await expect(page.getByLabel("Alcohol", { exact: true })).toHaveValue("-0");
+  await predict.click();
+  await expect(
+    page.getByRole("heading", { name: "Computed locally" }),
+  ).toBeVisible();
+});
+
+test("an unsupported output kind provides an accessible unavailable state", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (await request.get("/api/v1/runs?limit=1")).json();
+  const run = items[0];
+  await page.route("**/playground", (route) =>
+    route.fulfill({
+      json: {
+        state: "available",
+        run_id: run.id,
+        family: "interface-only",
+        model_reference: "fixture",
+        model_digest: "a".repeat(64),
+        evaluator_revision: "fixture",
+        features: [{ name: "pressure", training_min: 0, training_max: 2 }],
+        capabilities: { output_kind: "regression", validation_samples: false },
+      },
+    }),
+  );
+  await page.goto("/#/runs/" + run.id + "?tab=playground");
+  await expect(
+    page.getByRole("status").filter({
+      hasText: "This output type is unavailable in the Playground.",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Predict", exact: true }),
+  ).toHaveCount(0);
+});
+
+for (const count of [13, 64, 256]) {
+  test(
+    "synthetic " +
+      count +
+      "-field form preserves keyboard correction at 360 px",
+    async ({ page, request }, info) => {
+      const { items } = await (
+        await request.get("/api/v1/runs?limit=1")
+      ).json();
+      const run = items[0];
+      await page.setViewportSize({ width: 360, height: 900 });
+      await page.route("**/playground", (route) =>
+        route.fulfill({
+          json: {
+            state: "available",
+            run_id: run.id,
+            family: "interface-only",
+            model_reference: "fixture",
+            model_digest: "a".repeat(64),
+            evaluator_revision: "fixture",
+            features: Array.from({ length: count }, (_, index) => ({
+              name: "long_measurement_feature_" + (index + 1),
+              training_min: 0,
+              training_max: 1,
+            })),
+            classes: ["pending", "ready"],
+            capabilities: {
+              output_kind: "classification",
+              validation_samples: false,
+            },
+          },
+        }),
+      );
+      await page.goto("/#/runs/" + run.id + "?tab=playground");
+      const before = performance.now();
+      const fields = page.locator(".playground-features input");
+      await expect(fields).toHaveCount(count);
+      const readyMs = performance.now() - before;
+      const start = await page.evaluate(() => performance.now());
+      await fields.last().fill("0.25");
+      const editMs = await page.evaluate(async (start) => {
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        );
+        return performance.now() - start;
+      }, start);
+      const predict = page.getByRole("button", {
+        name: "Predict",
+        exact: true,
+      });
+      await predict.focus();
+      await page.keyboard.press("Enter");
+      await expect(fields.first()).toBeFocused();
+      await expect(fields.last()).toHaveValue("0.25");
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > innerWidth,
+        ),
+      ).toBe(false);
+      const session = await page.context().newCDPSession(page);
+      const heap = await session.send("Runtime.getHeapUsage");
+      await session.detach();
+      const measurement = { count, readyMs, editMs, heapBytes: heap.usedSize };
+      console.log("Interface fixture " + JSON.stringify(measurement));
+      await info.attach("synthetic-ui-measurement", {
+        contentType: "application/json",
+        body: JSON.stringify(measurement),
+      });
+    },
+  );
+}

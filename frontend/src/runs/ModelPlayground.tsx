@@ -27,7 +27,7 @@ const unavailable = {
     "Logistic regression inference is withheld. Recorded predictions and reruns remain available where supported.",
   export_not_recorded: "This historical run has no recorded numerical export.",
   recipe_unsupported:
-    "This run uses a recipe without a registered inference adapter.",
+    "This run is outside the qualified model recipes or training environments.",
 };
 type Metadata =
   | Available
@@ -82,6 +82,38 @@ function sampleToken(value: string | undefined): string {
   if (!decimal.test(text) || !Number.isFinite(Number(text))) return "";
   const number = Number(text);
   return Object.is(number, -0) ? "-0" : String(number);
+}
+
+function binary64Hex(number: number, bits: DataView) {
+  bits.setFloat64(0, number);
+  const pattern = bits.getBigUint64(0);
+  const sign = pattern >> 63n ? "-" : "";
+  const exponent = Number((pattern >> 52n) & 0x7ffn);
+  const fraction = pattern & 0xfffffffffffffn;
+  if (exponent === 0 && fraction === 0n) return sign + "0x0.0p+0";
+  const power = exponent === 0 ? -1022 : exponent - 1023;
+  return (
+    sign +
+    (exponent === 0 ? "0x0." : "0x1.") +
+    fraction.toString(16).padStart(13, "0") +
+    "p" +
+    (power >= 0 ? "+" : "") +
+    power
+  );
+}
+
+function matchesInputs(receipt: Receipt, model: Available, values: string[]) {
+  const bits = new DataView(new ArrayBuffer(8));
+  return (
+    Array.isArray(receipt.inputs) &&
+    receipt.inputs.length === model.features.length &&
+    model.features.every(
+      ({ name }, index) =>
+        receipt.inputs[index]?.name === name &&
+        receipt.inputs[index]?.binary64_hex ===
+          binary64Hex(Number(values[index]), bits),
+    )
+  );
 }
 
 function predictionBody(model: Available, values: string[]) {
@@ -180,10 +212,14 @@ function PlaygroundForm({
   const path = apiRun(model.run_id);
   const [values, setValues] = useState(() => model.features.map(() => ""));
   const [sample, setSample] = useState<Sample>();
-  const [selection, setSelection] = useState("");
+  const [pendingSample, setPendingSample] = useState("");
   const [offset, setOffset] = useState(0);
-  const [sampleError, setSampleError] = useState("");
-  const [samplePending, setSamplePending] = useState(false);
+  const [sampleError, setSampleError] = useState<{
+    index: string;
+    message: string;
+  }>();
+  const samplePending = Boolean(pendingSample);
+  const selection = pendingSample || (sample ? String(sample.row_index) : "");
   const [result, setResult] = useState<Result>();
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<{
@@ -228,11 +264,10 @@ function PlaygroundForm({
     invalidate();
     sampling.current?.abort();
     sampling.current = null;
-    setSelection(index);
-    setSample(undefined);
-    setSampleError("");
-    setSamplePending(Boolean(index));
+    setPendingSample(index);
+    setSampleError(undefined);
     if (!index) {
+      setSample(undefined);
       setValues(model.features.map(() => ""));
       return;
     }
@@ -250,15 +285,17 @@ function PlaygroundForm({
       );
     } catch (error) {
       if (sampling.current === controller && !controller.signal.aborted)
-        setSampleError(
-          error instanceof Error
-            ? error.message
-            : "Could not load the validation sample.",
-        );
+        setSampleError({
+          index,
+          message:
+            error instanceof Error
+              ? error.message
+              : "Could not load the validation sample.",
+        });
     } finally {
       if (sampling.current === controller && !controller.signal.aborted) {
         sampling.current = null;
-        setSamplePending(false);
+        setPendingSample("");
       }
     }
   }
@@ -297,6 +334,13 @@ function PlaygroundForm({
         receipt.model_reference !== model.model_reference
       ) {
         reload();
+        return;
+      }
+      if (!matchesInputs(receipt, model, values)) {
+        setFailure({
+          message:
+            "The computation receipt does not match the submitted inputs. Try again.",
+        });
         return;
       }
       setResult(response);
@@ -376,7 +420,10 @@ function PlaygroundForm({
             )}
             {samplePending && <Notice text="Loading validation sample…" />}
             {sampleError && (
-              <Notice text={sampleError} retry={() => void choose(selection)} />
+              <Notice
+                text={sampleError.message}
+                retry={() => void choose(sampleError.index)}
+              />
             )}
             {sample && (
               <p>
@@ -425,7 +472,7 @@ function PlaygroundForm({
                       invalidate();
                       sampling.current?.abort();
                       sampling.current = null;
-                      setSamplePending(false);
+                      setPendingSample("");
                       setValues((previous) =>
                         previous.map((entry, i) =>
                           i === index ? value : entry,
@@ -535,17 +582,20 @@ export function ModelPlayground({ id }: { id: string }) {
       {data?.state === "unavailable" && (
         <Notice text={unavailable[data.reason]} />
       )}
-      {data?.state === "available" && (
-        <PlaygroundForm
-          key={JSON.stringify([
-            data.run_id,
-            data.model_digest,
-            data.evaluator_revision,
-          ])}
-          model={data}
-          reload={retry}
-        />
-      )}
+      {data?.state === "available" &&
+        (data.capabilities.output_kind !== "classification" ? (
+          <Notice text="This output type is unavailable in the Playground." />
+        ) : (
+          <PlaygroundForm
+            key={JSON.stringify([
+              data.run_id,
+              data.model_digest,
+              data.evaluator_revision,
+            ])}
+            model={data}
+            reload={retry}
+          />
+        ))}
     </section>
   );
 }
