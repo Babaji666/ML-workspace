@@ -20,6 +20,7 @@ from ml_workspace.disagreements import LabelMatch, Outcome, paired_predictions
 from ml_workspace.discovery import WorkspaceExplorer
 from ml_workspace.errors import NotFound, WorkspaceError
 from ml_workspace.local_runner import LocalRunner
+from ml_workspace.playground import Playground
 from ml_workspace.prediction_explorer import load_predictions
 from ml_workspace.service import WorkspaceService
 from ml_workspace.storage import MAX_UPLOAD_BYTES, Workspace
@@ -116,6 +117,7 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     service = WorkspaceService(workspace)
     runner = LocalRunner(local_port)
     explorer = WorkspaceExplorer(service)
+    playground = Playground(service)
     app = FastAPI(
         title="ML Workspace",
         version=version("ml-workspace-local"),
@@ -258,6 +260,11 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
         if evidence is None:
             raise NotFound("Recorded validation predictions are unavailable.")
         return evidence.detail(row_index)
+
+    @app.get("/api/v1/runs/{run_id}/playground")
+    @app.post("/api/v1/runs/{run_id}/playground/predict")
+    async def model_playground(run_id: str, request: Request):
+        return await playground.request(request, run_id, LOOPBACK_HOSTS)
 
     @app.post("/api/v1/runs/{run_id}/rerun", status_code=201)
     def rerun(run_id: str, request: Request, operation_id: UUID | None = None):

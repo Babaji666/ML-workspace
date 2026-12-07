@@ -10,11 +10,12 @@ from contextlib import contextmanager
 import httpx
 import pytest
 import uvicorn
-from test_inference_model import trained  # noqa: F401
 
 from ml_workspace.api import create_app
 from ml_workspace.service import WorkspaceService
 from ml_workspace.storage import Workspace
+
+pytest_plugins = ("test_inference_model",)
 
 PATH = "/api/v1/runs"
 
@@ -216,8 +217,19 @@ def test_loopback_admission_tracks_actual_disconnected_workers(tmp_path, monkeyp
             first = socket.create_connection(("127.0.0.1", port), timeout=3)
             second = socket.create_connection(("127.0.0.1", port), timeout=3)
             try:
+                payload = json.dumps(
+                    {
+                        "expected_model_digest": "0" * 64,
+                        "expected_evaluator_revision": "test",
+                        "features": {},
+                    }
+                ).encode()
                 first.sendall(
-                    f"GET {PATH}/one/playground HTTP/1.1\r\nHost: localhost\r\n\r\n".encode()
+                    (
+                        f"POST {PATH}/one/playground/predict HTTP/1.1\r\nHost: localhost\r\n"
+                        f"Content-Type: application/json\r\nContent-Length: {len(payload)}\r\n\r\n"
+                    ).encode()
+                    + payload
                 )
                 second.sendall(
                     f"GET {PATH}/two/playground HTTP/1.1\r\nHost: localhost\r\n\r\n".encode()
@@ -273,3 +285,142 @@ def test_asgi_rejects_oversize_chunk_before_reading_remainder(tmp_path):
 
     asyncio.run(exercise())
     assert sent[0]["status"] == 413
+
+
+def test_loopback_partial_upload_disconnect_and_deadline(tmp_path):
+    app = create_app(Workspace.initialize(tmp_path / "workspace").root)
+    partial = (
+        f"POST {PATH}/unused/playground/predict HTTP/1.1\r\nHost: localhost\r\n"
+        "Content-Type: application/json\r\nContent-Length: 100\r\n\r\n{"
+    ).encode()
+    with (
+        loopback(app) as port,
+        httpx.Client(base_url=f"http://127.0.0.1:{port}", trust_env=False) as http,
+    ):
+        with (
+            socket.create_connection(("127.0.0.1", port), timeout=8) as first,
+            socket.create_connection(("127.0.0.1", port), timeout=8) as second,
+        ):
+            first.sendall(partial)
+            second.sendall(partial)
+            deadline = time.monotonic() + 3
+            path = f"{PATH}/probe/playground"
+            while http.get(path).status_code != 429:
+                assert time.monotonic() < deadline
+            first.shutdown(socket.SHUT_RDWR)
+            first.close()
+            deadline = time.monotonic() + 3
+            response = http.get(path)
+            while response.status_code == 429:
+                assert time.monotonic() < deadline
+                response = http.get(path)
+            assert response.status_code == 404
+            assert b" 408 " in second.recv(4096)
+
+
+def test_adapter_interface_supplies_other_feature_and_class_identities(trained, monkeypatch):
+    from ml_workspace import playground_models
+    from ml_workspace.playground_models import Capabilities, Feature, PreparedModel
+
+    client, runs, _, _ = trained
+    path = endpoint(runs["tree"])
+
+    class FixtureAdapter:
+        artifact_name = "inference-model.v1.json"
+
+        def load(self, _service, _run):
+            def predict(values):
+                assert [value.hex() for value in values] == ["-0x0.0p+0", "0x1.0000000000000p+0"]
+                return {
+                    "output_kind": "classification",
+                    "predicted_class": "ready",
+                    "probabilities": [
+                        {"class": "pending", "value": 0.1},
+                        {"class": "ready", "value": 0.9},
+                    ],
+                }
+
+            return PreparedModel(
+                "synthetic",
+                "fixture-reference",
+                "1" * 64,
+                "fixture-v1",
+                (Feature("signal_strength", 0, 2), Feature("temperature", 0, 3)),
+                ("pending", "ready"),
+                Capabilities("classification", False),
+                predict,
+            )
+
+    monkeypatch.setattr(playground_models, "ADAPTERS", (FixtureAdapter(),))
+    meta = client.http.get(path).json()
+    assert [item["name"] for item in meta["features"]] == ["signal_strength", "temperature"]
+    assert meta["classes"] == ["pending", "ready"]
+    assert meta["capabilities"]["validation_samples"] is False
+    result = client.http.post(
+        path + "/predict", json=body(meta, {"temperature": 1, "signal_strength": -0.0})
+    )
+    assert result.status_code == 200
+    assert result.json()["receipt"]["predicted_class"] == "ready"
+
+
+@pytest.mark.parametrize("environment", ["MLW_RC6_WORKSPACE", "MLW_PRE74_WORKSPACE"])
+def test_archived_playground_is_read_only(tmp_path, environment):
+    import os
+    import shutil
+    import sqlite3
+    from contextlib import closing
+    from fastapi.testclient import TestClient
+
+    archived = os.environ.get(environment)
+    if not archived:
+        pytest.skip(f"Set {environment} to rehearse the archived workspace.")
+    root = tmp_path / "archive"
+    shutil.copytree(archived, root, ignore=shutil.ignore_patterns(".serve.lock"))
+
+    def state():
+        with closing(sqlite3.connect(root / "metadata.sqlite3")) as db:
+            assert db.execute("PRAGMA user_version").fetchone() == (5,)
+            sql = list(db.iterdump())
+        blobs = {
+            file.relative_to(root): hashlib.sha256(file.read_bytes()).digest()
+            for file in (root / "blobs").rglob("*")
+            if file.is_file()
+        }
+        return sql, blobs
+
+    before = state()
+    with TestClient(create_app(root), base_url="http://localhost") as http:
+        runs = http.get(PATH).json()["items"]
+        assert runs
+        for run in runs:
+            expected = (
+                "family_unqualified"
+                if run["parameters"]["model"] == "logistic"
+                else "export_not_recorded"
+            )
+            response = http.get(endpoint(run))
+            assert response.status_code == 200, response.text
+            assert response.json()["reason"] == expected
+            response = http.post(
+                endpoint(run) + "/predict",
+                json={
+                    "expected_model_digest": "0" * 64,
+                    "expected_evaluator_revision": "v1",
+                    "features": {},
+                },
+            )
+            assert response.status_code == 409
+        assert http.get("/api/v1/storage/check").json()["status"] == "healthy"
+    assert state() == before
+
+
+def test_corrupt_export_returns_integrity_error(trained, tmp_path):
+    client, runs, _, _ = trained
+    tree = runs["tree"]
+    export = next(item for item in tree["artifacts"] if item["name"] == "inference-model.v1.json")
+    workspace = Workspace.open(tmp_path / "workspace")
+    WorkspaceService(workspace).store.path(export["digest"]).write_bytes(b"broken")
+    response = client.http.get(endpoint(tree))
+    assert response.status_code == 500
+    assert response.json()["code"] == "invalid_evidence"
+    assert "receipt" not in response.json()

@@ -4,7 +4,6 @@ import csv
 import io
 import json
 import math
-import re
 import struct
 from dataclasses import dataclass
 from functools import cache
@@ -12,6 +11,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, ValidationError
 
+from ml_workspace.bounded_json import check_depth, unique_fields
 from ml_workspace.comparison import Record, read_manifest, read_split, source_for_evaluation
 from ml_workspace.errors import InvalidInput
 from ml_workspace.prediction_explorer import MIB, _verified_bytes
@@ -46,7 +46,6 @@ LABELS = (0, 1, 2)
 _BINDINGS = ("manifest.json", "split.json", "model.pkl", PREDICTIONS_ARTIFACT)
 _FINITE = Annotated[float, Field(allow_inf_nan=False)]
 _THREE_PROBABILITIES = Annotated[list[Probability], Field(min_length=3, max_length=3)]
-_JSON_STRUCTURE = re.compile(r'"(?:[^"\\]|\\.)*"|[\[\]{}]', re.DOTALL)
 
 
 class TrainingRange(Record):
@@ -85,13 +84,6 @@ class TreeExport(Record):
     )
 
 
-def _unique_fields(fields: list[tuple[str, object]]) -> dict:
-    result = dict(fields)
-    if len(fields) != len(result):
-        raise ValueError("Duplicate JSON field")
-    return result
-
-
 def _number(token: str, convert: type[int] | type[float]) -> int | float:
     if len(token) > 64:
         raise ValueError("Number token is too long")
@@ -99,18 +91,6 @@ def _number(token: str, convert: type[int] | type[float]) -> int | float:
     if not math.isfinite(value):
         raise ValueError("Number must be finite")
     return value
-
-
-def _check_json_depth(text: str) -> None:
-    depth = 0
-    for token in _JSON_STRUCTURE.finditer(text):
-        match = token.group()
-        if match in ("[", "{"):
-            depth += 1
-            if depth > 8:
-                raise ValueError("JSON exceeds the nesting limit")
-        elif match in ("]", "}"):
-            depth -= 1
 
 
 def _check_tree(model: TreeExport) -> None:
@@ -139,10 +119,10 @@ def parse_export(raw: bytes) -> TreeExport:
         raise InvalidInput("Numerical export exceeds the 64 KiB limit.")
     try:
         text = raw.decode("utf-8")
-        _check_json_depth(text)
+        check_depth(text)
         data = json.loads(
             text,
-            object_pairs_hook=_unique_fields,
+            object_pairs_hook=unique_fields,
             parse_int=lambda token: _number(token, int),
             parse_float=lambda token: _number(token, float),
             parse_constant=lambda token: _number(token, float),
