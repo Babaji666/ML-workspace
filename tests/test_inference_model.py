@@ -58,9 +58,12 @@ def test_current_recipe_exports_only_qualified_family(trained):
     assert tree["status"] == "COMPLETED"
     assert EXPORT in {artifact["name"] for artifact in tree["artifacts"]}
     assert runs["logistic"]["status"] == "COMPLETED"
+    assert EXPORT not in {artifact["name"] for artifact in runs["logistic"]["artifacts"]}
     report = client.rerun(runs["logistic"]["id"])
     assert report["matched"]
     assert set(report["absolute_errors"].values()) == {0.0}
+    child = client.get_run(report["run_id"])
+    assert EXPORT not in {artifact["name"] for artifact in child["artifacts"]}
 
 
 @pytest.mark.parametrize("child", [False, True])
@@ -69,6 +72,7 @@ def test_tree_parity_on_validation_and_threshold_probes(trained, child):
     import io
 
     import numpy as np
+
     from ml_workspace.inference_model import evaluate, parse_export
 
     client, runs, fitted, _ = trained
@@ -112,12 +116,22 @@ def test_tree_parity_on_validation_and_threshold_probes(trained, child):
         np.full(13, value)
         for value in (0.0, -0.0, np.finfo(np.float32).max, -np.finfo(np.float32).max)
     )
+    raw_binary64_would_diverge = False
     for vector in probes:
+        node = 0
+        while tree.children_left[node] != -1:
+            node = (
+                tree.children_left[node]
+                if vector[tree.feature[node]] <= tree.threshold[node]
+                else tree.children_right[node]
+            )
+        raw_binary64_would_diverge |= node != model[-1].apply([vector])[0]
         result = evaluate(record, vector.tolist())
         assert result.predicted_class == int(model.predict([vector])[0])
         assert result.probabilities == pytest.approx(
             model.predict_proba([vector])[0].tolist(), abs=1e-12, rel=0
         )
+    assert raw_binary64_would_diverge
     for value in (math.inf, math.nan, float(np.finfo(np.float32).max) * 2, True):
         with pytest.raises(InvalidInput):
             evaluate(record, [value, *([0.0] * 12)])
@@ -188,7 +202,6 @@ def test_rejects_bad_numeric_state(trained):
 
 def test_loader_checks_stored_bindings_without_opening_pickle(trained, tmp_path, monkeypatch):
     from ml_workspace.inference_model import load_model
-
     from ml_workspace.service import WorkspaceService
 
     _, runs, _, _ = trained
@@ -247,7 +260,6 @@ def test_previous_stage7_worker_remains_eligible():
 
 def test_pre74_archive_original_and_children(tmp_path):
     from ml_workspace.inference_model import load_model
-
     from ml_workspace.service import WorkspaceService
 
     archived = os.environ.get("MLW_PRE74_WORKSPACE")
@@ -271,3 +283,52 @@ def test_pre74_archive_original_and_children(tmp_path):
                 assert hashlib.sha256(raw).hexdigest() == entry["digest"]
     with sqlite3.connect(root / "metadata.sqlite3") as db:
         assert db.execute("PRAGMA user_version").fetchone() == (5,)
+
+
+def test_tied_tree_leaf_uses_fitted_class_order(trained):
+    import numpy as np
+    from sklearn.tree import DecisionTreeClassifier
+
+    from ml_workspace.inference_model import evaluate, parse_export
+
+    client, runs, _, _ = trained
+    recorded = json.loads(client.artifact_bytes(runs["tree"]["id"], EXPORT))
+    features = np.zeros((6, 13))
+    model = DecisionTreeClassifier(max_depth=3, random_state=42).fit(features, [2, 1, 0, 2, 1, 0])
+    assert model.tree_.node_count == 1
+    recorded["nodes"] = [{"kind": "leaf", "probabilities": model.tree_.value[0, 0].tolist()}]
+    read = parse_export(json.dumps(recorded).encode())
+    result = evaluate(read, features[0].tolist())
+    assert result.predicted_class == model.predict(features[:1])[0] == 0
+    assert result.probabilities == tuple(model.predict_proba(features[:1])[0])
+
+
+def test_rehashed_inaccurate_tree_and_training_ranges_are_rejected(trained, tmp_path):
+    from io import BytesIO
+
+    from ml_workspace.inference_model import load_model
+    from ml_workspace.service import WorkspaceService
+
+    client, runs, _, _ = trained
+    run = runs["tree"]
+    service = WorkspaceService(Workspace.open(tmp_path / "workspace"))
+    original = client.artifact_bytes(run["id"], EXPORT)
+    for field in ("nodes", "training_ranges"):
+        model = json.loads(original)
+        if field == "nodes":
+            model[field] = [{"kind": "leaf", "probabilities": [0.0, 0.0, 1.0]}]
+        else:
+            model[field][0]["min"] -= 1.0
+        raw = json.dumps(model).encode()
+        digest, size = service.store.put(BytesIO(raw))
+        replacement = {
+            **run,
+            "artifacts": [
+                {**entry, "digest": digest, "size_bytes": size}
+                if entry["name"] == EXPORT
+                else entry
+                for entry in run["artifacts"]
+            ],
+        }
+        with pytest.raises(InvalidInput, match="parity|training ranges disagree"):
+            load_model(service, replacement)

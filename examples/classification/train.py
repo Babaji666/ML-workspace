@@ -20,6 +20,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
 from ml_workspace import Client
+from ml_workspace.inference_export import log_tree_export
 from ml_workspace.predictions import log_validation_predictions
 
 SEED = 42
@@ -71,10 +72,12 @@ def train(client, folder):
                 run_id, f"Fitting {type(estimator).__name__} on {len(training)} rows."
             )
             pipeline = Pipeline([("preprocessing", preprocessing), ("classifier", estimator)])
-            pipeline.fit(features[training], labels[training])
+            training_features = features[training]
+            pipeline.fit(training_features, labels[training])
             validation_features = features[validation]
             observed = labels[validation]
             predicted = pipeline.predict(validation_features)
+            probabilities = pipeline.predict_proba(validation_features)
             metrics = {
                 "validation_accuracy": accuracy_score(observed, predicted),
                 "validation_f1_macro": f1_score(observed, predicted, average="macro"),
@@ -121,8 +124,19 @@ def train(client, folder):
                 data,
                 observed,
                 predicted,
-                pipeline.predict_proba(validation_features),
+                probabilities,
             )
+            if name == "tree":
+                log_tree_export(
+                    client,
+                    run_id,
+                    folder,
+                    pipeline,
+                    training_features,
+                    validation_features,
+                    predicted,
+                    probabilities,
+                )
         print(f"{name}: validation macro-F1 {metrics['validation_f1_macro']:.3f}, run {run_id}")
 
 
