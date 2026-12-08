@@ -2,6 +2,7 @@ import importlib.util
 from pathlib import Path
 
 import pytest
+
 from ml_workspace.storage import Workspace
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "owner_switch.py"
