@@ -259,19 +259,12 @@ function Dashboard() {
           <div className="header-actions">
             <button
               className="jump-launch"
-              aria-label={
-                /Mac|iPhone|iPad/.test(navigator.platform)
-                  ? "Search workspace ⌘ K"
-                  : "Search workspace Ctrl K"
-              }
+              aria-label="Search workspace"
               aria-keyshortcuts="Control+K Meta+K"
               onClick={() => setSearchOpen(true)}
             >
               <Icon name="search" size={16} />
               <span>Search workspace</span>
-              <kbd aria-hidden="true">
-                {/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}
-              </kbd>
             </button>
             <button
               className="icon-button"
