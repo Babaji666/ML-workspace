@@ -438,3 +438,45 @@ def test_count_and_page_share_snapshot_during_concurrent_insert(client, tmp_path
         worker.join(5)
     assert not worker.is_alive()
     assert client.list_runs()["total"] == 2
+
+
+def test_compact_detail_and_registered_artifact_pages(client, tmp_path):
+    """The legacy contracts still return the full list."""
+    version = snapshot(client, tmp_path)
+    run = client.create_run(version["id"], "artifact paging")
+    path = f"/api/v1/runs/{run['id']}"
+    small = tmp_path / "content.txt"
+    small.write_bytes(b"saved evidence")
+    client.http.post(
+        path + "/artifacts", data={"name": "model.pkl"}, files={"file": small.read_bytes()}
+    ).raise_for_status()
+    from ml_workspace.database import Database
+
+    with Database(Workspace.open(tmp_path / "workspace")).connect() as db:
+        digest = db.execute("SELECT digest FROM artifacts WHERE run_id=?", (run["id"],)).fetchone()[
+            0
+        ]
+        db.executemany(
+            "INSERT INTO artifacts VALUES (?, ?, ?)",
+            ((run["id"], f"extra-{index:05}.txt", digest) for index in range(10000)),
+        )
+
+    response = client.http.get(path + "/detail?artifact_view=compact")
+    response.raise_for_status()
+    detail = response.json()
+    assert detail["artifact_count"] == 10001
+    assert len(response.content) <= 32 * 1024
+    assert "artifacts" not in detail
+    assert set(detail["artifact_references"]) == {"model.pkl"}
+    assert all(
+        len(client.http.get(path + suffix).json()["artifacts"]) == 10001
+        for suffix in ("", "/detail")
+    )
+    page = client.http.get(path + "/artifacts").json()
+    assert (page["offset"], page["limit"], page["total"]) == (0, 50, 10001)
+    assert [row["name"] for row in page["items"]] == [f"extra-{i:05}.txt" for i in range(50)]
+    last = client.http.get(path + "/artifacts?offset=10000&limit=100").json()
+    assert [row["name"] for row in last["items"]] == ["model.pkl"]
+    assert client.http.get(path + "/artifacts?limit=101").status_code == 422
+    assert client.http.get("/api/v1/runs/unknown/artifacts").status_code == 404
+    assert client.http.get(path + "/artifacts/model.pkl").content == small.read_bytes()

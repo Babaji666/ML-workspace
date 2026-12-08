@@ -40,7 +40,7 @@ function RecordedHistory({ id }: { id: string }) {
   );
 }
 export function RunCharts({ run }: { run: RunRecord }) {
-  const source = run.artifacts.find((a) => a.name === historyFile);
+  const source = run.artifact_references[historyFile];
   const keys = ["validation_accuracy", "validation_f1_macro"].filter(
     (key) =>
       Boolean(run.metric_units?.[key]) &&

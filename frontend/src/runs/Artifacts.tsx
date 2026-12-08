@@ -1,11 +1,24 @@
-import { useEffect, useState } from "react";
-import { Card, Notice, apiRun, size } from "./presentation";
+import { useEffect, useRef, useState } from "react";
+import type { Page } from "../shared";
+import {
+  Card,
+  Copy,
+  Notice,
+  apiRun,
+  runHref,
+  size,
+  useRecord,
+} from "./presentation";
 import { PredictionPager } from "./PredictionEvidence";
-import type { RunRecord } from "./types";
+import type { ArtifactRegistration, RunRecord } from "./types";
 
 function TextPreview({ url, name }: { url: string; name: string }) {
-  const [text, setText] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [result, setResult] = useState<{
+    attempt: number;
+    text?: string;
+    error?: string;
+  }>();
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
@@ -18,66 +31,111 @@ function TextPreview({ url, name }: { url: string; name: string }) {
             : "Unable to read the saved artifact.",
         );
       }
-      setText(await response.text());
+      const text = await response.text();
+      if (!controller.signal.aborted) setResult({ attempt, text });
     }
     load().catch((error) => {
-      if (!controller.signal.aborted) setError(error.message);
+      if (!controller.signal.aborted)
+        setResult({ attempt, error: error.message });
     });
     return () => controller.abort();
-  }, [url]);
-  if (error) return <Notice text={error} />;
-  return text === null ? (
-    <p role="status">Reading artifact…</p>
-  ) : (
+  }, [url, attempt]);
+  if (result?.attempt !== attempt)
+    return <p role="status">Reading artifact…</p>;
+  if (result.error)
+    return (
+      <Notice text={result.error} retry={() => setAttempt((n) => n + 1)} />
+    );
+  return (
     <pre
       className="artifact-preview"
       aria-label={"Contents of " + name}
       tabIndex={0}
     >
-      {text || "(empty file)"}
+      {result.text || "(empty file)"}
     </pre>
   );
 }
 
-const ARTIFACTS_PER_PAGE = 50;
+const PAGE_SIZE = 50;
 const integer = new Intl.NumberFormat("en-US");
 
-export function Artifacts({ run }: { run: RunRecord }) {
-  const [preview, setPreview] = useState("");
-  const [requestedOffset, setOffset] = useState(0);
-  const total = run.artifacts.length;
+export function Artifacts({ run, offset }: { run: RunRecord; offset: number }) {
+  const [preview, setPreview] = useState<{ offset: number; name: string }>();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const page = useRecord<Page<ArtifactRegistration>>(
+    apiRun(run.id) + "/artifacts?limit=" + PAGE_SIZE + "&offset=" + offset,
+  );
+  const total = page.data?.total;
   const lastOffset =
-    Math.floor(Math.max(total - 1, 0) / ARTIFACTS_PER_PAGE) *
-    ARTIFACTS_PER_PAGE;
-  const offset = Math.min(requestedOffset, lastOffset);
-  const end = Math.min(offset + ARTIFACTS_PER_PAGE, total);
+    total === undefined
+      ? offset
+      : Math.floor(Math.max(total - 1, 0) / PAGE_SIZE) * PAGE_SIZE;
+  const displayed = offset <= lastOffset ? page.data : undefined;
+
+  function change(next: number) {
+    setPreview(undefined);
+    location.hash =
+      runHref(run.id) +
+      "?tab=artifacts" +
+      (next ? "&artifact_offset=" + next : "");
+  }
+
+  useEffect(() => setPreview(undefined), [offset]);
+  useEffect(() => {
+    if (lastOffset >= offset) return;
+    const oldURL = location.href;
+    history.replaceState(
+      null,
+      "",
+      runHref(run.id) +
+        "?tab=artifacts" +
+        (lastOffset ? "&artifact_offset=" + lastOffset : ""),
+    );
+    window.dispatchEvent(
+      new HashChangeEvent("hashchange", { oldURL, newURL: location.href }),
+    );
+  }, [lastOffset, offset, run.id]);
+
+  function closePreview() {
+    setPreview(undefined);
+    trigger.current?.focus();
+  }
+
   return (
     <Card
       title="Saved artifacts"
-      extra={<span className="rv-count">{run.artifacts.length} files</span>}
+      extra={
+        <button
+          type="button"
+          className="rv-button"
+          onClick={() => {
+            setPreview(undefined);
+            page.retry();
+          }}
+        >
+          Refresh artifacts
+        </button>
+      }
     >
-      {total > ARTIFACTS_PER_PAGE && (
-        <>
-          <p role="status" className="rv-sub">
-            {integer.format(offset + 1)}–{integer.format(end)} of{" "}
-            {integer.format(total)} artifacts
-          </p>
-          <PredictionPager
-            offset={offset}
-            limit={ARTIFACTS_PER_PAGE}
-            total={total}
-            noun="artifacts"
-            label="Artifact pages"
-            change={(next) => {
-              setOffset(next);
-              setPreview("");
-            }}
-          />
-        </>
+      <p className="rv-sub">
+        {integer.format(total ?? run.artifact_count)} registered artifacts
+      </p>
+      {!displayed && (
+        <Notice
+          text={page.error || "Loading artifacts…"}
+          retry={page.error ? page.retry : undefined}
+        />
       )}
-      {total ? (
-        <ul className="rv-files">
-          {run.artifacts.slice(offset, end).map((item) => {
+      {displayed && !displayed.total && (
+        <p className="rv-sub">No artifacts have been uploaded.</p>
+      )}
+      {displayed && displayed.items.length > 0 && (
+        <ul
+          className="rv-files artifact-page"
+          aria-label="Registered artifacts"
+        >
+          {displayed.items.map((item) => {
             const url =
               "/api/v1" +
               apiRun(run.id) +
@@ -86,6 +144,8 @@ export function Artifacts({ run }: { run: RunRecord }) {
             const previewable =
               item.size_bytes <= 256 * 1024 &&
               /\.(txt|log|json|csv|py|md|ya?ml)$/i.test(item.name);
+            const open =
+              preview?.offset === offset && preview.name === item.name;
             return (
               <li className="artifact-row" key={item.name}>
                 <div className="artifact-line">
@@ -94,10 +154,17 @@ export function Artifacts({ run }: { run: RunRecord }) {
                   </span>
                   <div className="artifact-meta">
                     <strong>{item.name}</strong>
-                    <small title={item.digest}>
-                      {size(item.size_bytes)} · SHA-256{" "}
-                      {item.digest.slice(0, 12)}
-                    </small>
+                    <small>{size(item.size_bytes)}</small>
+                    <details className="artifact-digest prediction-disclosure">
+                      <summary aria-label={"Show SHA-256 for " + item.name}>
+                        SHA-256 {item.digest.slice(0, 12)}
+                      </summary>
+                      <code>{item.digest}</code>
+                      <Copy
+                        text={item.digest}
+                        name={"Copy SHA-256 for " + item.name}
+                      />
+                    </details>
                   </div>
                   <div className="artifact-links">
                     {previewable && (
@@ -105,12 +172,14 @@ export function Artifacts({ run }: { run: RunRecord }) {
                         type="button"
                         className="rv-button"
                         aria-label={"Preview " + item.name}
-                        aria-expanded={preview === item.name}
-                        onClick={() =>
-                          setPreview(preview === item.name ? "" : item.name)
-                        }
+                        aria-expanded={open}
+                        onClick={(event) => {
+                          trigger.current = event.currentTarget;
+                          if (open) closePreview();
+                          else setPreview({ offset, name: item.name });
+                        }}
                       >
-                        {preview === item.name ? "Close preview" : "Preview"}
+                        Preview
                       </button>
                     )}
                     <a
@@ -123,16 +192,49 @@ export function Artifacts({ run }: { run: RunRecord }) {
                     </a>
                   </div>
                 </div>
-                {preview === item.name && (
-                  <TextPreview key={url} url={url} name={item.name} />
+                {open && (
+                  <>
+                    <TextPreview key={url} url={url} name={item.name} />
+                    <button
+                      type="button"
+                      className="rv-button"
+                      onClick={closePreview}
+                    >
+                      Close preview
+                    </button>
+                  </>
                 )}
               </li>
             );
           })}
         </ul>
-      ) : (
-        <p className="rv-sub">No artifacts have been uploaded.</p>
       )}
+      <div className="artifact-footer">
+        <p role="status" className="rv-sub">
+          {displayed &&
+            displayed.total > 0 &&
+            integer.format(offset + 1) +
+              "–" +
+              integer.format(offset + displayed.items.length) +
+              " of " +
+              integer.format(displayed.total) +
+              " artifacts"}
+        </p>
+        {(offset > 0 || (total ?? run.artifact_count) > PAGE_SIZE) && (
+          <PredictionPager
+            offset={offset}
+            limit={PAGE_SIZE}
+            total={displayed?.total ?? null}
+            noun="artifacts"
+            label="Artifact pages"
+            change={change}
+          />
+        )}
+      </div>
+      <p className="rv-sub">
+        Previews and downloads verify the saved content against its registered
+        SHA-256 digest.
+      </p>
     </Card>
   );
 }

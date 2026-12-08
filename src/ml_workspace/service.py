@@ -136,7 +136,13 @@ class WorkspaceService:
             )
         return json.loads(self.read_artifact(child["id"], "reproduction.json"))
 
-    def run(self, run_id: str, *, artifact_names: tuple[str, ...] | None = None) -> dict:
+    def run(
+        self,
+        run_id: str,
+        *,
+        artifact_names: tuple[str, ...] | None = None,
+        include_artifact_count: bool = False,
+    ) -> dict:
         with self.database.connect() as connection:
             connection.execute("BEGIN")
             row = connection.execute(
@@ -171,6 +177,15 @@ class WorkspaceService:
                     bindings,
                 )
             ]
+            count = (
+                {
+                    "artifact_count": connection.execute(
+                        "SELECT count(*) FROM artifacts WHERE run_id=?", (run_id,)
+                    ).fetchone()[0]
+                }
+                if include_artifact_count
+                else {}
+            )
             dataset = self._dataset_version(connection, row["dataset_version_id"])
         return {
             **dict(row),
@@ -178,7 +193,31 @@ class WorkspaceService:
             "metrics": metrics,
             "artifacts": artifacts,
             "dataset_version": dataset,
+            **count,
         }
+
+    def artifact_page(self, run_id: str, limit: int, offset: int) -> dict:
+        with self.database.connect(read_only=True) as connection:
+            connection.execute("BEGIN")
+            if connection.execute("SELECT 1 FROM runs WHERE id=?", (run_id,)).fetchone() is None:
+                raise NotFound("Run does not exist.")
+            total = connection.execute(
+                "SELECT count(*) FROM artifacts WHERE run_id=?", (run_id,)
+            ).fetchone()[0]
+            items = (
+                []
+                if offset >= total
+                else [
+                    dict(row)
+                    for row in connection.execute(
+                        """SELECT a.name, a.digest, b.size_bytes FROM artifacts a
+                    JOIN blobs b ON b.digest=a.digest WHERE a.run_id=?
+                    ORDER BY a.name LIMIT ? OFFSET ?""",
+                        (run_id, limit, offset),
+                    )
+                ]
+            )
+        return {"items": items, "total": total, "offset": offset, "limit": limit}
 
     def log_values(self, run_id: str, parameters: dict, metrics: dict) -> dict:
         with self.database.connect() as connection:

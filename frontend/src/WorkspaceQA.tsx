@@ -286,7 +286,9 @@ export function WorkspaceQA({
         ? "run"
         : "workspace";
   const run = useData<RunRecord>(
-    kind === "run" ? "/runs/" + encodeURIComponent(runId!) + "/detail" : null,
+    kind === "run"
+      ? "/runs/" + encodeURIComponent(runId!) + "/detail?artifact_view=compact"
+      : null,
     revision,
   );
   const datasetPath =

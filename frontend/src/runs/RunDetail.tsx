@@ -204,7 +204,7 @@ function Overview({
   const counts = run.split_counts;
   const datasetLink =
     "#/datasets?version=" + encodeURIComponent(run.dataset_version_id);
-  const hasModel = run.artifacts.some((item) => item.name === "model.pkl");
+  const hasModel = Boolean(run.artifact_references["model.pkl"]);
   const mayRerun =
     !run.evidence_issue &&
     manifest?.target === "cultivar" &&
@@ -498,6 +498,7 @@ const sections = [
 ] as const;
 type RunActions = {
   tab: string | null;
+  artifactOffset: number;
   onCompare: (id: string) => void;
   onCreated: (id: string) => void;
 };
@@ -505,6 +506,7 @@ function LoadedRun({
   verify,
   run,
   tab,
+  artifactOffset,
   onCompare,
   onCreated,
 }: { run: RunRecord; verify: () => void } & RunActions) {
@@ -567,9 +569,12 @@ function LoadedRun({
             aria-pressed={section === item}
             key={item}
             onClick={() => {
+              const params = new URLSearchParams();
+              if (item !== "Overview") params.set("tab", item.toLowerCase());
+              if (artifactOffset)
+                params.set("artifact_offset", String(artifactOffset));
               location.hash =
-                runHref(run.id) +
-                (item === "Overview" ? "" : "?tab=" + item.toLowerCase());
+                runHref(run.id) + (params.size ? "?" + params : "");
             }}
           >
             {item}
@@ -583,23 +588,29 @@ function LoadedRun({
       {section === "Predictions" && <Predictions id={run.id} />}
       {section === "Playground" && <ModelPlayground key={run.id} id={run.id} />}
       {section === "Logs" && <RunLogs id={run.id} />}
-      {section === "Artifacts" && <Artifacts run={run} />}
+      {section === "Artifacts" && (
+        <Artifacts run={run} offset={artifactOffset} />
+      )}
     </div>
   );
 }
 export function RunDetail({
   id,
   tab,
+  artifactOffset,
   onCompare,
   onCreated,
 }: { id: string } & RunActions) {
-  const state = useRecord<RunRecord>(apiRun(id) + "/detail");
+  const state = useRecord<RunRecord>(
+    apiRun(id) + "/detail?artifact_view=compact",
+  );
   return state.data ? (
     <LoadedRun
       key={id}
       verify={state.retry}
       run={state.data}
       tab={tab}
+      artifactOffset={artifactOffset}
       onCompare={onCompare}
       onCreated={onCreated}
     />

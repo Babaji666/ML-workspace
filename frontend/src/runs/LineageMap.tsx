@@ -18,7 +18,7 @@ export function LineageMap({ run }: { run: RunRecord }) {
   const [selection, setSelection] = useState("run");
   const ds = run.dataset_version,
     manifest = run.manifest,
-    model = run.artifacts.find((a) => a.name === "model.pkl");
+    model = run.artifact_references["model.pkl"];
   const cross = (tab: string) => runHref(run.id) + "?tab=" + tab;
   const inputs: Node[] = [
     {
@@ -91,16 +91,14 @@ export function LineageMap({ run }: { run: RunRecord }) {
       href: cross("artifacts"),
       link: "Inspect saved file",
     });
-  const others = run.artifacts.filter((a) => a !== model);
-  if (others.length)
+  const others = run.artifact_count - Number(Boolean(model));
+  if (others > 0)
     outputs.push({
       id: "files",
       kind: "Other saved files",
-      title: others.length + " " + (others.length === 1 ? "file" : "files"),
+      title: others + " " + (others === 1 ? "file" : "files"),
       icon: "folder",
-      fields: Object.fromEntries(
-        others.map((a) => [a.name, size(a.size_bytes)]),
-      ),
+      fields: { "Registered files": others },
       href: cross("artifacts"),
       link: "Open artifacts",
     });
@@ -136,10 +134,9 @@ export function LineageMap({ run }: { run: RunRecord }) {
       </span>
     </button>
   );
-  const split = run.artifacts.find((a) => a.name === "split.json"),
-    code = run.artifacts.find(
-      (a) => a.name === (run.parent_run_id ? "reproduce.py" : "train.py"),
-    );
+  const split = run.artifact_references["split.json"],
+    code =
+      run.artifact_references[run.parent_run_id ? "reproduce.py" : "train.py"];
   const checked = run.reproduction;
   return (
     <div className="rv-stack">

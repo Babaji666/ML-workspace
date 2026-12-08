@@ -145,7 +145,9 @@ export function useData<T>(path: string | null, revision = 0) {
     if (!path) return;
     const controller = new AbortController();
     api<T>(path, controller.signal)
-      .then((data) => setState({ key, data }))
+      .then((data) => {
+        if (!controller.signal.aborted) setState({ key, data });
+      })
       .catch((error) => {
         if (!controller.signal.aborted)
           setState({ key, error: String(error.message) });

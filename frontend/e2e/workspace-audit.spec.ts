@@ -176,7 +176,9 @@ test("200-run explorer searches IDs, resets pagination and orders both ways", as
     /^\/api\/v1\/(runs|dataset-versions)\/[^/]+(?:\/|$)/.test(path),
   );
   expect(
-    workspaceReads.filter((path) => /\/runs\/[^/]+\/detail$/.test(path)),
+    workspaceReads.filter((path) =>
+      /\/runs\/[^/]+\/detail(?:\?.*)?$/.test(path),
+    ),
   ).toHaveLength(1);
   expect(
     workspaceReads.filter((path) =>
@@ -473,13 +475,15 @@ test("an unfinished run links to manual recovery and preserves its logs", async 
     ).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(search).toBeFocused();
-    await page.route("**" + runPath + "/detail", (route) =>
-      route.fulfill({ status: 503, body: "Temporarily unavailable" }),
+    await page.route(
+      "**" + runPath + "/detail?artifact_view=compact",
+      (route) =>
+        route.fulfill({ status: 503, body: "Temporarily unavailable" }),
     );
     await search.press("Enter");
     const retry = page.getByRole("button", { name: "Try again" });
     await expect(retry).toBeVisible();
-    await page.unroute("**" + runPath + "/detail");
+    await page.unroute("**" + runPath + "/detail?artifact_view=compact");
     await retry.press("Enter");
     await page
       .getByRole("link", { name: "Recover an interrupted run" })

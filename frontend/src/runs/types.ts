@@ -14,6 +14,12 @@ export type Manifest = {
   platform: string;
   packages: Values;
 };
+export type ArtifactRegistration = {
+  name: string;
+  digest: string;
+  size_bytes: number;
+};
+
 export type RunRecord = Omit<RunRow, "dataset_name" | "artifact_count"> & {
   dataset_version_id: string;
   dataset_version: {
@@ -26,7 +32,8 @@ export type RunRecord = Omit<RunRow, "dataset_name" | "artifact_count"> & {
   parent_run_id: string | null;
   child_count: number;
   child_runs: Pick<RunRow, "id" | "status" | "started_at" | "display_label">[];
-  artifacts: { name: string; digest: string; size_bytes: number }[];
+  artifact_count: number;
+  artifact_references: Partial<Record<string, ArtifactRegistration>>;
   manifest: Manifest | null;
   split_counts: Record<string, number> | null;
   evidence_issue: string | null;

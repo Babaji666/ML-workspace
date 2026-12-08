@@ -930,3 +930,22 @@
     color: var(--rv-muted);
   }
 }
+
+.artifact-page {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.artifact-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.artifact-digest code,
+.artifact-meta strong {
+  overflow-wrap: anywhere;
+}
+.artifact-digest code {
+  display: block;
+}

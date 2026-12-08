@@ -237,8 +237,11 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
         )
 
     @app.get("/api/v1/runs/{run_id}/detail")
-    def run_detail(run_id: str):
-        return {**explorer.detail(run_id), "local_runner_available": bool(local_port)}
+    def run_detail(run_id: str, artifact_view: Literal["full", "compact"] = "full"):
+        return {
+            **explorer.detail(run_id, compact=artifact_view == "compact"),
+            "local_runner_available": bool(local_port),
+        }
 
     @app.get("/api/v1/runs/{run_id}/predictions")
     def predictions(
@@ -362,6 +365,10 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
         from ml_workspace.profile import histogram_csv
 
         return histogram_csv(verified_dataset_path(version_id), column, bins)
+
+    @app.get("/api/v1/runs/{run_id}/artifacts")
+    def list_artifacts(run_id: str, limit: PageLimit = 50, offset: PageOffset = 0):
+        return service.artifact_page(run_id, limit, offset)
 
     @app.post("/api/v1/runs/{run_id}/artifacts")
     def upload_artifact(

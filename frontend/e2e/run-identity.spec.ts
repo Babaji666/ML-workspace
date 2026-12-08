@@ -189,17 +189,20 @@ test("verification explains each rerun outcome separately from execution status"
   const parent = await completedRun();
   const child = await completedRun(parent.id);
   let outcome = "differs";
-  await page.route(`**/api/v1/runs/${child.id}/detail`, async (route) => {
-    const response = await route.fetch();
-    const record = await response.json();
-    record.reproduction_summary = {
-      outcome,
-      absolute_tolerance: 1e-9,
-      verified_at: outcome === "not_checked" ? null : record.started_at,
-      reason: outcome === "not_checked" ? "missing_report" : null,
-    };
-    await route.fulfill({ response, json: record });
-  });
+  await page.route(
+    `**/api/v1/runs/${child.id}/detail?artifact_view=compact`,
+    async (route) => {
+      const response = await route.fetch();
+      const record = await response.json();
+      record.reproduction_summary = {
+        outcome,
+        absolute_tolerance: 1e-9,
+        verified_at: outcome === "not_checked" ? null : record.started_at,
+        reason: outcome === "not_checked" ? "missing_report" : null,
+      };
+      await route.fulfill({ response, json: record });
+    },
+  );
   await page.goto("/#/runs/" + child.id);
   await expect(page.locator(".rv-context .status")).toHaveText("completed");
   const details = page

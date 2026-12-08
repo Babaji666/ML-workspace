@@ -31,7 +31,9 @@ export function LatestEvidence({
   const newest = useData<Page<Run>>("/runs?status=COMPLETED&limit=1", revision);
   const run = newest.data?.items[0];
   const detail = useData<RunRecord>(
-    run ? "/runs/" + encodeURIComponent(run.id) + "/detail" : null,
+    run
+      ? "/runs/" + encodeURIComponent(run.id) + "/detail?artifact_view=compact"
+      : null,
     revision,
   );
   const [requested, setRequested] = useState("");

@@ -624,7 +624,7 @@ test("missing comparison side has one working retry", async ({
     const retry = page.getByRole("button", { name: "Try again" });
     await expect(retry).toHaveCount(1);
     const response = page.waitForResponse((r) =>
-      r.url().endsWith("/runs/invalid/detail"),
+      r.url().endsWith("/runs/invalid/detail?artifact_view=compact"),
     );
     await retry.click();
     expect((await response).status()).toBe(404);
@@ -766,16 +766,20 @@ test("large artifact collections keep a bounded and keyboard-accessible page", a
 }) => {
   const { items } = await (await request.get("/api/v1/runs?limit=1")).json();
   const run = items[0];
-  await page.route("**/api/v1/runs/" + run.id + "/detail", async (route) => {
-    const response = await route.fetch();
-    const detail = await response.json();
-    detail.artifacts = Array.from({ length: 10000 }, (_, index) => ({
-      name: "artifact-" + String(index).padStart(5, "0") + ".txt",
-      digest: "a".repeat(64),
-      size_bytes: 42,
-    }));
-    await route.fulfill({ response, json: detail });
-  });
+  await page.route(
+    "**/api/v1/runs/" + run.id + "/artifacts?*",
+    async (route) => {
+      const offset = Number(
+        new URL(route.request().url()).searchParams.get("offset"),
+      );
+      const items = Array.from({ length: 50 }, (_, index) => ({
+        name: "artifact-" + String(index + offset).padStart(5, "0") + ".txt",
+        digest: "a".repeat(64),
+        size_bytes: 42,
+      }));
+      await route.fulfill({ json: { items, total: 10000, limit: 50, offset } });
+    },
+  );
   await page.setViewportSize({ width: 360, height: 900 });
   const start = Date.now();
   await page.goto("/#/runs/" + run.id + "?tab=artifacts");
@@ -798,4 +802,53 @@ test("large artifact collections keep a bounded and keyboard-accessible page", a
   await expect(
     page.getByRole("link", { name: "Download artifact-00050.txt" }),
   ).toBeVisible();
+});
+
+test("artifact navigation uses compact detail and restores history", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (await request.get("/api/v1/runs?limit=1")).json();
+  const id = items[0].id;
+  const seen: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/detail")) seen.push(req.url());
+  });
+  await page.route("**/runs/" + id + "/artifacts?*", async (route) => {
+    const offset = Number(
+      new URL(route.request().url()).searchParams.get("offset"),
+    );
+    await route.fulfill({
+      json: {
+        offset,
+        limit: 50,
+        total: 51,
+        items: [
+          {
+            name: `page-${offset}.txt`,
+            digest: "a".repeat(64),
+            size_bytes: 42,
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/#/runs/" + id + "?tab=artifacts");
+  const next = page.getByRole("button", { name: "Next artifacts" });
+  await expect(page.getByText("page-0.txt", { exact: true })).toBeVisible({
+    timeout: 3000,
+  });
+  await next.click();
+  await expect(page).toHaveURL(/artifact_offset=50/);
+  await expect(page.getByText("page-50.txt", { exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText("page-0.txt", { exact: true })).toBeVisible();
+  await page.goForward();
+  await expect(page.getByText("page-50.txt", { exact: true })).toBeVisible();
+  expect(seen.length).toBeGreaterThan(0);
+  expect(
+    seen.every(
+      (url) => new URL(url).searchParams.get("artifact_view") === "compact",
+    ),
+  ).toBe(true);
 });

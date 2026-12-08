@@ -58,8 +58,17 @@ function Dashboard() {
   const main = useRef<HTMLElement>(null),
     navToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const change = () => {
+    const change = (event: HashChangeEvent) => {
       setHash(location.hash);
+      const artifactRun = (url: string) => {
+        const [path, query] = new URL(url).hash.split("?");
+        return /^#\/runs\/[^/]+$/.test(path) &&
+          new URLSearchParams(query).get("tab") === "artifacts"
+          ? path
+          : null;
+      };
+      const oldRun = artifactRun(event.oldURL);
+      if (oldRun && oldRun === artifactRun(event.newURL)) return;
       setMobile(false);
       setSearchOpen(false);
       window.scrollTo(0, 0);
@@ -302,6 +311,12 @@ function Dashboard() {
                 key={id + "-" + revision}
                 id={id}
                 tab={params.get("tab")}
+                artifactOffset={(() => {
+                  const value = Number(params.get("artifact_offset"));
+                  return Number.isSafeInteger(value) && value > 0
+                    ? Math.floor(value / 50) * 50
+                    : 0;
+                })()}
                 onCreated={(child) => {
                   if (location.hash === hash)
                     location.hash = "/runs/" + encodeURIComponent(child);

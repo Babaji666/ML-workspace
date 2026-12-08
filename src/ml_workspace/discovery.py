@@ -22,6 +22,14 @@ from ml_workspace.errors import IntegrityFailure, InvalidInput
 from ml_workspace.reproduce import ABS_TOLERANCE
 from ml_workspace.service import WorkspaceService, timestamp
 
+COMPARISON_REFERENCES = ("manifest.json", "split.json", "train.py", "reproduce.py")
+DETAIL_REFERENCES = (
+    *COMPARISON_REFERENCES,
+    "model.pkl",
+    "reproduction.json",
+    "metric-history.json",
+)
+
 IRIS_TRAINING_SOURCE = "1abec325d3937c0be888001ac98b60639dbca20598f3d206633e19c95c315f58"
 CLASSIFICATION_SOURCE_DIGESTS = reproduce.WINE_TRAINING_SOURCES | {
     IRIS_TRAINING_SOURCE,
@@ -322,7 +330,7 @@ class WorkspaceExplorer:
         )
         if (report.run_id, report.parent_run_id) != (run["id"], run["parent_run_id"]):
             raise InvalidInput("The reproduction report identifies a different run or parent.")
-        parent = self.service.run(run["parent_run_id"])
+        parent = self.service.run(run["parent_run_id"], artifact_names=COMPARISON_REFERENCES)
         comparison = compare(parent, run, self.service.read_artifact)
         if not comparison["comparable"]:
             raise InvalidInput("Parent scores cannot be compared under the recorded conditions.")
@@ -336,8 +344,12 @@ class WorkspaceExplorer:
             raise InvalidInput("The reproduction report disagrees with the recorded score check.")
         return report
 
-    def detail(self, run_id: str):
-        run = self.service.run(run_id)
+    def detail(self, run_id: str, *, compact: bool = False):
+        run = self.service.run(
+            run_id,
+            artifact_names=DETAIL_REFERENCES if compact else None,
+            include_artifact_count=compact,
+        )
         manifest = split_counts = None
         issues = []
         try:
@@ -380,6 +392,8 @@ class WorkspaceExplorer:
                 ORDER BY started_at DESC, id DESC LIMIT 25""",
                 (run_id,),
             ).fetchall()
+        if compact:
+            run["artifact_references"] = {entry["name"]: entry for entry in run.pop("artifacts")}
         return {
             **run,
             **dict(identity),

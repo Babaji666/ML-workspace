@@ -411,9 +411,11 @@ function ComparisonResult({
   );
 }
 export function Comparison({ left, right }: { left: string; right: string }) {
-  const baseline = useRecord<RunRecord>(left ? apiRun(left) + "/detail" : "");
+  const baseline = useRecord<RunRecord>(
+    left ? apiRun(left) + "/detail?artifact_view=compact" : "",
+  );
   const candidate = useRecord<RunRecord>(
-    right ? apiRun(right) + "/detail" : "",
+    right ? apiRun(right) + "/detail?artifact_view=compact" : "",
   );
   const ready = left && right && left !== right;
   const state = useRecord<Report>(
