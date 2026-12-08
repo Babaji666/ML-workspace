@@ -139,6 +139,7 @@ class WorkspaceExplorer:
         offset,
         *,
         page_sql=None,
+        from_end_sql=None,
         include_run_values=False,
     ):
         if page_sql is None:
@@ -147,10 +148,15 @@ class WorkspaceExplorer:
             # Count and results must describe the same snapshot during concurrent writes.
             conn.execute("BEGIN")
             total = conn.execute(f"SELECT count(*) {tables}", params).fetchone()[0]
-            rows = conn.execute(
-                page_sql,
-                {**params, "limit": limit, "offset": offset},
-            ).fetchall()
+            window = {"limit": limit, "offset": offset}
+            if from_end_sql is not None and offset < total:
+                size = min(limit, total - offset)
+                remaining = total - offset - size
+                if remaining < offset:
+                    # Read from the closer end, then return the original order.
+                    page_sql = from_end_sql
+                    window = {"limit": size, "offset": remaining}
+            rows = conn.execute(page_sql, {**params, **window}).fetchall()
             items = [dict(row) for row in rows]
             if include_run_values and items:
                 self._attach_run_values(conn, items)
@@ -232,7 +238,20 @@ class WorkspaceExplorer:
                 filters.append(f"r.{field} = :{field}")
                 params[field] = value
         tables = RUN_TABLES + (" WHERE " + " AND ".join(filters) if filters else "")
-        order = "r.started_at DESC, r.id DESC" if sort == "newest" else "r.started_at, r.id"
+        oldest = "r.started_at, r.id"
+        newest = "r.started_at DESC, r.id DESC"
+        order, opposite = (newest, oldest) if sort == "newest" else (oldest, newest)
+
+        def page_query(selection_order: str) -> str:
+            return f"""
+                SELECT {RUN_COLUMNS} {RUN_TABLES}
+                WHERE r.id IN (
+                    SELECT r.id {tables}
+                    ORDER BY {selection_order} LIMIT :limit OFFSET :offset
+                )
+                ORDER BY {order}
+            """
+
         return self._page(
             RUN_COLUMNS,
             tables,
@@ -241,13 +260,8 @@ class WorkspaceExplorer:
             limit,
             offset,
             include_run_values=True,
-            page_sql=f"""
-                SELECT {RUN_COLUMNS} {RUN_TABLES}
-                WHERE r.id IN (
-                    SELECT r.id {tables} ORDER BY {order} LIMIT :limit OFFSET :offset
-                )
-                ORDER BY {order}
-            """,
+            page_sql=page_query(order),
+            from_end_sql=page_query(opposite),
         )
 
     def metric_keys(self, q, experiment_id, limit, offset):

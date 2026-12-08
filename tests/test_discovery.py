@@ -362,6 +362,7 @@ def test_catalog_and_deep_explorer_bound_page_work(client, tmp_path, monkeypatch
         )
 
     counts = {"instructions": 0}
+    statements = []
     connect = Database.connect
 
     def progress():
@@ -372,6 +373,7 @@ def test_catalog_and_deep_explorer_bound_page_work(client, tmp_path, monkeypatch
     def traced(database, **kwargs):
         with connect(database, **kwargs) as conn:
             conn.set_progress_handler(progress, 100)
+            conn.set_trace_callback(statements.append)
             yield conn
 
     monkeypatch.setattr(Database, "connect", traced)
@@ -380,6 +382,8 @@ def test_catalog_and_deep_explorer_bound_page_work(client, tmp_path, monkeypatch
         assert page["total"] == size + 1
         assert [row["id"] for row in page["items"]] == [f"run-{i:05d}" for i in reversed(range(50))]
         assert counts["instructions"] < 225_000
+        # At this position, the page excludes just one run from the opposite end.
+        assert any("LIMIT 50 OFFSET 1" in statement for statement in statements)
     else:
         page = client.list_experiments(limit=50)
         assert page["total"] == size + 1
