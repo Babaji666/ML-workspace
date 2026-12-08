@@ -925,3 +925,41 @@ input[type="checkbox"]:checked {
 .legend .failed {
   background: var(--health-failed);
 }
+
+.build-designation {
+  display: inline-block;
+  margin-inline-start: 0.35rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.5rem;
+  color: var(--accent);
+  font-size: 0.68rem;
+}
+.build-information {
+  font-size: 0.8rem;
+  padding: 0 0.75rem 0.75rem;
+}
+.build-information summary {
+  cursor: pointer;
+  padding-block: 0.4rem;
+}
+.build-information summary svg {
+  vertical-align: middle;
+  margin-inline-end: 0.35rem;
+}
+.build-diagnostics dd {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 901px) {
+  .sidebar-collapsed .build-information summary span {
+    display: none;
+  }
+  .sidebar-collapsed .build-information[open] {
+    position: absolute;
+    inset-inline-start: 100%;
+    bottom: 0.75rem;
+    width: min(21rem, calc(100vw - 5rem));
+    background: var(--card);
+    z-index: 4;
+  }
+}

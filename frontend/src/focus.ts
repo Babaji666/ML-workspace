@@ -2,9 +2,11 @@ import type { KeyboardEvent } from "react";
 
 export function wrapFocus(event: KeyboardEvent<HTMLElement>) {
   if (event.key !== "Tab" || event.defaultPrevented) return;
-  const controls = event.currentTarget.querySelectorAll<HTMLElement>(
-    "button:enabled, input:enabled, a[href], summary",
-  );
+  const controls = Array.from(
+    event.currentTarget.querySelectorAll<HTMLElement>(
+      "button:enabled, input:enabled, a[href], summary",
+    ),
+  ).filter((control) => control.getClientRects().length > 0);
   const first = controls[0];
   const last = controls[controls.length - 1];
   const boundary = event.shiftKey ? first : last;

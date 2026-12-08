@@ -703,12 +703,19 @@ test("audit keyboard wraps search and mobile navigation in both directions", asy
   await toggle.click();
   const menu = page.locator("#dashboard-nav");
   const first = menu.getByRole("link").first(),
-    last = menu.getByRole("link").last();
+    last = menu.locator("summary", { hasText: "Build information" });
   await first.focus();
   await page.keyboard.press("Shift+Tab");
   await expect(last).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(first).toBeFocused();
+  await last.focus();
+  await page.keyboard.press("Enter");
+  await first.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(
+    menu.getByRole("button", { name: "Copy diagnostics" }),
+  ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(toggle).toBeFocused();
   await page.keyboard.press("Control+k");

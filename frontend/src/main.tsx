@@ -1,3 +1,4 @@
+import { BuildInformation, useBuildInformation } from "./BuildInformation";
 import { wrapFocus } from "./focus";
 import "@fontsource-variable/dm-sans/wght.css";
 import { useEffect, useRef, useState } from "react";
@@ -109,6 +110,7 @@ function Dashboard() {
   } catch {
     /* Preserve invalid IDs for a readable API error. */
   }
+  const buildInformation = useBuildInformation(revision);
   const overview = useData<Overview>("/overview", revision),
     current = sections.find((item) => item.id === section);
   const title =
@@ -174,7 +176,11 @@ function Dashboard() {
         >
           <Brand />
           <div>
-            ML Workspace<small>Experiment console</small>
+            ML Workspace
+            {buildInformation.data?.designation === "development" && (
+              <span className="build-designation">Development</span>
+            )}
+            <small>Experiment console</small>
           </div>
         </a>
         {mobile && (
@@ -208,8 +214,12 @@ function Dashboard() {
                   ? "API unavailable"
                   : "Connecting…"}
             </small>
+            {buildInformation.data?.installed_version && (
+              <small>{buildInformation.data.installed_version}</small>
+            )}
           </div>
         </div>
+        <BuildInformation request={buildInformation} />
       </aside>
       <div className="main-shell" inert={mobile || undefined}>
         <header className="topbar">
