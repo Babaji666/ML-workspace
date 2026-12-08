@@ -29,7 +29,7 @@ def csv_results(root):
         ),
         "wide_range": "value\n-1.79e308\n0\n1.79e308\n",
         "adjacent": "value\n1\n1.0000000000000002\n1\n",
-        "mixed_numeric_styles": "value\n 1_000 \n\t1e3\n\r\n\u0661\n",
+        "mixed_numeric_styles": "value\n 1_000 \n\t1e3\n\"\"\r\n\u0661\n",
     }
     results = {}
     for name, text in cases.items():
