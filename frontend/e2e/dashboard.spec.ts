@@ -808,8 +808,8 @@ test("artifact navigation uses compact detail and restores history", async ({
   page,
   request,
 }) => {
-  const { items } = await (await request.get("/api/v1/runs?limit=1")).json();
-  const id = items[0].id;
+  const { items } = await (await request.get("/api/v1/runs?limit=100")).json();
+  const id = items.find((run) => run.parameters.model === "tree").id;
   const seen: string[] = [];
   page.on("request", (req) => {
     if (req.url().includes("/detail")) seen.push(req.url());
@@ -856,6 +856,11 @@ test("artifact navigation uses compact detail and restores history", async ({
   await expect(page.getByText("Recorded fixture")).toBeVisible();
   await page.getByRole("button", { name: "Close preview" }).click();
   await expect(preview).toBeFocused();
+  await page.getByRole("button", { name: "Lineage", exact: true }).click();
+  await page.getByRole("button", { name: /Saved model.*model.pkl/ }).click();
+  await page.getByRole("link", { name: "Inspect saved file" }).click();
+  await expect(page).toHaveURL(/artifact_offset=50/);
+  await expect(page.getByText("page-50.txt", { exact: true })).toBeVisible();
   expect(seen.length).toBeGreaterThan(0);
   expect(
     seen.every(
@@ -913,4 +918,38 @@ test("older artifact page responses cannot replace the current history entry", a
     release();
   }
   await expect(page.getByText("record-50.txt", { exact: true })).toHaveCount(0);
+});
+
+test("artifact page starts while the compact shell is loading", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (await request.get("/api/v1/runs?limit=1")).json();
+  const id = items[0].id;
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const detail = (url: URL) =>
+    url.pathname === "/api/v1/runs/" + id + "/detail";
+  await page.route(detail, async (route) => {
+    await held;
+    await route.continue();
+  });
+  let artifactRequested = false;
+  page.on("request", (req) => {
+    if (new URL(req.url()).pathname === "/api/v1/runs/" + id + "/artifacts")
+      artifactRequested = true;
+  });
+  try {
+    await page.goto("/#/runs/" + id + "?tab=artifacts", {
+      waitUntil: "commit",
+    });
+    await expect.poll(() => artifactRequested, { timeout: 2000 }).toBe(true);
+  } finally {
+    release();
+  }
+  await expect(
+    page.getByRole("heading", { name: "Saved artifacts" }),
+  ).toBeVisible();
 });

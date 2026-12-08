@@ -5,7 +5,7 @@ import { RunLogs } from "./RunLogs";
 import { LineageMap } from "./LineageMap";
 import { Predictions } from "./Predictions";
 import { ModelPlayground } from "./ModelPlayground";
-import { Artifacts } from "./Artifacts";
+import { Artifacts, useArtifactPage } from "./Artifacts";
 import { useState } from "react";
 import {
   Icon,
@@ -510,12 +510,17 @@ type RunActions = {
 };
 function LoadedRun({
   verify,
+  artifactPage,
   run,
   tab,
   artifactOffset,
   onCompare,
   onCreated,
-}: { run: RunRecord; verify: () => void } & RunActions) {
+}: {
+  run: RunRecord;
+  verify: () => void;
+  artifactPage: ReturnType<typeof useArtifactPage>;
+} & RunActions) {
   const section =
     sections.find((item) => item.toLowerCase() === tab) || "Overview";
   return (
@@ -597,7 +602,7 @@ function LoadedRun({
       {section === "Playground" && <ModelPlayground key={run.id} id={run.id} />}
       {section === "Logs" && <RunLogs id={run.id} />}
       {section === "Artifacts" && (
-        <Artifacts run={run} offset={artifactOffset} />
+        <Artifacts run={run} offset={artifactOffset} page={artifactPage} />
       )}
     </div>
   );
@@ -612,10 +617,15 @@ export function RunDetail({
   const state = useRecord<RunRecord>(
     apiRun(id) + "/detail?artifact_view=compact",
   );
+  const artifactPage = useArtifactPage(
+    tab === "artifacts" ? id : null,
+    artifactOffset,
+  );
   return state.data ? (
     <LoadedRun
       key={id}
       verify={state.retry}
+      artifactPage={artifactPage}
       run={state.data}
       tab={tab}
       artifactOffset={artifactOffset}

@@ -60,12 +60,25 @@ function TextPreview({ url, name }: { url: string; name: string }) {
 const PAGE_SIZE = 50;
 const integer = new Intl.NumberFormat("en-US");
 
-export function Artifacts({ run, offset }: { run: RunRecord; offset: number }) {
+export function useArtifactPage(runId: string | null, offset: number) {
+  return useRecord<Page<ArtifactRegistration>>(
+    runId
+      ? apiRun(runId) + "/artifacts?limit=" + PAGE_SIZE + "&offset=" + offset
+      : "",
+  );
+}
+
+export function Artifacts({
+  run,
+  offset,
+  page,
+}: {
+  run: RunRecord;
+  offset: number;
+  page: ReturnType<typeof useArtifactPage>;
+}) {
   const [preview, setPreview] = useState<{ offset: number; name: string }>();
   const trigger = useRef<HTMLButtonElement>(null);
-  const page = useRecord<Page<ArtifactRegistration>>(
-    apiRun(run.id) + "/artifacts?limit=" + PAGE_SIZE + "&offset=" + offset,
-  );
   const total = page.data?.total;
   const lastOffset =
     total === undefined
