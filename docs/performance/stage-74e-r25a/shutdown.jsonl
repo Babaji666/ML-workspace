@@ -1,0 +1,8 @@
+{"event": "executor_shutdown", "mode": "process", "prior_child_pids": [34500, 20132], "live_child_pids": [], "active": []}
+{"event": "executor_shutdown", "mode": "thread", "prior_child_pids": [], "live_child_pids": [], "active": []}
+{"event": "executor_shutdown", "mode": "process", "prior_child_pids": [39772, 39512], "live_child_pids": [], "active": []}
+{"event": "executor_shutdown", "mode": "thread", "prior_child_pids": [], "live_child_pids": [], "active": []}
+{"event": "executor_shutdown", "mode": "process", "prior_child_pids": [10260, 22640], "live_child_pids": [], "active": []}
+{"event": "executor_shutdown", "mode": "thread", "prior_child_pids": [], "live_child_pids": [], "active": []}
+{"event": "executor_shutdown", "mode": "process", "prior_child_pids": [36696, 39592], "live_child_pids": [], "active": []}
+{"event": "executor_shutdown", "mode": "process", "prior_child_pids": [19012, 37596], "live_child_pids": [], "active": []}
