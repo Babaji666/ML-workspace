@@ -2,7 +2,7 @@
 
 Resolved entries retain their verification evidence. Open entries record the work and acceptance evidence still needed. Approval of Stage 7.4e covers its bounded fixes and measurements. Other proposals below await separate owner approval unless an explicit existing decision is recorded.
 
-The current register contains 22 unique IDs, S7-001 through S7-022. Six entries have verified acceptance within the indicated scope (S7-001, S7-002, S7-008, S7-015, S7-018 and S7-021). S7-003, S7-004, S7-005, S7-017, S7-020 and S7-022 retain outstanding scalability gates. S7-006 remains withheld by owner decision. S7-007, S7-009–S7-014, S7-016 and S7-019 remain open for their documented owners or follow-up work. Scoped acceptance does not waive live advisory, human accessibility, independent installation or participant evaluation. [Worker and dashboard review](performance/stage-74e-worker-remediation.md).
+The current register contains 26 unique IDs, S7-001 through S7-026. Six entries have verified acceptance within the indicated scope (S7-001, S7-002, S7-008, S7-015, S7-018 and S7-021). S7-003, S7-004, S7-005, S7-017, S7-020 and S7-022 retain outstanding scalability gates. S7-006 remains withheld by owner decision. S7-007, S7-009–S7-014, S7-016 and S7-019 remain open for their documented owners or follow-up work. Scoped acceptance does not waive live advisory, human accessibility, independent installation or participant evaluation. [Worker and dashboard review](performance/stage-74e-worker-remediation.md).
 
 | ID | Severity and surface | Classification and evidence | Remediation and acceptance | Status, tests and reference |
 | --- | --- | --- | --- | --- |

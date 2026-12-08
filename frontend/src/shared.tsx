@@ -187,16 +187,7 @@ export type Run = {
   metrics: Record<string, number>;
   artifact_count: number;
 };
-export type Overview = {
-  runs: number;
-  completed: number;
-  running: number;
-  failed: number;
-  experiments: number;
-  datasets: number;
-  dataset_versions: number;
-  artifacts: number;
-};
+export type { Overview } from "./apiContracts";
 export function comparisonReason(reason: string, left: string, right: string) {
   const conditions: Record<string, string> = {
     "Different validation_rows.":

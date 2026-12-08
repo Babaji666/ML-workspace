@@ -4,20 +4,7 @@ import { useData } from "./shared";
 
 declare const __MLW_FRONTEND_INPUT_ID__: string;
 
-type Build = {
-  revision: number;
-  installed_version: string;
-  expected_version: string | null;
-  designation: "development" | "release" | null;
-  commit: string | null;
-  source_capture: "clean" | "dirty" | null;
-  backend_id: string | null;
-  frontend_input_id: string | null;
-  shipped_asset_id: string | null;
-  workspace_schema: number;
-  verification: "matched" | "mismatch" | "unavailable";
-  reasons: string[];
-};
+import type { Build } from "./apiContracts";
 
 export function useBuildInformation(revision: number) {
   return useData<Build>("/build", revision);
