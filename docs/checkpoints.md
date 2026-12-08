@@ -689,3 +689,7 @@ The [qualification record](performance/stage-74e-worker-ui-qualification.md) inc
 The installed candidate handled the 626,019,156-byte fixture exactly. Its continuous retention repeat recorded 1,900.391 sampled seconds and 136 exact pairs with separate power segments and clean shutdown. Two earlier attempts stopped on resource admission. The WSL tmpfs test produced actual kernel ENOSPC and cleaned the partial spill. Windows native volume exhaustion, whole-machine suspend/resume and production resource/deadline policy remain open. The worker import, current scheduler and parser boundary, schema 5 and the four-query Explorer budget were verified.
 
 The [22-issue register](ISSUES.md) includes [S7-022 and its Dataset Inspector design](performance/stage-74e-dataset-inspector.md). The GitHub freeze remains active. R3, Stage 7.5 and activation retain separate approval gates. Stage 6 independent installation and participant evaluation remain open.
+
+## 2026-12-09 · Persistent owner review
+
+The [owner review guide](owner-review.md) records the isolated port 8010 workspace, two freshly trained Wine runs, managed shutdown and restart, served asset verification and the proposed RC7 build identity. Tested on accepted application source at ee2c1d3 with version metadata unchanged. Stable refs and workspace boundaries were verified. S7-010 and Stage 6 evaluation remain open.
