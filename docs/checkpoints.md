@@ -804,3 +804,34 @@ The pre-edit pilot test failed on the missing Health response component.
 The focused contract tests now pass, including binary media types and
 Playground request documentation. Full run detail and both paired prediction
 success schemas remain open. The issue register retains 26 unique IDs.
+
+Qualification passed 169 Python and 82 Playwright tests. Ruff, Prettier,
+TypeScript/Vite, offline lock and dependency checks, and the offline npm
+audit passed. Base and ML wheel installations matched packaged provenance.
+The candidate was built from the source archive. A disposable managed
+refresh verified the candidate assets before the owner switch.
+
+The old and candidate wheels matched across 36 deterministic disposable
+HTTP cases, comparing status, content type, cache/range headers and the
+body SHA-256. The fixture exercises running, failed and completed records,
+raw values, profile and histogram responses, binary ranges and exact
+access rejections. Historical and scientific variants retain the full
+regression coverage. On 8010, 23 pre-edit GET response bodies matched
+exactly. Build changed only as expected with the new runtime identity.
+
+The first live after-switch p95 blocks exceeded the before-switch ranges.
+A matched ABBA repeat on one disposable empty workspace used 150 measured
+requests per endpoint in each block. In order Health, Build, Overview, Runs,
+the old p95 ranges in ms were 1.09–1.18, 1.14–1.24, 1.73–1.75 and
+2.29–2.62. Candidate ranges were 1.10–1.16, 0.91–1.18, 1.80–1.94 and
+1.98–2.05. Overview retained a small increase in the repeat. The two
+workloads differ and these observations do not establish the cause.
+No strict statistical latency acceptance band was fixed before this
+checkpoint. Existing query-budget and per-row artifact-read gates passed.
+
+The owner runtime on 8010 serves candidate 9c2267d with all 12 served
+asset digests verified. Dataset, dataset-version, run and artifact identity
+hashes matched across the managed switch, and schema 5 storage verified
+10 blobs without faults. Chromium verified both reference prediction
+views, qualified tree inference and withheld logistic inference.
+The previous 8858fe3 wheel remains the rollback runtime.

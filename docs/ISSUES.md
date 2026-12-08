@@ -45,6 +45,6 @@ The [R1 baseline record](performance/stage-74e-r1.md) links the per-workload evi
 | ID | Severity | Priority | Classification and status |
 | --- | --- | --- | --- |
 | S7-023 | High when proxied | High | Local-access contract and remote exposure limitation. Qualified on 8010 at 8858fe3. Awaiting owner review. Interactive remote review requires separate approval. |
-| S7-024 | Medium | High | API schemas, SDK typing and frontend contract alignment. Architecture backlog pending approval. |
+| S7-024 | Medium | High | API schemas, SDK typing and frontend contract alignment. Documentation-only batch qualified at 9c2267d and awaits owner review. Run detail and paired prediction success schemas remain open. |
 | S7-025 | Medium | Medium | Scientific presentation and capability discovery. Enhancement pending approval. |
 | S7-026 | Medium | High | Confirmed automated accessibility findings and build-disclosure layout improvements. Qualified on 8010 at 8858fe3. Awaiting owner review. |
