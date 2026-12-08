@@ -558,14 +558,18 @@ function LoadedRun({
             {run.experiment_name} <Status value={run.status} />
           </div>
           <h1 className="page-title">{labelModel(run, run.manifest)}</h1>
-          <a
-            className="rv-textlink"
-            href={
-              "#/datasets?version=" + encodeURIComponent(run.dataset_version_id)
-            }
-          >
-            Dataset snapshot · {run.dataset_version.dataset_name}
-          </a>
+          <div>
+            {" "}
+            <a
+              className="rv-textlink"
+              href={
+                "#/datasets?version=" +
+                encodeURIComponent(run.dataset_version_id)
+              }
+            >
+              Dataset snapshot · {run.dataset_version.dataset_name}
+            </a>
+          </div>
           <Relationship run={run} />
           <p className="rv-sub">{run.display_label}</p>
           <details className="prediction-disclosure run-identity-details">
