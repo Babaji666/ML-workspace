@@ -93,6 +93,8 @@ export function Relationship({
         href={"#/runs/" + run.parent_run_id}
         aria-label={
           "Rerun of " +
+          run.parent_run_id.slice(0, 8).toUpperCase() +
+          " · " +
           (run.parent_label ?? run.parent_run_id) +
           " · " +
           run.parent_run_id

@@ -163,21 +163,13 @@ function Dashboard() {
           }}
         />
       )}
-      <div
+      <aside
+        aria-label="Workspace sidebar"
         className={"sidebar " + (mobile ? "mobile-open" : "")}
         id="dashboard-nav"
         onKeyDown={mobile ? wrapFocus : undefined}
       >
-        <a
-          className="brand"
-          href="#/runs"
-          aria-label={
-            buildInformation.data?.designation === "development"
-              ? "ML Workspace Experiment console Development"
-              : "ML Workspace Experiment console"
-          }
-          title="ML Workspace"
-        >
+        <a className="brand" href="#/runs" title="ML Workspace">
           <Brand />
           <div>
             ML Workspace
@@ -226,7 +218,7 @@ function Dashboard() {
           </div>
         </div>
         <BuildInformation request={buildInformation} />
-      </div>
+      </aside>
       <div className="main-shell" inert={mobile || undefined}>
         <header className="topbar">
           <div className="crumbs">
@@ -267,7 +259,11 @@ function Dashboard() {
           <div className="header-actions">
             <button
               className="jump-launch"
-              aria-label="Search workspace"
+              aria-label={
+                /Mac|iPhone|iPad/.test(navigator.platform)
+                  ? "Search workspace ⌘ K"
+                  : "Search workspace Ctrl K"
+              }
               aria-keyshortcuts="Control+K Meta+K"
               onClick={() => setSearchOpen(true)}
             >
