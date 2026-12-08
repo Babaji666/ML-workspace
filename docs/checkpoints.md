@@ -728,3 +728,35 @@ the absent database. The rehearsal then passed using the console entry point.
 
 All 22 issues remain in the register. The worker remains inactive. Stage 6
 independent installation and participant evaluation remain open.
+
+## 2026-12-09 — External audit remediation
+
+S7-023 and S7-026 implementation covers the local authority guard, approved
+generic cross-origin JSON contract, standalone browser rejection, Explorer
+semantics and build disclosure styling. The candidate application is
+`8858fe3`. The issue register preserves all 26 IDs. S7-010 awaits owner
+acceptance. S7-024 and S7-025 remain open and separately approved work.
+
+- Direct ASGI missing and duplicate Host fields produced application HTTP 403
+  before access. A real loopback test observed parser HTTP 400 for both
+  malformed messages, zero HTTP dispatches, and identical workspace database
+  bytes. Disposable installed-wheel HTTP checks verified wrong-port denial,
+  exact JSON despite an HTML Accept request on the API, and simple-body
+  cross-origin rejection. The normal SDK path remained available.
+- The first Python pass surfaced an oversized-body test fixture that lacked
+  Host. Giving that fixture a valid local authority preserved its original
+  HTTP 413 assertion. The full historical-enabled rerun passed 165 tests.
+- The broader axe regression initially failed for the identified Explorer
+  targets. The first layout attempt still flagged accessible names. The final
+  disposable installed-wheel checks recorded zero broader axe findings in
+  desktop and mobile, both themes. Collapsed disclosure, keyboard focus and
+  native 200% Chromium zoom passed. The keyboard shortcut still works after
+  removal of its inline visual hint from the search button.
+- Ruff, Prettier, TypeScript/Vite, offline lock resolution, installed Python
+  dependency consistency, and offline npm audit passed. The wheel was built
+  from the source archive and its installed build manifest matched.
+- The disposable managed refresh verified the candidate's assets. A separate
+  rehearsal deliberately rejected the running candidate and verified the
+  restored wheel and unchanged workspace metadata.
+- Human screen-reader testing and fresh advisories remain open. Local
+  request policy cannot authenticate a remote caller.
