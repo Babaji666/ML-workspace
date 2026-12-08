@@ -1,0 +1,169 @@
+start mixed 2026-12-08T05:40:28.9394766+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       55
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             1              2000
+
+
+FreePhysicalMemory
+------------------
+           4891136
+
+end mixed 2026-12-08T05:42:13.4109240+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       54
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             3              2000
+
+
+FreePhysicalMemory
+------------------
+           4984928
+
+start csv 2026-12-08T05:42:14.6974849+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       54
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             7              2000
+
+
+FreePhysicalMemory
+------------------
+           4965084
+
+end csv 2026-12-08T05:55:14.3603711+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       50
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             0              2000
+
+
+FreePhysicalMemory
+------------------
+           5045948
+
+start discovery 2026-12-08T05:55:16.2407042+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       50
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             1              2000
+
+
+FreePhysicalMemory
+------------------
+           5046072
+
+end discovery 2026-12-08T05:56:19.4178137+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       49
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             2              2000
+
+
+FreePhysicalMemory
+------------------
+           5016968
+
+start sql-single 2026-12-08T05:56:20.8695666+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       49
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             5              2000
+
+
+FreePhysicalMemory
+------------------
+           5008976
+
+end sql-single 2026-12-08T05:57:08.0145570+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       49
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             1              2000
+
+
+FreePhysicalMemory
+------------------
+           5029568
+
+start sql-many 2026-12-08T05:57:09.4587787+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       49
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             2              2000
+
+
+FreePhysicalMemory
+------------------
+           5021268
+
+end sql-many 2026-12-08T05:58:14.3068945+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       49
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             3              2000
+
+
+FreePhysicalMemory
+------------------
+           5078900

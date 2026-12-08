@@ -1,0 +1,67 @@
+start A3 profile-only 2026-12-08T06:20:07.0649250+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       43
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             0              2000
+
+
+FreePhysicalMemory
+------------------
+           6008960
+
+end A3 profile-only 2026-12-08T06:23:09.2548000+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       42
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             4              2000
+
+
+FreePhysicalMemory
+------------------
+           5413340
+
+start B3 profile-only 2026-12-08T06:23:11.2623089+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       42
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             2              2000
+
+
+FreePhysicalMemory
+------------------
+           5473164
+
+end B3 profile-only 2026-12-08T06:25:57.6689624+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       41
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             4              2000
+
+
+FreePhysicalMemory
+------------------
+           6578200

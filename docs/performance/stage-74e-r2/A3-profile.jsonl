@@ -1,0 +1,1 @@
+{"fixture": {"sha256": "44f2e3cf040c03ef864248f7ff6dd065b3709a9e43aeb673b60ec3d53baaffb1", "bytes": 104857600, "shape": "tall", "damage": null}, "operation": "/profile", "cold_ms": 19454.1318, "median_ms": 19175.336, "p95_ms": 19233.2505, "cpu_seconds": 0.0, "response_bytes": 545, "samples_ms": [19233.2505, 19175.336, 19025.0834]}

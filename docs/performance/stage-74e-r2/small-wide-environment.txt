@@ -1,0 +1,67 @@
+start B4 small-wide 2026-12-08T06:26:04.7427705+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       41
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             5              2000
+
+
+FreePhysicalMemory
+------------------
+           6627820
+
+end B4 small-wide 2026-12-08T06:28:08.6155463+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       40
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             2              2000
+
+
+FreePhysicalMemory
+------------------
+           7110012
+
+start A4 small-wide 2026-12-08T06:28:10.1156271+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       40
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             4              2000
+
+
+FreePhysicalMemory
+------------------
+           7107848
+
+end A4 small-wide 2026-12-08T06:30:44.5927366+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       39
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             6              2000
+
+
+FreePhysicalMemory
+------------------
+           7055076

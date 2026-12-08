@@ -1,0 +1,407 @@
+start B1-mixed 2026-12-08T06:06:06.9808457+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       47
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             1              2000
+
+
+FreePhysicalMemory
+------------------
+           5408136
+
+end B1-mixed 2026-12-08T06:07:00.8141002+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       46
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             1              2000
+
+
+FreePhysicalMemory
+------------------
+           5401652
+
+start B2-mixed 2026-12-08T06:07:02.1682533+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       46
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             0              2000
+
+
+FreePhysicalMemory
+------------------
+           5404120
+
+end B2-mixed 2026-12-08T06:07:53.0343923+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       46
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             3              2000
+
+
+FreePhysicalMemory
+------------------
+           5410280
+
+start A2-mixed 2026-12-08T06:07:54.5066531+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       46
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             1              2000
+
+
+FreePhysicalMemory
+------------------
+           5395748
+
+end A2-mixed 2026-12-08T06:09:03.4938616+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       46
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             3              2000
+
+
+FreePhysicalMemory
+------------------
+           5721728
+
+start B1-csv 2026-12-08T06:09:05.2616235+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       46
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+                            2000
+
+
+FreePhysicalMemory
+------------------
+           5709456
+
+end B1-csv 2026-12-08T06:15:03.1441694+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       44
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             1              2000
+
+
+FreePhysicalMemory
+------------------
+           5893320
+
+start B1-discovery 2026-12-08T06:15:04.8265324+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       44
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             0              2000
+
+
+FreePhysicalMemory
+------------------
+           5892152
+
+end B1-discovery 2026-12-08T06:15:26.9680432+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       44
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             2              2000
+
+
+FreePhysicalMemory
+------------------
+           5865724
+
+start B2-discovery 2026-12-08T06:15:28.2810491+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       44
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             2              2000
+
+
+FreePhysicalMemory
+------------------
+           5853888
+
+end B2-discovery 2026-12-08T06:15:49.4743510+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       44
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             1              2000
+
+
+FreePhysicalMemory
+------------------
+           5841724
+
+start A2-discovery 2026-12-08T06:15:50.8262705+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       44
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             0              2000
+
+
+FreePhysicalMemory
+------------------
+           5838872
+
+end A2-discovery 2026-12-08T06:16:27.9086307+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       44
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             1              2000
+
+
+FreePhysicalMemory
+------------------
+           6046580
+
+start B1-sql-single 2026-12-08T06:16:29.2709672+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       44
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             1              2000
+
+
+FreePhysicalMemory
+------------------
+           6027084
+
+end B1-sql-single 2026-12-08T06:16:56.0939867+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       44
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             1              2000
+
+
+FreePhysicalMemory
+------------------
+           5982628
+
+start B1-sql-many 2026-12-08T06:16:57.4829332+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       44
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             2              2000
+
+
+FreePhysicalMemory
+------------------
+           6020424
+
+end B1-sql-many 2026-12-08T06:17:26.7037024+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       43
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             3              2000
+
+
+FreePhysicalMemory
+------------------
+           5954332
+
+start accepted-phases 2026-12-08T06:17:28.1079905+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       43
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             2              2000
+
+
+FreePhysicalMemory
+------------------
+           5936532
+
+end accepted-phases 2026-12-08T06:18:15.7278164+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       43
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             2              2000
+
+
+FreePhysicalMemory
+------------------
+           5985308
+
+start candidate-phases 2026-12-08T06:18:17.0517602+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       43
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+                            2000
+
+
+FreePhysicalMemory
+------------------
+           5971728
+
+end candidate-phases 2026-12-08T06:18:54.5553715+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       43
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             2              2000
+
+
+FreePhysicalMemory
+------------------
+           5899508
+
+start focused cleanup 2026-12-08T06:18:55.9991545+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       43
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             0              2000
+
+
+FreePhysicalMemory
+------------------
+           5900608
+
+end focused cleanup 2026-12-08T06:20:01.3530399+05:30
+Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)
+
+BatteryStatus EstimatedChargeRemaining
+------------- ------------------------
+            1                       43
+
+
+LoadPercentage CurrentClockSpeed
+-------------- -----------------
+             2              2000
+
+
+FreePhysicalMemory
+------------------
+           5905036
