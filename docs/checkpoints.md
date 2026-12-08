@@ -760,3 +760,11 @@ acceptance. S7-024 and S7-025 remain open and separately approved work.
   restored wheel and unchanged workspace metadata.
 - Human screen-reader testing and fresh advisories remain open. Local
   request policy cannot authenticate a remote caller.
+
+The final Playwright suite passed 82 tests. The managed owner refresh served
+`8858fe3` on 8010 with matched build identity and all 12 asset digests.
+Dataset, dataset-version, run and artifact identity hashes matched across
+the switch. Schema remains 5 and storage verified 10 blobs. Live Chromium
+confirmed both reference prediction views, decision-tree inference and
+withheld logistic inference. The previous `c82316e` wheel remains available.
+S7-023 and S7-026 await owner review.
