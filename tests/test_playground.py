@@ -307,7 +307,7 @@ def test_asgi_rejects_oversize_chunk_before_reading_remainder(tmp_path):
                 "path": f"{PATH}/dummy/playground/predict",
                 "root_path": "",
                 "query_string": b"",
-                "headers": [(b"content-type", b"application/json")],
+                "headers": [(b"host", b"127.0.0.1:8000"), (b"content-type", b"application/json")],
                 "client": ("127.0.0.1", 6000),
                 "server": ("127.0.0.1", 8000),
             },
