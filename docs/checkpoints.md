@@ -859,3 +859,32 @@ through browser history. Prediction counts use the verified matrix, and
 Playground sample links load through the validated prediction endpoint.
 The sidebar uses the existing theme and command palette with selected-run
 analysis links. See the issue register for the candidate-only deferrals.
+
+Qualification passed 165 Python tests in the full suite plus the four
+archive cases supplied separately (rc6 and pre-7.4). Playwright initially
+passed 83 of 84. Axe identified a visible-label mismatch on the search
+button. Moving the shortcut hint outside the button restored all 84 tests
+without changing the regression. A final dataset-link spacing correction
+passed the five focused browser tests and a fresh TypeScript/Vite build.
+Ruff, Prettier, offline lock and dependency checks and offline npm audit
+passed. The Explorer four-query and zero per-row artifact-read tests passed.
+
+The wheel built from the source archive installed offline with base and ML
+dependencies. The 36-case deterministic wire corpus matched byte for byte,
+including existing access rejections. Eight loopback response hashes also
+matched the pre-edit corpus. Their candidate p95 maxima in route order
+were 2.88, 3.65, 4.80, 8.46, 8.45, 7.73, 8.83 and 8.97 ms, all within
+the pre-edit bands. The final frontend-only wheel passed a second disposable
+managed refresh and installed scientific checks. Both Run Detail variants
+decoded against their documented shapes. The reference pair has 36/36 and
+33/36 correct, 36 unscored held-out rows and three label disagreements.
+Decision tree inference remains qualified and logistic inference withheld.
+
+The managed owner refresh serves fd15dc0 on 8010. It verified 12 served assets
+and preserved workspace identity. Storage is healthy on schema 5 with ten
+verified blobs. Runtime 0972cad is the immediate rollback and the accepted
+9c2267d slot is retained. Port 8000 was untouched. Both frozen refs remain at
+e2efaf9. Viewport screenshots in both themes at 360 and 1440 pixels are in
+the ignored .cache/stage7-completion/live folder. Stage 6 evaluation, the
+named candidate deferrals, worker activation and wide-data qualification
+remain open. Stage 7.5 planning is the next task after owner review.
