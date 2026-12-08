@@ -768,3 +768,39 @@ the switch. Schema remains 5 and storage verified 10 blobs. Live Chromium
 confirmed both reference prediction views, decision-tree inference and
 withheld logistic inference. The previous `c82316e` wheel remains available.
 S7-023 and S7-026 await owner review.
+
+## 2026-12-09 — S7-024 API contracts and type safety
+
+The documentation-only pilot covered Health, Build and Overview, followed
+by straightforward discovery, lifecycle, artifact, profile, recorded prediction,
+comparison and Playground declarations. The SDK keeps dictionary returns.
+The dashboard uses shared static status types. The existing request
+validators and scientific evaluators own runtime behavior.
+
+Before editing, four blocks of 50 warmed loopback GETs per control measured
+owner HTTP p95 ranges of 1.39–1.64 ms for Health, 0.94–1.66 ms for Build,
+2.34–2.99 ms for Overview and 3.08–3.63 ms for Runs. The live pre-edit
+GET corpus stores content digests, statuses, media types and cache directives
+under the ignored .cache directory. Historical and write variants use the
+existing disposable regression corpus.
+
+The isolated pilot benchmark used a fixed payload per route, 120 requests
+per strategy and rotated order. Plain, documented and validated responses
+matched byte for byte. The ASGI transport comparison measured these
+median/p95 times in milliseconds:
+
+| Payload | Plain | Documentation only | Runtime validation |
+| --- | --- | --- | --- |
+| Health | 1.443 / 2.058 | 1.363 / 2.356 | 1.497 / 2.442 |
+| Build | 1.262 / 2.256 | 1.260 / 1.988 | 1.337 / 2.231 |
+| Overview | 1.187 / 2.226 | 1.223 / 2.096 | 1.336 / 2.344 |
+
+The trial included ASGI overhead and did not execute workspace queries.
+Traced Python peaks for 20 requests per strategy ranged from approximately
+139 to 146 kB. These observations describe the pilot fixture. Runtime
+validation remains unapproved and inactive for the new contracts.
+
+The pre-edit pilot test failed on the missing Health response component.
+The focused contract tests now pass, including binary media types and
+Playground request documentation. Full run detail and both paired prediction
+success schemas remain open. The issue register retains 26 unique IDs.
