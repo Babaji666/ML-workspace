@@ -101,22 +101,38 @@ export function Fields({ values }: { values: Values }) {
     </dl>
   );
 }
-export function Copy({ text, name }: { text: string; name: string }) {
+export function Copy({
+  text,
+  name,
+  compact = false,
+}: {
+  text: string;
+  name: string;
+  compact?: boolean;
+}) {
   const [result, setResult] = useState("");
   return (
-    <button
-      className="rv-button"
-      type="button"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setResult("Copied");
-        } catch {
-          setResult("Select the text to copy");
-        }
-      }}
-    >
-      {result || name}
-    </button>
+    <>
+      <button
+        className="rv-button"
+        type="button"
+        aria-label={compact ? name : undefined}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(text);
+            setResult("Copied");
+          } catch {
+            setResult("Select the text to copy");
+          }
+        }}
+      >
+        {compact ? "Copy" : result || name}
+      </button>
+      {compact && (
+        <span role="status" className="rv-sub">
+          {result}
+        </span>
+      )}
+    </>
   );
 }

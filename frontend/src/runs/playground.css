@@ -116,6 +116,21 @@
   border-radius: 0.35rem;
   font: inherit;
 }
+.feature-jump > [role="status"] {
+  margin: 0.65rem 0 0.35rem;
+}
+.playground-input-meta {
+  display: flex;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.playground-action-jump {
+  margin-bottom: 0.65rem;
+}
+.playground-results > [tabindex="-1"] {
+  min-width: 0;
+}
 .feature-jump ul,
 .playground-errors ul {
   list-style: none;
@@ -126,6 +141,15 @@
   padding: 0.35rem 0.55rem;
   cursor: pointer;
   overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .feature-jump [role="option"] {
+    min-height: 44px;
+    align-content: center;
+  }
+  .playground-action-jump {
+    min-height: 44px;
+  }
 }
 .feature-jump [aria-selected="true"] {
   outline: 2px solid var(--control-border);

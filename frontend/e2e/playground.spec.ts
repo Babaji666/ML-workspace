@@ -32,10 +32,24 @@ for (const theme of ["light", "dark"])
       const alcohol = page.getByLabel("Alcohol", { exact: true });
       await expect(alcohol).not.toHaveValue("");
       const original = await alcohol.inputValue();
-      await page.getByRole("button", { name: "Predict", exact: true }).click();
+      await expect(page.getByText("0 edited", { exact: true })).toBeVisible();
+      await page
+        .getByRole("button", { name: "Jump to prediction actions" })
+        .click();
+      const predict = page.getByRole("button", {
+        name: "Predict",
+        exact: true,
+      });
+      await expect(predict).toBeFocused();
+      await predict.press("Enter");
       await expect(
         page.getByRole("table", { name: "Computed model probabilities" }),
       ).toBeVisible();
+      await expect(predict).toBeFocused();
+      await page.getByRole("button", { name: "View computed result" }).click();
+      await expect(
+        page.getByRole("region", { name: "Computed prediction result" }),
+      ).toBeFocused();
       await page.screenshot({
         path: info.outputPath("playground-viewport.png"),
       });
@@ -61,6 +75,10 @@ for (const theme of ["light", "dark"])
         ),
       ).toBeTruthy();
       await alcohol.fill("-0");
+      await expect(page.getByText("1 edited", { exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "View computed result" }),
+      ).toHaveCount(0);
       await expect(
         page.getByRole("table", { name: "Computed model probabilities" }),
       ).toHaveCount(0);
@@ -78,6 +96,7 @@ for (const theme of ["light", "dark"])
       ).toBeVisible();
       await page.getByRole("button", { name: "Reset to sample" }).click();
       await expect(alcohol).toHaveValue(original);
+      await expect(page.getByText("0 edited", { exact: true })).toBeVisible();
       await expect(
         page.getByRole("table", { name: "Computed model probabilities" }),
       ).toHaveCount(0);
@@ -272,6 +291,8 @@ test("playground keeps inputs on busy and copies the exact server receipt", asyn
   await validation.getByRole("button", { name: /^Alcohol:/ }).press("Enter");
   await expect(alcohol).toBeFocused();
   await expect(alcohol).toHaveAttribute("aria-invalid", "true");
+  await expect(alcohol).toHaveAccessibleDescription(/Enter a value/);
+  await alcohol.fill("not a decimal");
   await expect(alcohol).toHaveAccessibleDescription(/Enter a finite decimal/);
   await page.getByLabel("Validation sample").selectOption({ index: 1 });
   await expect(

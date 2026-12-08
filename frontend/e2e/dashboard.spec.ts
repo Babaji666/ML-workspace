@@ -763,7 +763,9 @@ test("audit column profile gives keyboard guidance only when columns overflow", 
 test("large artifact collections keep a bounded and keyboard-accessible page", async ({
   page,
   request,
+  context,
 }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const { items } = await (await request.get("/api/v1/runs?limit=1")).json();
   const run = items[0];
   await page.route(
@@ -792,7 +794,12 @@ test("large artifact collections keep a bounded and keyboard-accessible page", a
     await rows.count(),
   );
   expect(await rows.count()).toBeLessThanOrEqual(50);
-  const next = page.getByRole("button", { name: "Next artifacts" });
+  const top = page.getByRole("group", {
+    name: "Artifact pages above list",
+  });
+  const bottom = page.getByRole("navigation", { name: "Artifact pages" });
+  await expect(top).toContainText("1–50 of 10,000 artifacts");
+  const next = top.getByRole("button", { name: "Next artifacts" });
   await next.focus();
   await page.keyboard.press("Enter");
   await expect(next).toBeFocused();
@@ -802,6 +809,21 @@ test("large artifact collections keep a bounded and keyboard-accessible page", a
   await expect(
     page.getByRole("link", { name: "Download artifact-00050.txt" }),
   ).toBeVisible();
+  await expect(top).toContainText("51–100 of 10,000 artifacts");
+  await expect(
+    bottom.getByRole("button", { name: "Previous artifacts" }),
+  ).toBeEnabled();
+  await rows.first().locator("summary").click();
+  const copy = rows.first().getByRole("button", {
+    name: "Copy SHA-256 for artifact-00050.txt",
+  });
+  await expect(copy).toHaveText("Copy");
+  await copy.press("Enter");
+  await expect(rows.first().getByRole("status")).toHaveText("Copied");
+  await expect(copy).toBeFocused();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "a".repeat(64),
+  );
 });
 
 test("artifact navigation uses compact detail and restores history", async ({
@@ -834,7 +856,9 @@ test("artifact navigation uses compact detail and restores history", async ({
     });
   });
   await page.goto("/#/runs/" + id + "?tab=artifacts");
-  const next = page.getByRole("button", { name: "Next artifacts" });
+  const next = page
+    .getByRole("navigation", { name: "Artifact pages", exact: true })
+    .getByRole("button", { name: "Next artifacts" });
   await expect(page.getByText("page-0.txt", { exact: true })).toBeVisible({
     timeout: 3000,
   });
@@ -909,7 +933,10 @@ test("older artifact page responses cannot replace the current history entry", a
   await page.goto("/#/runs/" + id + "?tab=artifacts");
   try {
     await expect(page.getByText("record-0.txt", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Next artifacts" }).click();
+    await page
+      .getByRole("navigation", { name: "Artifact pages", exact: true })
+      .getByRole("button", { name: "Next artifacts" })
+      .click();
     await firstPage;
     await expect(page.getByText("Loading artifacts…")).toBeVisible();
     await page.goBack();

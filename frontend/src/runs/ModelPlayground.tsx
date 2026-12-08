@@ -232,23 +232,40 @@ function PlaygroundForm({
   const sampling = useRef<AbortController>(null);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const summary = useRef<HTMLElement>(null);
+  const predictButton = useRef<HTMLButtonElement>(null);
+  const resetButton = useRef<HTMLButtonElement>(null);
+  const computedResult = useRef<HTMLElement>(null);
   const [checkedInputs, setCheckedInputs] = useState(false);
   const validationMessage =
     "Enter a finite decimal number using JSON number format.";
-  const errors = model.features.flatMap((feature, index) => {
+  const fieldErrors = model.features.map((feature, index) => {
     const message =
       checkedInputs && !validToken(values[index].trim())
-        ? validationMessage
+        ? values[index].trim()
+          ? validationMessage
+          : "Enter a value."
         : failure?.field === index
           ? failure.message
           : undefined;
-    return message ? [{ name: feature.name, index, message }] : [];
+    const reason =
+      message === validationMessage
+        ? "Invalid number"
+        : message === "Enter a value."
+          ? "Required value"
+          : message;
+    return message ? { name: feature.name, index, message, reason } : undefined;
   });
+  const errors = fieldErrors.filter((error) => error !== undefined);
 
   function jump(index: number) {
     const input = inputs.current[index];
     input?.focus({ preventScroll: true });
     input?.scrollIntoView({ block: "center" });
+  }
+
+  function jumpTo(element: HTMLElement | null) {
+    element?.focus({ preventScroll: true });
+    element?.scrollIntoView({ block: "center" });
   }
   const predictions = path + "/predictions";
   const rows = useRecord<SamplePage>(
@@ -403,9 +420,9 @@ function PlaygroundForm({
   const page = rows.data?.available ? rows.data : undefined;
   const edited =
     sample &&
-    model.features.some(
+    model.features.filter(
       ({ name }, index) => values[index] !== sampleToken(sample.features[name]),
-    );
+    ).length;
   return (
     <div className="playground-layout">
       <Card title="Model inputs">
@@ -447,10 +464,26 @@ function PlaygroundForm({
             )}
             {samplePending && <Notice text="Loading validation sample…" />}
             {sampleError && (
-              <Notice
-                text={sampleError.message}
-                retry={() => void choose(sampleError.index)}
-              />
+              <div className="rv-notice" role="status">
+                <div>
+                  <strong>
+                    Could not load validation row {sampleError.index}.
+                  </strong>
+                  <p>{sampleError.message}</p>
+                  <p>
+                    {sample
+                      ? "Still using validation row " + sample.row_index + "."
+                      : "Manual inputs were retained."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="rv-button"
+                  onClick={() => void choose(sampleError.index)}
+                >
+                  Retry row {sampleError.index}
+                </button>
+              </div>
             )}
             {sample && (
               <p>
@@ -463,15 +496,32 @@ function PlaygroundForm({
           </div>
         )}
         <form onSubmit={(event) => void submit(event)} noValidate>
-          <p
-            className="rv-sub"
-            tabIndex={0}
-            aria-label="Model input navigation"
-          >
-            {model.features.length}{" "}
-            {model.features.length === 1 ? "feature" : "features"}
-          </p>
+          <div className="playground-input-meta">
+            <p
+              className="rv-sub"
+              tabIndex={0}
+              aria-label="Model input navigation"
+            >
+              {model.features.length}{" "}
+              {model.features.length === 1 ? "feature" : "features"}
+            </p>
+            {typeof edited === "number" && (
+              <p className="rv-sub">{edited} edited</p>
+            )}
+          </div>
           <FeatureJump features={model.features} jump={jump} />
+          <button
+            type="button"
+            className="rv-button playground-action-jump"
+            disabled={samplePending}
+            onClick={() =>
+              jumpTo(
+                failure?.blocked ? resetButton.current : predictButton.current,
+              )
+            }
+          >
+            Jump to prediction actions
+          </button>
           {errors.length > 1 && (
             <section
               className="playground-errors"
@@ -481,14 +531,14 @@ function PlaygroundForm({
             >
               <h4>{errors.length} inputs require correction</h4>
               <ul>
-                {errors.map(({ name, index, message }) => (
+                {errors.map(({ name, index, reason }) => (
                   <li key={index}>
                     <button
                       type="button"
                       className="rv-textlink"
                       onClick={() => jump(index)}
                     >
-                      {label(name)}: {message}
+                      {label(name)}: {reason}
                     </button>
                   </li>
                 ))}
@@ -499,12 +549,7 @@ function PlaygroundForm({
             {model.features.map((feature, index) => {
               const id = "playground-feature-" + index;
               const text = values[index].trim();
-              const fieldError =
-                checkedInputs && !validToken(text)
-                  ? validationMessage
-                  : failure?.field === index
-                    ? failure.message
-                    : undefined;
+              const fieldError = fieldErrors[index]?.message;
               const modified =
                 sample &&
                 values[index] !== sampleToken(sample.features[feature.name]);
@@ -582,6 +627,7 @@ function PlaygroundForm({
             <button
               className="rv-button rv-primary"
               type="submit"
+              ref={predictButton}
               disabled={samplePending || failure?.blocked}
             >
               Predict
@@ -589,11 +635,21 @@ function PlaygroundForm({
             <button
               className="rv-button"
               type="button"
+              ref={resetButton}
               onClick={reset}
               disabled={samplePending}
             >
               {sample ? "Reset to sample" : "Clear inputs"}
             </button>
+            {result && (
+              <button
+                className="rv-button"
+                type="button"
+                onClick={() => jumpTo(computedResult.current)}
+              >
+                View computed result
+              </button>
+            )}
             {failure?.blocked && (
               <button className="rv-button" type="button" onClick={reload}>
                 Verify again
@@ -611,7 +667,13 @@ function PlaygroundForm({
               : ""}
         </div>
         {result ? (
-          <ComputedResult result={result} />
+          <section
+            ref={computedResult}
+            tabIndex={-1}
+            aria-label="Computed prediction result"
+          >
+            <ComputedResult result={result} />
+          </section>
         ) : (
           !pending && (
             <Card title="Computed prediction">

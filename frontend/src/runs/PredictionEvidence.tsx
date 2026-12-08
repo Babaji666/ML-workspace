@@ -163,6 +163,7 @@ export function PredictionPager({
   change,
   noun,
   label = "Prediction pages",
+  pagePosition,
 }: {
   offset: number;
   limit: number;
@@ -170,6 +171,7 @@ export function PredictionPager({
   change: (offset: number) => void;
   noun: string;
   label?: string;
+  pagePosition?: string;
 }) {
   const canGoBack = offset > 0 && total !== null;
   const canGoForward = total !== null && offset + limit < total;
@@ -185,6 +187,7 @@ export function PredictionPager({
       >
         Previous {noun}
       </button>
+      {pagePosition && <span className="rv-sub">{pagePosition}</span>}
       <button
         type="button"
         className="rv-button"

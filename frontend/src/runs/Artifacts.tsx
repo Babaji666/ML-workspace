@@ -85,6 +85,39 @@ export function Artifacts({
       ? offset
       : Math.floor(Math.max(total - 1, 0) / PAGE_SIZE) * PAGE_SIZE;
   const displayed = offset <= lastOffset ? page.data : undefined;
+  const [lastTotal, setLastTotal] = useState(run.artifact_count);
+  useEffect(() => {
+    if (total !== undefined) setLastTotal(total);
+  }, [total]);
+  const longCollection = (total ?? lastTotal) > PAGE_SIZE;
+  const currentRange =
+    displayed && displayed.items.length > 0
+      ? integer.format(offset + 1) +
+        "–" +
+        integer.format(offset + displayed.items.length) +
+        " of " +
+        integer.format(displayed.total) +
+        " artifacts"
+      : "";
+
+  function pager(label: string) {
+    const pagePosition = displayed
+      ? integer.format(Math.floor(offset / PAGE_SIZE) + 1) +
+        " / " +
+        integer.format(Math.ceil(displayed.total / PAGE_SIZE))
+      : undefined;
+    return (
+      <PredictionPager
+        offset={offset}
+        limit={PAGE_SIZE}
+        total={displayed?.total ?? null}
+        noun="artifacts"
+        label={label}
+        pagePosition={pagePosition}
+        change={change}
+      />
+    );
+  }
 
   function change(next: number) {
     setPreview(undefined);
@@ -143,6 +176,18 @@ export function Artifacts({
       {displayed && !displayed.total && (
         <p className="rv-sub">No artifacts have been uploaded.</p>
       )}
+      {longCollection && (
+        <div
+          className="artifact-footer"
+          role="group"
+          aria-label="Artifact pages above list"
+        >
+          <p aria-hidden="true" className="rv-sub">
+            {currentRange}
+          </p>
+          {pager("Top artifact pagination")}
+        </div>
+      )}
       {displayed && displayed.items.length > 0 && (
         <ul
           className="rv-files artifact-page"
@@ -167,17 +212,20 @@ export function Artifacts({
                   </span>
                   <div className="artifact-meta">
                     <strong>{item.name}</strong>
-                    <small>{size(item.size_bytes)}</small>
-                    <details className="artifact-digest prediction-disclosure">
-                      <summary aria-label={"Show SHA-256 for " + item.name}>
-                        SHA-256 {item.digest.slice(0, 12)}
-                      </summary>
-                      <code>{item.digest}</code>
-                      <Copy
-                        text={item.digest}
-                        name={"Copy SHA-256 for " + item.name}
-                      />
-                    </details>
+                    <div className="artifact-identity">
+                      <small>{size(item.size_bytes)}</small>
+                      <details className="artifact-digest prediction-disclosure">
+                        <summary aria-label={"Show SHA-256 for " + item.name}>
+                          SHA-256
+                        </summary>
+                        <code>{item.digest}</code>
+                        <Copy
+                          compact
+                          text={item.digest}
+                          name={"Copy SHA-256 for " + item.name}
+                        />
+                      </details>
+                    </div>
                   </div>
                   <div className="artifact-links">
                     {previewable && (
@@ -224,25 +272,9 @@ export function Artifacts({
       )}
       <div className="artifact-footer">
         <p role="status" className="rv-sub">
-          {displayed &&
-            displayed.total > 0 &&
-            integer.format(offset + 1) +
-              "–" +
-              integer.format(offset + displayed.items.length) +
-              " of " +
-              integer.format(displayed.total) +
-              " artifacts"}
+          {currentRange}
         </p>
-        {(offset > 0 || (total ?? run.artifact_count) > PAGE_SIZE) && (
-          <PredictionPager
-            offset={offset}
-            limit={PAGE_SIZE}
-            total={displayed?.total ?? null}
-            noun="artifacts"
-            label="Artifact pages"
-            change={change}
-          />
-        )}
+        {(offset > 0 || longCollection) && pager("Artifact pages")}
       </div>
       <p className="rv-sub">
         Previews and downloads verify the saved content against its registered
