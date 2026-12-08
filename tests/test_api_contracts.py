@@ -48,7 +48,7 @@ def test_playground_streaming_request_is_described(tmp_path):
     assert "Retry-After" in operation["responses"]["429"]["headers"]
 
 
-def test_openapi_catalog_defers_only_complex_historical_shapes(tmp_path):
+def test_openapi_catalog_documents_all_success_shapes(tmp_path):
     app = create_app(Workspace.initialize(tmp_path / "workspace").root)
     blanks = set()
     for path, operations in app.openapi()["paths"].items():
@@ -57,8 +57,7 @@ def test_openapi_catalog_defers_only_complex_historical_shapes(tmp_path):
             content = success.get("content", {})
             if content.get("application/json", {}).get("schema") == {}:
                 blanks.add((method, path))
-    assert blanks == {
-        ("get", "/api/v1/runs/{run_id}/detail"),
-        ("get", "/api/v1/comparisons/predictions"),
-        ("get", "/api/v1/comparisons/predictions/{row_index}"),
-    }
+    assert not blanks
+    assert (
+        sum(map(len, app.openapi()["paths"].values())) == 32
+    )  # The published catalog also includes storage/check.

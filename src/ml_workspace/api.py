@@ -19,24 +19,30 @@ from ml_workspace.api_contracts import (
     PLAYGROUND_REQUEST,
     Artifact,
     BuildResponse,
+    CompactRunDetail,
     ComparisonResponse,
     DatasetProfile,
     DatasetSummary,
     DatasetVersion,
     DetailError,
     Experiment,
+    FullRunDetail,
     HealthResponse,
     Histogram,
+    IncompatiblePair,
     LogEvent,
     LogPage,
     MetricKey,
     OverviewResponse,
     Page,
+    PairedPage,
+    PairedRow,
     PredictionDetail,
     PredictionPage,
     PredictionUnavailable,
     RunResponse,
     RunSummary,
+    UnavailablePair,
     WorkspaceResponse,
     binary_responses,
     json_responses,
@@ -302,7 +308,10 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             offset=offset,
         )
 
-    @app.get("/api/v1/runs/{run_id}/detail")
+    @app.get(
+        "/api/v1/runs/{run_id}/detail",
+        responses=json_responses(FullRunDetail | CompactRunDetail, errors=(404, 422, 500)),
+    )
     def run_detail(run_id: str, artifact_view: Literal["full", "compact"] = "full"):
         return {
             **explorer.detail(run_id, compact=artifact_view == "compact"),
@@ -413,7 +422,12 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             rerun_operation_id=str(body.rerun_operation_id) if body.rerun_operation_id else None,
         )
 
-    @app.get("/api/v1/comparisons/predictions")
+    @app.get(
+        "/api/v1/comparisons/predictions",
+        responses=json_responses(
+            PairedPage | IncompatiblePair | UnavailablePair, errors=(404, 422, 500)
+        ),
+    )
     def paired_page(
         left: str,
         right: str,
@@ -432,7 +446,12 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             outcome=outcome,
         )
 
-    @app.get("/api/v1/comparisons/predictions/{row_index}")
+    @app.get(
+        "/api/v1/comparisons/predictions/{row_index}",
+        responses=json_responses(
+            PairedRow | IncompatiblePair | UnavailablePair, errors=(404, 422, 500)
+        ),
+    )
     def paired_row(left: str, right: str, row_index: Annotated[int, Field(ge=0, le=2**63 - 1)]):
         return paired_predictions(service, left, right, index=row_index)
 

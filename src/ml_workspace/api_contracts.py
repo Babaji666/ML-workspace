@@ -4,6 +4,9 @@ from typing import Literal, Union
 
 from typing_extensions import NotRequired, TypedDict
 
+from ml_workspace.comparison import Manifest
+from ml_workspace.discovery import ReproductionReport
+
 
 class HealthResponse(TypedDict):
     status: Literal["ok"]
@@ -271,7 +274,7 @@ class ReproductionSummary(TypedDict):
     outcome: Literal["reproduced", "differs", "not_checked"]
     verified_at: str | None
     reason: str | None
-    tolerance: NotRequired[float]
+    absolute_tolerance: NotRequired[float]
 
 
 class RunSummary(RunIdentity):
@@ -405,3 +408,92 @@ class ComparisonResponse(TypedDict):
     reasons: list[str]
     differences: dict[str, str | ComparisonDifference]
     delta_right_minus_left: dict[str, float]
+
+
+class SplitCounts(TypedDict):
+    train: int
+    validation: int
+    test: int
+
+
+class ChildRun(TypedDict):
+    id: str
+    status: Literal["RUNNING", "COMPLETED", "FAILED"]
+    started_at: str
+    display_label: str
+
+
+class RunDetailFields(RunIdentity):
+    dataset_version: DatasetVersion
+    display_label: str
+    parent_label: str | None
+    metric_units: dict[str, str]
+    manifest: Manifest | None
+    split_counts: SplitCounts | None
+    evidence_issue: str | None
+    reproduction: ReproductionReport | None
+    reproduction_summary: ReproductionSummary | None
+    reproduction_issue: str | None
+    child_runs: list[ChildRun]
+    child_count: int
+    local_runner_available: bool
+
+
+class FullRunDetail(RunDetailFields):
+    artifacts: list[Artifact]
+
+
+class CompactRunDetail(RunDetailFields):
+    artifact_count: int
+    artifact_references: dict[str, Artifact]
+
+
+class PairIdentity(TypedDict):
+    left_id: str
+    right_id: str
+
+
+class IncompatiblePair(PairIdentity):
+    state: Literal["incompatible"]
+    reasons: list[str]
+
+
+class UnavailablePair(PairIdentity):
+    state: Literal["unavailable"]
+    missing: list[Literal["left", "right"]]
+
+
+class PairedObservation(TypedDict):
+    row_index: int
+    observed: int
+    outcome: Literal["both_correct", "left_only_correct", "right_only_correct", "both_incorrect"]
+    labels_differ: bool
+    left: PredictionItem
+    right: PredictionItem
+
+
+class PairedCounts(TypedDict):
+    validation_rows: int
+    different_predicted_labels: int
+    different_correctness: int
+    both_correct: int
+    left_only_correct: int
+    right_only_correct: int
+    both_incorrect: int
+
+
+class PairedPage(PairIdentity, Page[PairedObservation]):
+    state: Literal["available"]
+    summary: PairedCounts
+
+
+class PairedProbability(TypedDict):
+    label: int
+    left: float | None
+    right: float | None
+
+
+class PairedRow(PairIdentity, PairedObservation):
+    state: Literal["available"]
+    features: dict[str, str]
+    probabilities: list[PairedProbability]

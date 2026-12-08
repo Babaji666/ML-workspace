@@ -164,7 +164,6 @@ describe ordinary dictionaries. The Playground input declaration describes
 its existing bounded streaming JSON reader. Download declarations describe
 verified attachment bytes and range responses.
 
-Run detail and the paired prediction page and row retain their existing
-dynamic schemas. Their historical variants require further wire fixtures
-before making a stricter schema promise. Storage verification keeps its
-existing response validation. No other runtime response validation was added.
+Run Detail documents both full and compact responses. Paired prediction pages
+and row inspections document available, incompatible and unavailable responses.
+The OpenAPI declarations do not validate or reserialize runtime responses.
