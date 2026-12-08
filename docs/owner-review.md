@@ -6,15 +6,7 @@ The original editable environment imports current RC6 source from the main check
 
 ## Start, stop and refresh
 
-From the Stage 7 checkout in PowerShell:
-
-```powershell
-& ./scripts/Start-OwnerReview.ps1 -Background
-Invoke-RestMethod http://127.0.0.1:8010/api/v1/health
-& ./scripts/Start-OwnerReview.ps1 -Stop
-```
-
-Open [the owner review dashboard](http://127.0.0.1:8010/). The foreground variant omits `-Background` and stops with Ctrl+C in that terminal. Background shutdown uses a launch-specific marker rather than killing a PID. Wait for `.cache/owner-review/active.json` to disappear before restarting. Logs and the running identity are in that directory. The CLI authoritatively binds the port and acquires the workspace lock. Leave any unknown listener or stale identity record for explicit inspection.
+Use the installed runtime commands below. The previous editable launch at `07cfea5` is the migration baseline.
 
 For stable RC6, the separate launcher requires the operator to name the already-existing stable workspace explicitly:
 
@@ -23,8 +15,6 @@ For stable RC6, the separate launcher requires the operator to name the already-
 ```
 
 Use Ctrl+C in that terminal. The stable launcher was parsed and reviewed. The owner’s actual stable workspace and launch were outside this verification.
-
-After each accepted implementation, run automated and package verification, commit accepted source and built assets, stop the owned review process and refresh from the committed bundle. Build with `npm run build` from `frontend` when frontend inputs change, and verify that the regenerated bundle matches the committed assets. Editable source changes need a restart. Reinstall offline only when lock or package metadata changes require it. Compare the served assets and launch identity, record owner routes and screenshots, and record feedback and remaining issues.
 
 ## Walkthrough
 
@@ -38,7 +28,7 @@ After each accepted implementation, run automated and package verification, comm
 
 S7-010 remains open. Review a PEP 440 development version such as `0.2.0rc7.dev1`, its lockfile and installed distribution metadata together. Keep published RC6 instructions and source-digest allowlists intact. Produce an embedded manifest at build time containing package version, build designation, full commit, digest of the shipped source, canonical frontend asset manifest digest and explicit dirty state. A wheel should never infer identity by reading Git at runtime. Define how dirty local builds are labelled and forbid dirty release manifests.
 
-Add a concise dashboard label and expandable details via an additive read-only build endpoint or packaged manifest. Compare base/ML wheels and editable builds offline, verify package and served-assets identity, check old API consumers and archived reruns, and test accessibility. Keep launcher checks in CI or equivalent local scripts, including occupied ports and workspace lock conflicts. The current local launch record is a diagnostic bridge. Version changes and UI build metadata await separate approval.
+Add a concise dashboard label and expandable details via an additive read-only build endpoint or packaged manifest. Compare base/ML wheels and editable builds offline, verify package and served-assets identity, check old API consumers and archived reruns, and test accessibility. Keep launcher checks in CI or equivalent local scripts, including occupied ports and workspace lock conflicts. The current local launch record is a diagnostic bridge. The approved implementation is recorded below.
 
 ## Installed owner-review runtimes
 
@@ -66,14 +56,16 @@ built into a wheel without Git.
 Manage a verified runtime from the Stage 7 PowerShell checkout:
 
 ```powershell
+$runtime = (Resolve-Path '.cache/owner-review/runtimes/c82316e').Path
+$previous = (Resolve-Path '.cache/owner-review/runtimes/07cfea5').Path
 & .\scripts\Start-OwnerReview.ps1 -Action Inspect
 & .\scripts\Start-OwnerReview.ps1 -Action Stop
 & .\scripts\Start-OwnerReview.ps1 -Action Start -Runtime $runtime
-& .\scripts\Start-OwnerReview.ps1 -Action Refresh -Runtime $candidate -RollbackRuntime $previous
+& .\scripts\Start-OwnerReview.ps1 -Action Refresh -Runtime $nextVerifiedRuntime -RollbackRuntime $runtime
 Invoke-RestMethod http://127.0.0.1:8010/api/v1/build
 ```
 
-Use the verified runtime directories for the parameters. Refresh requires the
+Set the next verified runtime before refreshing to a later checkpoint. Use the previous runtime only to restore the previously verified application. Refresh requires the
 running application's previous verified wheel before it signals shutdown.
 The tool checks the owner workspace database and artifact identities before
 and after the switch. Recovery switches application runtimes using the same

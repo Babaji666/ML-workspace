@@ -693,3 +693,38 @@ The [22-issue register](ISSUES.md) includes [S7-022 and its Dataset Inspector de
 ## 2026-12-09 · Persistent owner review
 
 The [owner review guide](owner-review.md) records the isolated port 8010 workspace, two freshly trained Wine runs, managed shutdown and restart, served asset verification and the proposed RC7 build identity. Tested on accepted application source at ee2c1d3 with version metadata unchanged. Stable refs and workspace boundaries were verified. S7-010 and Stage 6 evaluation remain open.
+
+## 2026-12-09 — Development build identity and isolated owner refresh
+
+S7-010 is implemented and awaits owner-visible acceptance. The installed
+owner dashboard on 8010 serves application checkpoint
+`c82316edf62475f337381885ac4b1394f98e7166` as `0.2.0rc7.dev1`.
+The exact API, browser input identity, and all 12 served asset digests matched
+the verified wheel. The backend checks package and content identity at startup.
+A browser match compares the executing client's compiled input digest.
+
+The live review now uses the wheel interpreter for the API and its isolated
+rerun children. A verified previous wheel from `07cfea5` is retained. Both
+runtimes use the existing schema-5 owner workspace. The owner approved this
+runtime arrangement after an isolated-Python probe showed that path injection
+left the rerun subprocess importing the original editable checkout.
+
+| Gate | Observed evidence |
+| --- | --- |
+| Regression | Final Python suite 154 passed, including archived RC6 and pre-7.4 fixtures. Final Playwright suite 81 passed, including stale client and drawer keyboard regression tests. |
+| Build and packaging | Ruff lint and format, Prettier, TypeScript/Vite, offline lock and dependency consistency passed. Git-free sdist to wheel passed. Both base and ML installations matched provenance. The installed ML wheel also verified from an unrelated Git repository. |
+| Rollback | A disposable refresh succeeded. A second rehearsal rejected the candidate after successful activation and verified the previous wheel after rollback. Dataset, dataset-version, run and artifact metadata identities matched before and after. |
+| Owner data | The same metadata identity hashes matched before and after the live switch. Storage reported 10 verified blobs and no missing, damaged, unreferenced or temporary files. Both recorded reference prediction views, decision-tree inference and withheld logistic inference were observed in Chromium. |
+| Accessibility | Desktop and mobile light/dark disclosure checks and screenshots passed. Collapsed sidebar and native Chromium 200% zoom passed. Whole-page broader axe rules reported the same pre-existing Explorer header, landmark and accessible-name findings on the baseline and candidate. No build-disclosure finding appeared. |
+| Dependency audit | Offline npm reported zero vulnerabilities using available local data. The lock differs only in the project version. The prior cached Python advisory evidence covers the same dependencies. Fresh advisories and human screen-reader testing remain open. |
+
+Initial endpoint and inconsistent-marker regressions failed as expected.
+The first whole browser run failed the mobile drawer focus test. Closed
+disclosure descendants were incorrectly considered targets. After excluding
+those descendants and exercising both closed and open drawer boundaries,
+the full browser suite passed. A disposable workspace probe first invoked the
+CLI module instead of its console entry point. The launcher correctly refused
+the absent database. The rehearsal then passed using the console entry point.
+
+All 22 issues remain in the register. The worker remains inactive. Stage 6
+independent installation and participant evaluation remain open.
