@@ -440,7 +440,7 @@ def test_count_and_page_share_snapshot_during_concurrent_insert(client, tmp_path
     assert client.list_runs()["total"] == 2
 
 
-def test_compact_detail_and_registered_artifact_pages(client, tmp_path):
+def test_compact_detail_and_registered_artifact_pages(client, tmp_path, monkeypatch):
     """The legacy contracts still return the full list."""
     version = snapshot(client, tmp_path)
     run = client.create_run(version["id"], "artifact paging")
@@ -461,6 +461,29 @@ def test_compact_detail_and_registered_artifact_pages(client, tmp_path):
             ((run["id"], f"extra-{index:05}.txt", digest) for index in range(10000)),
         )
 
+    import sqlite3
+    from contextlib import contextmanager
+
+    artifact_reads = []
+    original_connect = Database.connect
+
+    @contextmanager
+    def counted_connect(database, **kwargs):
+        with original_connect(database, **kwargs) as connection:
+
+            def row_factory(cursor, row):
+                if tuple(field[0] for field in cursor.description) == (
+                    "name",
+                    "digest",
+                    "size_bytes",
+                ):
+                    artifact_reads.append(row[0])
+                return sqlite3.Row(cursor, row)
+
+            connection.row_factory = row_factory
+            yield connection
+
+    monkeypatch.setattr(Database, "connect", counted_connect)
     response = client.http.get(path + "/detail?artifact_view=compact")
     response.raise_for_status()
     detail = response.json()
@@ -468,6 +491,7 @@ def test_compact_detail_and_registered_artifact_pages(client, tmp_path):
     assert len(response.content) <= 32 * 1024
     assert "artifacts" not in detail
     assert set(detail["artifact_references"]) == {"model.pkl"}
+    assert artifact_reads == ["model.pkl"]
     assert all(
         len(client.http.get(path + suffix).json()["artifacts"]) == 10001
         for suffix in ("", "/detail")
@@ -478,5 +502,71 @@ def test_compact_detail_and_registered_artifact_pages(client, tmp_path):
     last = client.http.get(path + "/artifacts?offset=10000&limit=100").json()
     assert [row["name"] for row in last["items"]] == ["model.pkl"]
     assert client.http.get(path + "/artifacts?limit=101").status_code == 422
+    assert client.http.get(path + "/artifacts?offset=-1").status_code == 422
+    assert client.http.get(path + "/detail?artifact_view=arbitrary").status_code == 422
+    legacy_bytes = len(client.http.get(path + "/detail").content)
+    print(f"Compact artifact fixture: {len(response.content)} bytes; legacy: {legacy_bytes} bytes")
     assert client.http.get("/api/v1/runs/unknown/artifacts").status_code == 404
     assert client.http.get(path + "/artifacts/model.pkl").content == small.read_bytes()
+
+
+def test_artifact_pages_use_one_snapshot_with_concurrent_registration(
+    client, tmp_path, monkeypatch
+):
+    version = snapshot(client, tmp_path)
+    run = client.create_run(version["id"], "artifact snapshot")
+    path = f"/api/v1/runs/{run['id']}/artifacts"
+    existing = (
+        client.http.post(path, data={"name": "b.txt"}, files={"file": ("b.txt", b"reference")})
+        .raise_for_status()
+        .json()
+    )
+
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import contextmanager
+    from threading import Event
+
+    from ml_workspace.database import Database
+
+    original_connect = Database.connect
+    database = Database(Workspace.open(tmp_path / "workspace"))
+    count_started = Event()
+    write_staged = Event()
+
+    def concurrent_registration():
+        assert count_started.wait(5)
+        with original_connect(database) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                "INSERT INTO artifacts VALUES (?, ?, ?)",
+                (run["id"], "a.txt", existing["digest"]),
+            )
+            write_staged.set()
+
+    @contextmanager
+    def intercept_count(database, **kwargs):
+        with original_connect(database, **kwargs) as connection:
+
+            def before_step(sql):
+                if "SELECT count(*) FROM artifacts" in sql:
+                    count_started.set()
+                    write_staged.wait(5)
+
+            if kwargs.get("read_only"):
+                connection.set_trace_callback(before_step)
+            yield connection
+
+    monkeypatch.setattr(Database, "connect", intercept_count)
+    with ThreadPoolExecutor(max_workers=1) as writer:
+        pending = writer.submit(concurrent_registration)
+        first = client.http.get(path).raise_for_status().json()
+        pending.result(timeout=8)
+    current = client.http.get(path).raise_for_status().json()
+    assert first["total"] == 1
+    assert [item["name"] for item in first["items"]] == ["b.txt"]
+    assert current["total"] == 2
+    assert [item["name"] for item in current["items"]] == ["a.txt", "b.txt"]
+    other = client.create_run(version["id"], "unrelated")
+    other_path = f"/api/v1/runs/{other['id']}/artifacts"
+    assert client.http.get(other_path).json()["total"] == 0
+    assert client.http.get(other_path + "/a.txt").status_code == 404

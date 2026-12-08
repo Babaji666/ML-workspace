@@ -845,10 +845,72 @@ test("artifact navigation uses compact detail and restores history", async ({
   await expect(page.getByText("page-0.txt", { exact: true })).toBeVisible();
   await page.goForward();
   await expect(page.getByText("page-50.txt", { exact: true })).toBeVisible();
+  const digest = page.getByLabel("Show SHA-256 for page-50.txt");
+  await digest.click();
+  await expect(page.getByText("a".repeat(64), { exact: true })).toBeVisible();
+  await page.route("**/artifacts/page-50.txt", (route) =>
+    route.fulfill({ contentType: "text/plain", body: "Recorded fixture" }),
+  );
+  const preview = page.getByRole("button", { name: "Preview page-50.txt" });
+  await preview.click();
+  await expect(page.getByText("Recorded fixture")).toBeVisible();
+  await page.getByRole("button", { name: "Close preview" }).click();
+  await expect(preview).toBeFocused();
   expect(seen.length).toBeGreaterThan(0);
   expect(
     seen.every(
       (url) => new URL(url).searchParams.get("artifact_view") === "compact",
     ),
   ).toBe(true);
+});
+
+test("older artifact page responses cannot replace the current history entry", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (await request.get("/api/v1/runs?limit=1")).json();
+  const id = items[0].id;
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let started!: () => void;
+  const firstPage = new Promise<void>((resolve) => {
+    started = resolve;
+  });
+  await page.route("**/runs/" + id + "/artifacts?*", async (route) => {
+    const offset = Number(
+      new URL(route.request().url()).searchParams.get("offset"),
+    );
+    if (offset === 50) {
+      started();
+      await held;
+    }
+    await route.fulfill({
+      json: {
+        offset,
+        limit: 50,
+        total: 101,
+        items: [
+          {
+            name: "record-" + offset + ".txt",
+            digest: "a".repeat(64),
+            size_bytes: 42,
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/#/runs/" + id + "?tab=artifacts");
+  try {
+    await expect(page.getByText("record-0.txt", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Next artifacts" }).click();
+    await firstPage;
+    await expect(page.getByText("Loading artifacts…")).toBeVisible();
+    await page.goBack();
+    await expect(page.getByText("record-0.txt", { exact: true })).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(page.getByText("record-50.txt", { exact: true })).toHaveCount(0);
 });

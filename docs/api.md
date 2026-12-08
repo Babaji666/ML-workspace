@@ -23,6 +23,8 @@ The default base URL is `http://127.0.0.1:8000`. The browser dashboard opens at 
 | `POST /runs/{run_id}/logs` | JSON `event_id` (UUID), `level` (default `INFO`) and `message` | 200 with the durable event. An exact retry reuses it. A conflicting event ID or a new event on a terminal run returns 409. |
 | `GET /runs/{run_id}/logs` | Optional `after` (exclusive sequence cursor, default 0) and `limit` (default 50, maximum 100) | 200 with chronological `items`, `next_after`, and `has_more`. Older runs return an empty page. |
 | `POST /runs/{run_id}/finish` | JSON `status`, default `COMPLETED`, and optional `error_message` for `FAILED` | 200 with the terminal run |
+| `GET /runs/{run_id}/detail?artifact_view=compact` | Run ID, optional artifact view | Compact dashboard metadata, exact artifact count and server-selected named references |
+| `GET /runs/{run_id}/artifacts` | Run ID, `limit` (default 50, max 100), `offset` (default 0) | Registered metadata page in artifact-name order with exact total |
 | `POST /runs/{run_id}/artifacts` | Multipart `name` and `file` | 200 with name, digest, and byte count |
 | `GET /runs/{run_id}/artifacts/{name}` | Run ID and artifact name | 200 with verified binary bytes |
 | `GET /storage/check` | None | 200 for healthy or warnings, 409 for integrity faults, 500 for an incomplete scan |
@@ -123,3 +125,9 @@ The accuracy check compares (right-only correct minus left-only correct) divided
 Success returns `kind: "computed_playground_prediction"`, `persisted: false`, training-range warnings and the server receipt. The receipt includes version, run ID, stable model reference, model digest, evaluator revision, ordered inputs and their SHA-256, and the output discriminant. Classification includes the predicted class and class-labelled probabilities. The input digest hashes the compact UTF-8 JSON array of Python binary64 hex strings in verified feature order. The digest distinguishes `-0` from `0` and identifies submitted binary64 inputs before conversion for inference.
 
 Errors cover malformed JSON (400), host or origin rejection (`local_request_required`, 403), unknown run (404), upload deadline (408), stale model identity or unavailable inference (409), oversized body (413), unsupported representation (415), input contract or numerical-domain failure (422), busy (429), and invalid evidence or storage failure (500). New route errors include a stable `code`, safe `detail` and, where applicable, `field` or `reason`. All successful playground data and route-generated errors carry `Cache-Control: no-store`. Use the recorded validation endpoints with a verified sample. No held-out row lookup exists in the playground.
+
+### Artifact metadata and content
+
+Both full run representations retain their artifact list. The optional compact detail omits that list and adds an exact artifact_count and an artifact_references mapping keyed by name. The server selects the small fixed set of names needed for run evidence, saved model presence and chart history. Clients cannot expand that set. Scientific evidence fields and verification outcomes retain their existing semantics.
+
+The registered artifact page returns items containing name, digest and size_bytes, together with total, limit and offset. Count and page share a SQLite read snapshot. A valid offset past the end returns an empty items array and the exact total. An unknown run returns HTTP 404. Invalid bounds return HTTP 422. The individual content route binds the artifact to its run and verifies the stored SHA-256 before transfer.

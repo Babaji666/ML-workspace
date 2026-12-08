@@ -932,7 +932,7 @@
 }
 
 .artifact-page {
-  border: 1px solid var(--border);
+  border: 1px solid var(--rv-line);
   border-radius: 12px;
 }
 .artifact-footer {

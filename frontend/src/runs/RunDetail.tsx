@@ -457,10 +457,16 @@ function Configuration({ run }: { run: RunRecord }) {
     </div>
   );
 }
-function Lineage({ run }: { run: RunRecord }) {
+function Lineage({
+  run,
+  artifactOffset,
+}: {
+  run: RunRecord;
+  artifactOffset: number;
+}) {
   return (
     <div className="rv-stack">
-      <LineageMap run={run} />
+      <LineageMap run={run} artifactOffset={artifactOffset} />
       <div className="rv-panels">
         <Card title="Parent run">
           {run.parent_run_id ? (
@@ -583,7 +589,9 @@ function LoadedRun({
       </div>
       {section === "Overview" && <Overview run={run} onCreated={onCreated} />}
       {section === "Configuration" && <Configuration run={run} />}
-      {section === "Lineage" && <Lineage run={run} />}
+      {section === "Lineage" && (
+        <Lineage run={run} artifactOffset={artifactOffset} />
+      )}
       {section === "Charts" && <RunCharts run={run} />}
       {section === "Predictions" && <Predictions id={run.id} />}
       {section === "Playground" && <ModelPlayground key={run.id} id={run.id} />}

@@ -14,12 +14,22 @@ type Node = {
   href?: string;
   link?: string;
 };
-export function LineageMap({ run }: { run: RunRecord }) {
+export function LineageMap({
+  run,
+  artifactOffset,
+}: {
+  run: RunRecord;
+  artifactOffset: number;
+}) {
   const [selection, setSelection] = useState("run");
   const ds = run.dataset_version,
     manifest = run.manifest,
     model = run.artifact_references["model.pkl"];
-  const cross = (tab: string) => runHref(run.id) + "?tab=" + tab;
+  const cross = (tab: string) =>
+    runHref(run.id) +
+    "?tab=" +
+    tab +
+    (artifactOffset ? "&artifact_offset=" + artifactOffset : "");
   const inputs: Node[] = [
     {
       id: "dataset",
