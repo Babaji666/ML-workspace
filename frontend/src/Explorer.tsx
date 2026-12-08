@@ -323,7 +323,7 @@ export function Explorer({
                 <table className="runs-table">
                   <thead>
                     <tr>
-                      <th aria-label="Select runs" />
+                      <th scope="col">Select</th>
                       <th>Run / experiment</th>
                       <th>Status</th>
                       {prefs.columns.map((k) => (
@@ -332,7 +332,7 @@ export function Explorer({
                         </th>
                       ))}
                       <th>Started</th>
-                      <th aria-label="Details" />
+                      <th scope="col">Details</th>
                     </tr>
                   </thead>
                   <tbody>

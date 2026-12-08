@@ -39,3 +39,12 @@ The current register contains 22 unique IDs, S7-001 through S7-022. Six entries 
 - **S7-006, S7-013 and S7-014** follow the existing approved boundaries. Logistic inference stays withheld, live audit awaits network authorization, and Stage 6 independent installation and participant evaluation remain open.
 
 The [R1 baseline record](performance/stage-74e-r1.md) links the per-workload evidence and review gates. Measurement completion leaves the corresponding product issues open.
+
+## External audit follow-up
+
+| ID | Severity | Priority | Classification and status |
+| --- | --- | --- | --- |
+| S7-023 | High when proxied | High | Local-access contract and remote exposure limitation. Implementation under qualification. Interactive remote review requires separate approval. |
+| S7-024 | Medium | High | API schemas, SDK typing and frontend contract alignment. Architecture backlog pending approval. |
+| S7-025 | Medium | Medium | Scientific presentation and capability discovery. Enhancement pending approval. |
+| S7-026 | Medium | High | Confirmed automated accessibility findings and build-disclosure layout improvements. Implementation under qualification. |

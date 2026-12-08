@@ -163,7 +163,7 @@ function Dashboard() {
           }}
         />
       )}
-      <aside
+      <div
         className={"sidebar " + (mobile ? "mobile-open" : "")}
         id="dashboard-nav"
         onKeyDown={mobile ? wrapFocus : undefined}
@@ -171,16 +171,22 @@ function Dashboard() {
         <a
           className="brand"
           href="#/runs"
-          aria-label="ML Workspace home"
+          aria-label={
+            buildInformation.data?.designation === "development"
+              ? "ML Workspace Experiment console Development"
+              : "ML Workspace Experiment console"
+          }
           title="ML Workspace"
         >
           <Brand />
           <div>
             ML Workspace
-            {buildInformation.data?.designation === "development" && (
-              <span className="build-designation">Development</span>
-            )}
-            <small>Experiment console</small>
+            <small className="brand-subtitle">
+              Experiment console{" "}
+              {buildInformation.data?.designation === "development" && (
+                <span className="build-designation">Development</span>
+              )}
+            </small>
           </div>
         </a>
         {mobile && (
@@ -220,7 +226,7 @@ function Dashboard() {
           </div>
         </div>
         <BuildInformation request={buildInformation} />
-      </aside>
+      </div>
       <div className="main-shell" inert={mobile || undefined}>
         <header className="topbar">
           <div className="crumbs">
@@ -267,7 +273,7 @@ function Dashboard() {
             >
               <Icon name="search" size={16} />
               <span>Search workspace</span>
-              <kbd>
+              <kbd aria-hidden="true">
                 {/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}
               </kbd>
             </button>
