@@ -159,7 +159,10 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             and origin is not None
             and origin != f"{request.url.scheme}://{request.url.netloc}"
         ):
-            return JSONResponse(status_code=403, content={"detail": "Cross-origin write refused."})
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "Cross-origin write refused.", "code": "cross_origin_write"},
+            )
         return await call_next(request)
 
     @app.exception_handler(WorkspaceError)

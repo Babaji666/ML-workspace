@@ -581,12 +581,17 @@ def test_forbidden_playground_responses_use_the_route_contract(tmp_path, method,
         response = http.request(method, f"{PATH}/unused/playground" + suffix, headers=headers)
         assert response.status_code == 403
         assert response.headers["cache-control"] == "no-store"
-        assert response.json()["code"] == "local_request_required"
-        assert isinstance(response.json()["detail"], str)
+        assert response.json() == {
+            "code": "local_request_required",
+            "detail": "Use the same local workspace origin.",
+        }
 
         existing = http.post(f"{PATH}/unused/finish", headers={"Origin": "null"})
         assert existing.status_code == 403
-        assert existing.json() == {"detail": "Cross-origin write refused."}
+        assert existing.json() == {
+            "detail": "Cross-origin write refused.",
+            "code": "cross_origin_write",
+        }
 
 
 def test_inference_skips_unrelated_artifacts(trained, tmp_path, monkeypatch):

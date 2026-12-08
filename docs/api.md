@@ -131,3 +131,9 @@ Errors cover malformed JSON (400), host or origin rejection (`local_request_requ
 Both full run representations retain their artifact list. The optional compact detail omits that list and adds an exact artifact_count and an artifact_references mapping keyed by name. The server selects the small fixed set of names needed for run evidence, saved model presence and chart history. Clients cannot expand that set. Scientific evidence fields and verification outcomes retain their existing semantics.
 
 The registered artifact page returns items containing name, digest and size_bytes, together with total, limit and offset. Count and page share a SQLite read snapshot. A valid offset past the end returns an empty items array and the exact total. An unknown run returns HTTP 404. Invalid bounds return HTTP 422. The individual content route binds the artifact to its run and verifies the stored SHA-256 before transfer.
+
+The approved S7-023 generic cross-origin write rejection returns HTTP 403
+with the exact object `{"detail":"Cross-origin write refused.","code":"cross_origin_write"}`.
+The SDK reads the detail and the dashboard also accepts an optional code.
+Clients comparing the entire object with the older single-field response
+must update that expectation. Playground retains its route-specific rejection.
