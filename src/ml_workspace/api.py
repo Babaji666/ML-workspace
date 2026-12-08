@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from ml_workspace.build_identity import verify_build
 from ml_workspace.database import Database
 from ml_workspace.disagreements import LabelMatch, Outcome, paired_predictions
 from ml_workspace.discovery import WorkspaceExplorer
@@ -113,14 +114,19 @@ class FinishInput(BaseModel):
 
 def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAPI:
     workspace = Workspace.open(workspace_path)
-    Database(workspace).migrate()
+    database = Database(workspace)
+    database.migrate()
+    with database.connect(read_only=True) as connection:
+        workspace_schema = connection.execute("PRAGMA user_version").fetchone()[0]
+    installed_version = version("ml-workspace-local")
+    build = verify_build(Path(__file__).parent, installed_version)
     service = WorkspaceService(workspace)
     runner = LocalRunner(local_port)
     explorer = WorkspaceExplorer(service)
     playground = Playground(service)
     app = FastAPI(
         title="ML Workspace",
-        version=version("ml-workspace-local"),
+        version=installed_version,
         max_body_size=MAX_UPLOAD_BYTES + 1024 * 1024,
         form_limits={"max_files": 1, "max_fields": 2, "max_part_size": 4096},
     )
@@ -166,6 +172,12 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
         logger.exception("Workspace storage operation failed")
         return JSONResponse(
             status_code=500, content={"detail": "Workspace storage operation failed."}
+        )
+
+    @app.get("/api/v1/build")
+    def build_information():
+        return JSONResponse(
+            build | {"workspace_schema": workspace_schema}, headers={"Cache-Control": "no-store"}
         )
 
     @app.get("/api/v1/health")
