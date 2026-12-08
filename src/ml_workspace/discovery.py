@@ -129,13 +129,26 @@ class WorkspaceExplorer:
                     if len(self._summaries) > 512:
                         self._summaries.popitem(last=False)
 
-    def _page(self, columns, tables, order, params, limit, offset, *, include_run_values=False):
+    def _page(
+        self,
+        columns,
+        tables,
+        order,
+        params,
+        limit,
+        offset,
+        *,
+        page_sql=None,
+        include_run_values=False,
+    ):
+        if page_sql is None:
+            page_sql = f"SELECT {columns} {tables} ORDER BY {order} LIMIT :limit OFFSET :offset"
         with self.service.database.connect() as conn:
             # Count and results must describe the same snapshot during concurrent writes.
             conn.execute("BEGIN")
             total = conn.execute(f"SELECT count(*) {tables}", params).fetchone()[0]
             rows = conn.execute(
-                f"SELECT {columns} {tables} ORDER BY {order} LIMIT :limit OFFSET :offset",
+                page_sql,
                 {**params, "limit": limit, "offset": offset},
             ).fetchall()
             items = [dict(row) for row in rows]
@@ -221,7 +234,20 @@ class WorkspaceExplorer:
         tables = RUN_TABLES + (" WHERE " + " AND ".join(filters) if filters else "")
         order = "r.started_at DESC, r.id DESC" if sort == "newest" else "r.started_at, r.id"
         return self._page(
-            RUN_COLUMNS, tables, order, params, limit, offset, include_run_values=True
+            RUN_COLUMNS,
+            tables,
+            order,
+            params,
+            limit,
+            offset,
+            include_run_values=True,
+            page_sql=f"""
+                SELECT {RUN_COLUMNS} {RUN_TABLES}
+                WHERE r.id IN (
+                    SELECT r.id {tables} ORDER BY {order} LIMIT :limit OFFSET :offset
+                )
+                ORDER BY {order}
+            """,
         )
 
     def metric_keys(self, q, experiment_id, limit, offset):
@@ -238,13 +264,28 @@ class WorkspaceExplorer:
         )
 
     def experiments(self, q: str, limit: int, offset: int):
+        tables = "FROM experiments e WHERE e.name LIKE :q ESCAPE '!' OR e.id LIKE :q ESCAPE '!'"
+        order = "e.name COLLATE NOCASE, e.id"
         return self._page(
-            "e.*, (SELECT count(*) FROM runs r WHERE r.experiment_id = e.id) AS run_count",
-            "FROM experiments e WHERE e.name LIKE :q ESCAPE '!' OR e.id LIKE :q ESCAPE '!'",
-            "e.name COLLATE NOCASE, e.id",
+            "e.*",
+            tables,
+            order,
             {"q": search_pattern(q)},
             limit,
             offset,
+            page_sql=f"""
+                SELECT e.* FROM (
+                    WITH page AS MATERIALIZED (
+                        SELECT e.* {tables} ORDER BY {order} LIMIT :limit OFFSET :offset
+                    ), run_counts AS (
+                        SELECT r.experiment_id, count(*) AS run_count
+                        FROM runs r CROSS JOIN page p ON p.id = r.experiment_id
+                        GROUP BY r.experiment_id
+                    )
+                    SELECT p.*, COALESCE(c.run_count, 0) AS run_count
+                    FROM page p LEFT JOIN run_counts c ON c.experiment_id = p.id
+                ) e ORDER BY {order}
+            """,
         )
 
     def versions(self, q: str, limit: int, offset: int):

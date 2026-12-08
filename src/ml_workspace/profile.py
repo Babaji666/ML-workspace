@@ -9,7 +9,7 @@ from pathlib import Path
 from ml_workspace.errors import InvalidInput
 
 
-@dataclass
+@dataclass(slots=True)
 class ColumnProfile:
     missing: int = 0
     kind: str = "empty"
@@ -20,14 +20,15 @@ class ColumnProfile:
     finite_max: float | None = None
 
     def observe(self, value: str) -> None:
-        if not value.strip():
+        if not value or value.isspace():
             self.missing += 1
             return
-        if self.first_value is None and self.constant_nonblank:
-            self.first_value = value
-        elif self.constant_nonblank and value != self.first_value:
-            self.constant_nonblank = False
-            self.first_value = None
+        if self.constant_nonblank:
+            if self.first_value is None:
+                self.first_value = value
+            elif value != self.first_value:
+                self.constant_nonblank = False
+                self.first_value = None
 
         try:
             number = float(value)
@@ -39,8 +40,11 @@ class ColumnProfile:
         if not math.isfinite(number):
             self.non_finite_count += 1
         elif self.kind == "numeric":
-            self.finite_min = number if self.finite_min is None else min(self.finite_min, number)
-            self.finite_max = number if self.finite_max is None else max(self.finite_max, number)
+            # Strict comparisons retain the first representation when values tie (e.g. signed zero).
+            if self.finite_min is None or number < self.finite_min:
+                self.finite_min = number
+            if self.finite_max is None or number > self.finite_max:
+                self.finite_max = number
 
     def result(self) -> dict:
         return {
@@ -57,11 +61,12 @@ def profile_csv(path: Path) -> dict:
     with path.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.reader(handle)
         profiles = {name: ColumnProfile() for name in next(reader)}
+        observe = tuple(profile.observe for profile in profiles.values())
         rows = 0
         for row in reader:
             rows += 1
-            for profile, value in zip(profiles.values(), row, strict=True):
-                profile.observe(value)
+            for record, value in zip(observe, row, strict=True):
+                record(value)
     columns = {name: profile.result() for name, profile in profiles.items()}
     missing_cells = sum(column["missing"] for column in columns.values())
     return {

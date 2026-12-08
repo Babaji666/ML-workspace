@@ -293,3 +293,144 @@ def test_failed_wine_fit_records_root_and_child_errors(client, tmp_path, monkeyp
         messages = client.run_logs(run["id"])["items"]
         assert [event["level"] for event in messages] == ["INFO", "ERROR"]
         assert messages[-1]["message"].startswith("ValueError:")
+
+
+def test_profile_extrema_avoid_per_cell_builtin_reductions(tmp_path):
+    import builtins
+    import math
+    import sys
+
+    from ml_workspace.profile import profile_csv
+
+    path = tmp_path / "exact.csv"
+    path.write_bytes(
+        "\ufeffnumber,mixed,constant,spelling\r\n"
+        '-0,text,"two\nlines",2\r\n'
+        '0,+Inf,"two\nlines",2.0\r\n'
+        'NaN,5,"two\nlines",\u2003\r\n'.encode()
+    )
+    reductions = []
+
+    def observe(frame, event, argument):
+        if (
+            event == "c_call"
+            and argument in (builtins.min, builtins.max)
+            and frame.f_code.co_name == "observe"
+        ):
+            reductions.append(argument)
+
+    previous = sys.getprofile()
+    sys.setprofile(observe)
+    try:
+        columns = profile_csv(path)["columns"]
+    finally:
+        sys.setprofile(previous)
+    assert columns["number"]["non_finite_count"] == 1
+    assert math.copysign(1, columns["number"]["finite_min"]) == -1
+    assert math.copysign(1, columns["number"]["finite_max"]) == -1
+    assert columns["mixed"]["type"] == "text"
+    assert columns["mixed"]["non_finite_count"] == 1
+    assert columns["mixed"]["finite_min"] is None
+    assert columns["constant"]["constant_nonblank"]
+    assert not columns["spelling"]["constant_nonblank"]
+    assert columns["spelling"]["missing"] == 1
+    assert not reductions
+
+
+@pytest.mark.parametrize("target", ["runs", "experiments"])
+def test_catalog_and_deep_explorer_bound_page_work(client, tmp_path, monkeypatch, target):
+    from contextlib import contextmanager
+
+    from ml_workspace.database import Database
+
+    version = snapshot(client, tmp_path)
+    template = client.create_run(version["id"], "fixture")
+    db = Database(Workspace.open(tmp_path / "workspace"))
+    size = 3000
+    with db.connect() as conn:
+        conn.executemany(
+            "INSERT INTO experiments VALUES (?, ?)",
+            [(f"exp-{i:05d}", f"experiment-{i:05d}") for i in range(size)],
+        )
+        conn.executemany(
+            """INSERT INTO runs (id, experiment_id, dataset_version_id, status, started_at)
+            VALUES (?, ?, ?, 'COMPLETED', ?)""",
+            [
+                (f"run-{i:05d}", f"exp-{i:05d}", version["id"], template["started_at"])
+                for i in range(size)
+            ],
+        )
+
+    counts = {"instructions": 0}
+    connect = Database.connect
+
+    def progress():
+        counts["instructions"] += 100
+        return 0
+
+    @contextmanager
+    def traced(database, **kwargs):
+        with connect(database, **kwargs) as conn:
+            conn.set_progress_handler(progress, 100)
+            yield conn
+
+    monkeypatch.setattr(Database, "connect", traced)
+    if target == "runs":
+        page = client.list_runs(offset=size - 50, limit=50)
+        assert page["total"] == size + 1
+        assert [row["id"] for row in page["items"]] == [f"run-{i:05d}" for i in reversed(range(50))]
+        assert counts["instructions"] < 225_000
+    else:
+        page = client.list_experiments(limit=50)
+        assert page["total"] == size + 1
+        assert all(row["run_count"] == 1 for row in page["items"])
+        assert counts["instructions"] < 120_000
+
+
+def test_count_and_page_share_snapshot_during_concurrent_insert(client, tmp_path, monkeypatch):
+    import threading
+    from contextlib import contextmanager
+
+    from ml_workspace.database import Database
+
+    version = snapshot(client, tmp_path)
+    original = client.create_run(version["id"], "writer")
+    database = Database(Workspace.open(tmp_path / "workspace"))
+    staged = threading.Event()
+    after_count = threading.Event()
+    connect = Database.connect
+
+    def insert():
+        assert after_count.wait(3)
+        with connect(database) as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(
+                """INSERT INTO runs (id, experiment_id, dataset_version_id, status, started_at)
+                VALUES ('parallel', ?, ?, 'RUNNING', ?)""",
+                (original["experiment_id"], version["id"], original["started_at"]),
+            )
+            staged.set()
+
+    def trace(statement):
+        if "ORDER BY" in statement and "LIMIT" in statement and not after_count.is_set():
+            after_count.set()
+            assert staged.wait(3)
+
+    @contextmanager
+    def traced(db, **kwargs):
+        with connect(db, **kwargs) as conn:
+            conn.set_trace_callback(trace)
+            yield conn
+
+    worker = threading.Thread(target=insert)
+    monkeypatch.setattr(Database, "connect", traced)
+    worker.start()
+    try:
+        page = client.list_runs()
+        assert staged.is_set()
+        assert page["total"] == 1
+        assert [row["id"] for row in page["items"]] == [original["id"]]
+    finally:
+        worker.join(5)
+    assert not worker.is_alive()
+    assert client.list_runs()["total"] == 2
