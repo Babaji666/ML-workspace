@@ -267,9 +267,12 @@ test("playground keeps inputs on busy and copies the exact server receipt", asyn
   const alcohol = page.getByLabel("Alcohol", { exact: true });
   await predict.focus();
   await page.keyboard.press("Enter");
+  const validation = page.getByRole("region", { name: "Input errors" });
+  await expect(validation).toBeFocused();
+  await validation.getByRole("button", { name: /^Alcohol:/ }).press("Enter");
   await expect(alcohol).toBeFocused();
   await expect(alcohol).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByRole("alert")).toContainText("Enter a finite decimal");
+  await expect(alcohol).toHaveAccessibleDescription(/Enter a finite decimal/);
   await page.getByLabel("Validation sample").selectOption({ index: 1 });
   await expect(
     page.getByRole("heading", { name: "Recorded validation prediction" }),
@@ -504,6 +507,24 @@ for (const count of [13, 64, 256]) {
       const fields = page.locator(".playground-features input");
       await expect(fields).toHaveCount(count);
       const readyMs = performance.now() - before;
+      const query = "long_measurement_feature_" + count;
+      const jump = page.getByRole("combobox", {
+        name: "Find and jump to a feature",
+      });
+      await page.getByLabel("Model input navigation").focus();
+      await page.keyboard.press("Tab");
+      await expect(jump).toBeFocused();
+      const navigationRequests: string[] = [];
+      page.on("request", (request) => navigationRequests.push(request.url()));
+      await page.keyboard.type(query);
+      await page.keyboard.press("Enter");
+      await expect(fields.last()).toBeFocused();
+      await expect(fields.last()).toHaveValue("");
+      expect(navigationRequests).toEqual([]);
+      console.log(
+        "Jump interactions: 3; literal keystrokes:",
+        query.length + 2,
+      );
       const start = await page.evaluate(() => performance.now());
       await fields.last().fill("0.25");
       const editMs = await page.evaluate(async (start) => {
@@ -518,7 +539,32 @@ for (const count of [13, 64, 256]) {
       });
       await predict.focus();
       await page.keyboard.press("Enter");
-      await expect(fields.first()).toBeFocused();
+      const errors = page.getByRole("region", { name: "Input errors" });
+      await expect(errors).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(
+        errors.getByRole("button", { name: /feature 1:/i }),
+      ).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(
+        errors.getByRole("button", { name: /feature 2:/i }),
+      ).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(fields.nth(1)).toBeFocused();
+      const errorQuery = "long_measurement_feature_" + (count - 1);
+      await page.getByLabel("Model input navigation").focus();
+      await page.keyboard.press("Tab");
+      await page.keyboard.type(errorQuery);
+      await page.keyboard.press("Enter");
+      await expect(fields.nth(count - 2)).toBeFocused();
+      await expect(fields.nth(count - 2)).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+      console.log(
+        "Named error interactions: 3; literal keystrokes:",
+        errorQuery.length + 2,
+      );
       await expect(fields.last()).toHaveValue("0.25");
       expect(
         await page.evaluate(
@@ -537,3 +583,51 @@ for (const count of [13, 64, 256]) {
     },
   );
 }
+
+test("feature search disambiguates display labels and retains exact drafts", async ({
+  page,
+  request,
+}) => {
+  const { items } = await (await request.get("/api/v1/runs?limit=1")).json();
+  const id = items[0].id;
+  await page.route("**/playground", (route) =>
+    route.fulfill({
+      json: {
+        state: "available",
+        run_id: id,
+        family: "interface-only",
+        model_reference: "fixture",
+        model_digest: "a".repeat(64),
+        evaluator_revision: "fixture",
+        features: ["flow_rate", "flow rate"].map((name) => ({
+          name,
+          training_min: 0,
+          training_max: 1,
+        })),
+        classes: ["one", "two"],
+        capabilities: {
+          output_kind: "classification",
+          validation_samples: false,
+        },
+      },
+    }),
+  );
+  await page.goto("/#/runs/" + id + "?tab=playground");
+  const fields = page.locator(".playground-features input");
+  await fields.nth(0).fill("-1e-400");
+  await fields.nth(1).fill("-0.0");
+  const search = page.getByRole("combobox", {
+    name: "Find and jump to a feature",
+  });
+  await search.fill("unmatched");
+  await expect(page.getByText("No matching features.")).toBeVisible();
+  await search.fill("flow rate");
+  await expect(page.getByRole("option")).toHaveCount(2);
+  await expect(page.getByRole("option", { selected: true })).toContainText(
+    "flow rate · 2",
+  );
+  await search.press("Enter");
+  await expect(fields.nth(1)).toBeFocused();
+  await expect(fields.nth(0)).toHaveValue("-1e-400");
+  await expect(fields.nth(1)).toHaveValue("-0.0");
+});

@@ -755,6 +755,7 @@ kbd {
   color: var(--ink);
 }
 .nav-link.active {
+  transition: none;
   color: var(--accent);
   background: var(--tint);
   box-shadow: inset 3px 0 var(--accent);

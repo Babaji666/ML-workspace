@@ -93,3 +93,9 @@ Open a qualified run and select **Playground**. Choose a recorded validation sam
 Select **Predict** to compute the class and probabilities locally. The result includes exact probabilities and a copyable computation receipt. A sample's **Recorded validation prediction** has its own row reference. Editing a feature clears the active computation. **Reset to sample** restores the source values for another explicit submission.
 
 Historical trees without numerical exports and unqualified logistic runs have distinct availability messages. Use the recorded **Predictions** tab for historical evaluation evidence. Logistic training, evaluation and supported reruns remain available.
+
+## Browse saved artifacts and find model inputs (unreleased Stage 7.4e)
+
+Open the run's **Artifacts** tab to see the registered file count and the current page range. Previous and Next update the run URL. Browser Back and Forward return to the preceding artifact page. Select **Refresh artifacts** to reread the current page. Expand a row's SHA-256 disclosure to read or copy the full digest. Text preview is available for supported small files. The verified download route checks the stored content for any downloadable artifact.
+
+In **Playground**, use **Find and jump to a feature** to search names and labels. Tab into search, type the name, and press Enter to focus the selected field. Use arrow keys to choose among results and Escape to close them. Jumping leaves values and field order intact. When multiple inputs need correction, the error summary links to each field. An Edited label reflects a value that differs from the committed sample string. The recorded validation result and the computed receipt remain separate.

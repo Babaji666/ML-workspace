@@ -6,6 +6,7 @@ import {
   PredictionSelect,
   RecordedProbabilities,
 } from "./PredictionEvidence";
+import { FeatureJump } from "./FeatureJump";
 import "./playground.css";
 
 type ClassIdentity = number | string;
@@ -230,6 +231,25 @@ function PlaygroundForm({
   const submission = useRef<AbortController>(null);
   const sampling = useRef<AbortController>(null);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const summary = useRef<HTMLElement>(null);
+  const [checkedInputs, setCheckedInputs] = useState(false);
+  const validationMessage =
+    "Enter a finite decimal number using JSON number format.";
+  const errors = model.features.flatMap((feature, index) => {
+    const message =
+      checkedInputs && !validToken(values[index].trim())
+        ? validationMessage
+        : failure?.field === index
+          ? failure.message
+          : undefined;
+    return message ? [{ name: feature.name, index, message }] : [];
+  });
+
+  function jump(index: number) {
+    const input = inputs.current[index];
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: "center" });
+  }
   const predictions = path + "/predictions";
   const rows = useRecord<SamplePage>(
     model.capabilities.validation_samples
@@ -255,6 +275,7 @@ function PlaygroundForm({
 
   function reset() {
     invalidate();
+    setCheckedInputs(false);
     setValues(
       model.features.map(({ name }) => sampleToken(sample?.features[name])),
     );
@@ -268,6 +289,7 @@ function PlaygroundForm({
     setSampleError(undefined);
     if (!index) {
       setSample(undefined);
+      setCheckedInputs(false);
       setValues(model.features.map(() => ""));
       return;
     }
@@ -280,6 +302,7 @@ function PlaygroundForm({
       );
       if (sampling.current !== controller || controller.signal.aborted) return;
       setSample(record);
+      setCheckedInputs(false);
       setValues(
         model.features.map(({ name }) => sampleToken(record.features[name])),
       );
@@ -304,13 +327,17 @@ function PlaygroundForm({
     event.preventDefault();
     if (samplePending || failure?.blocked) return;
     invalidate();
-    const invalid = values.findIndex((value) => !validToken(value.trim()));
-    if (invalid >= 0) {
-      setFailure({
-        field: invalid,
-        message: "Enter a finite decimal number using JSON number format.",
-      });
-      inputs.current[invalid]?.focus();
+    const invalid = values.flatMap((value, index) =>
+      validToken(value.trim()) ? [] : [index],
+    );
+    setCheckedInputs(invalid.length > 0);
+    if (invalid.length) {
+      if (invalid.length === 1) jump(invalid[0]);
+      else
+        requestAnimationFrame(() => {
+          summary.current?.focus({ preventScroll: true });
+          summary.current?.scrollIntoView({ block: "center" });
+        });
       return;
     }
 
@@ -364,7 +391,7 @@ function PlaygroundForm({
             : undefined,
         blocked: error instanceof ApiError && error.code === "invalid_evidence",
       });
-      if (index >= 0) inputs.current[index]?.focus();
+      if (index >= 0) jump(index);
     } finally {
       if (active()) {
         submission.current = null;
@@ -436,10 +463,51 @@ function PlaygroundForm({
           </div>
         )}
         <form onSubmit={(event) => void submit(event)} noValidate>
+          <p
+            className="rv-sub"
+            tabIndex={0}
+            aria-label="Model input navigation"
+          >
+            {model.features.length}{" "}
+            {model.features.length === 1 ? "feature" : "features"}
+          </p>
+          <FeatureJump features={model.features} jump={jump} />
+          {errors.length > 1 && (
+            <section
+              className="playground-errors"
+              ref={summary}
+              tabIndex={-1}
+              aria-label="Input errors"
+            >
+              <h4>{errors.length} inputs require correction</h4>
+              <ul>
+                {errors.map(({ name, index, message }) => (
+                  <li key={index}>
+                    <button
+                      type="button"
+                      className="rv-textlink"
+                      onClick={() => jump(index)}
+                    >
+                      {label(name)}: {message}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <div className="playground-features">
             {model.features.map((feature, index) => {
               const id = "playground-feature-" + index;
               const text = values[index].trim();
+              const fieldError =
+                checkedInputs && !validToken(text)
+                  ? validationMessage
+                  : failure?.field === index
+                    ? failure.message
+                    : undefined;
+              const modified =
+                sample &&
+                values[index] !== sampleToken(sample.features[feature.name]);
               const number = Number(text);
               const warning = validToken(text)
                 ? number < feature.training_min
@@ -451,17 +519,26 @@ function PlaygroundForm({
               return (
                 <div key={feature.name} className="playground-field">
                   <label htmlFor={id}>{label(feature.name)}</label>
+                  {modified && (
+                    <small
+                      id={id + "-modified"}
+                      className="playground-modified"
+                    >
+                      Edited
+                    </small>
+                  )}
                   <input
                     id={id}
                     type="text"
                     inputMode="decimal"
                     spellCheck={false}
                     autoComplete="off"
-                    aria-invalid={failure?.field === index || undefined}
+                    aria-invalid={Boolean(fieldError) || undefined}
                     aria-describedby={
                       id +
                       "-details" +
-                      (failure?.field === index ? " playground-error" : "")
+                      (fieldError ? " " + id + "-error" : "") +
+                      (modified ? " " + id + "-modified" : "")
                     }
                     ref={(element) => {
                       inputs.current[index] = element;
@@ -480,6 +557,11 @@ function PlaygroundForm({
                       );
                     }}
                   />
+                  {fieldError && (
+                    <p id={id + "-error"} className="playground-field-error">
+                      {fieldError}
+                    </p>
+                  )}
                   <p id={id + "-details"}>
                     Training range {String(feature.training_min)} to{" "}
                     {String(feature.training_max)}
@@ -491,7 +573,7 @@ function PlaygroundForm({
               );
             })}
           </div>
-          {failure && (
+          {failure && failure.field === undefined && (
             <p id="playground-error" role="alert">
               {failure.message}
             </p>

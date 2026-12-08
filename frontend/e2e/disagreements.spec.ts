@@ -62,16 +62,21 @@ for (const theme of ["light", "dark"])
         ).toContainText(
           /Baseline only correct\s*0.*Candidate only correct\s*3/,
         );
-        const detailRoute = "**/comparisons/predictions/25?*";
+        const detailRoute = (url: URL) =>
+          url.pathname === "/api/v1/comparisons/predictions/25";
         await page.route(detailRoute, (route) =>
           route.fulfill({
             status: 503,
             json: { detail: "Temporary paired read error" },
           }),
         );
+        const failedDetail = page.waitForResponse((response) =>
+          detailRoute(new URL(response.url())),
+        );
         await page
           .getByRole("button", { name: "Inspect row 25" })
           .press("Enter");
+        expect((await failedDetail).status()).toBe(503);
         await expect(
           page.getByText("Temporary paired read error"),
         ).toBeVisible();
