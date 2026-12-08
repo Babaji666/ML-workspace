@@ -1,0 +1,501 @@
+{"event": "begin", "conditions": {"battery": 2, "charge": 78, "load": 7, "mhz": 2000, "free_kib": 3816920, "acpi_temp_tenths_kelvin": null, "power": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)", "zones": [{"Name": "\\_TZ.TZ01", "HighPrecisionTemperature": 3172}], "busy_percent": 0}, "package": "0.2.0rc6", "python": "C:\\AI\\Projects\\PERSONAL\\ml-workspace\\work\\stage-7\\.cache\\stage74e-worker-ui-base\\Scripts\\python.exe", "source_sha256": "5e508d66337eeca5d976ffb1173c022cf9c7e03402cd4d1e64ca3fec97c6d77e", "fixture": {"sha256": "57f0c51786b3f18e11096127167946f916ff0f0fc6e80cb7f017e09307dfc072", "bytes": 104857371, "shape": "wide", "damage": null}, "reference_bytes": 30941, "reference_sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5"}
+{"event": "memory", "monotonic": 348323.406, "utc": "2026-12-08T16:00:49.468460+00:00", "parent": 40427520, "workers": [], "aggregate": 40427520}
+{"event": "memory", "monotonic": 348324.406, "utc": "2026-12-08T16:00:50.468502+00:00", "parent": 40517632, "workers": [40202240, 40423424], "aggregate": 121143296}
+{"event": "memory", "monotonic": 348325.421, "utc": "2026-12-08T16:00:51.482875+00:00", "parent": 40792064, "workers": [40202240, 40423424], "aggregate": 121417728}
+{"event": "memory", "monotonic": 348326.421, "utc": "2026-12-08T16:00:52.484902+00:00", "parent": 40792064, "workers": [40202240, 40423424], "aggregate": 121417728}
+{"event": "memory", "monotonic": 348327.421, "utc": "2026-12-08T16:00:53.497320+00:00", "parent": 40792064, "workers": [40202240, 40423424], "aggregate": 121417728}
+{"event": "memory", "monotonic": 348328.437, "utc": "2026-12-08T16:00:54.500210+00:00", "parent": 40792064, "workers": [40202240, 40423424], "aggregate": 121417728}
+{"event": "memory", "monotonic": 348329.453, "utc": "2026-12-08T16:00:55.513900+00:00", "parent": 40792064, "workers": [40202240, 40423424], "aggregate": 121417728}
+{"event": "memory", "monotonic": 348330.468, "utc": "2026-12-08T16:00:56.529794+00:00", "parent": 40792064, "workers": [40202240, 40423424], "aggregate": 121417728}
+{"event": "memory", "monotonic": 348331.468, "utc": "2026-12-08T16:00:57.536700+00:00", "parent": 40792064, "workers": [40202240, 40423424], "aggregate": 121417728}
+{"event": "memory", "monotonic": 348332.484, "utc": "2026-12-08T16:00:58.551375+00:00", "parent": 40792064, "workers": [40202240, 40423424], "aggregate": 121417728}
+{"event": "pair", "number": 1, "monotonic": 348333.0, "elapsed": 9.59399999998277, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.577999999979511}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.59399999998277}]}
+{"event": "memory", "monotonic": 348333.484, "utc": "2026-12-08T16:00:59.552832+00:00", "parent": 40931328, "workers": [34684928, 34865152], "aggregate": 110481408}
+{"event": "memory", "monotonic": 348334.5, "utc": "2026-12-08T16:01:00.568888+00:00", "parent": 40931328, "workers": [40079360, 40079360], "aggregate": 121090048}
+{"event": "memory", "monotonic": 348335.515, "utc": "2026-12-08T16:01:01.582235+00:00", "parent": 40931328, "workers": [40079360, 40079360], "aggregate": 121090048}
+{"event": "memory", "monotonic": 348336.515, "utc": "2026-12-08T16:01:02.586141+00:00", "parent": 40931328, "workers": [40079360, 40079360], "aggregate": 121090048}
+{"event": "memory", "monotonic": 348337.515, "utc": "2026-12-08T16:01:03.589936+00:00", "parent": 40931328, "workers": [40079360, 40079360], "aggregate": 121090048}
+{"event": "memory", "monotonic": 348338.531, "utc": "2026-12-08T16:01:04.596079+00:00", "parent": 40931328, "workers": [40079360, 40079360], "aggregate": 121090048}
+{"event": "memory", "monotonic": 348339.531, "utc": "2026-12-08T16:01:05.597163+00:00", "parent": 40931328, "workers": [40079360, 40079360], "aggregate": 121090048}
+{"event": "memory", "monotonic": 348340.531, "utc": "2026-12-08T16:01:06.598842+00:00", "parent": 40931328, "workers": [40079360, 40079360], "aggregate": 121090048}
+{"event": "memory", "monotonic": 348341.546, "utc": "2026-12-08T16:01:07.613737+00:00", "parent": 40931328, "workers": [40079360, 40079360], "aggregate": 121090048}
+{"event": "memory", "monotonic": 348342.546, "utc": "2026-12-08T16:01:08.615846+00:00", "parent": 40931328, "workers": [40079360], "aggregate": 81010688}
+{"event": "pair", "number": 2, "monotonic": 348342.625, "elapsed": 19.21899999998277, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.625}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.420999999972992}]}
+{"event": "memory", "monotonic": 348343.546, "utc": "2026-12-08T16:01:09.618444+00:00", "parent": 40931328, "workers": [40222720, 40202240], "aggregate": 121356288}
+{"event": "memory", "monotonic": 348344.562, "utc": "2026-12-08T16:01:10.624765+00:00", "parent": 40996864, "workers": [40222720, 40202240], "aggregate": 121421824}
+{"event": "memory", "monotonic": 348345.562, "utc": "2026-12-08T16:01:11.632085+00:00", "parent": 40996864, "workers": [40222720, 40202240], "aggregate": 121421824}
+{"event": "memory", "monotonic": 348346.562, "utc": "2026-12-08T16:01:12.636039+00:00", "parent": 40996864, "workers": [40222720, 40202240], "aggregate": 121421824}
+{"event": "memory", "monotonic": 348347.578, "utc": "2026-12-08T16:01:13.643682+00:00", "parent": 40996864, "workers": [40222720, 40202240], "aggregate": 121421824}
+{"event": "memory", "monotonic": 348348.593, "utc": "2026-12-08T16:01:14.659049+00:00", "parent": 40996864, "workers": [40222720, 40202240], "aggregate": 121421824}
+{"event": "memory", "monotonic": 348349.609, "utc": "2026-12-08T16:01:15.674783+00:00", "parent": 40996864, "workers": [40222720, 40202240], "aggregate": 121421824}
+{"event": "memory", "monotonic": 348350.609, "utc": "2026-12-08T16:01:16.675470+00:00", "parent": 40996864, "workers": [40222720, 40202240], "aggregate": 121421824}
+{"event": "pair", "number": 3, "monotonic": 348351.609, "elapsed": 28.20299999997951, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.98399999999674}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.89000000001397}]}
+{"event": "memory", "monotonic": 348351.609, "utc": "2026-12-08T16:01:17.680951+00:00", "parent": 40996864, "workers": [], "aggregate": 40996864}
+{"event": "memory", "monotonic": 348352.609, "utc": "2026-12-08T16:01:18.682375+00:00", "parent": 40996864, "workers": [40140800, 39911424], "aggregate": 121049088}
+{"event": "memory", "monotonic": 348353.625, "utc": "2026-12-08T16:01:19.697103+00:00", "parent": 40996864, "workers": [40140800, 39911424], "aggregate": 121049088}
+{"event": "memory", "monotonic": 348354.64, "utc": "2026-12-08T16:01:20.701085+00:00", "parent": 40996864, "workers": [40140800, 39911424], "aggregate": 121049088}
+{"event": "memory", "monotonic": 348355.64, "utc": "2026-12-08T16:01:21.712092+00:00", "parent": 40996864, "workers": [40140800, 39911424], "aggregate": 121049088}
+{"event": "memory", "monotonic": 348356.656, "utc": "2026-12-08T16:01:22.718689+00:00", "parent": 40996864, "workers": [40140800, 39911424], "aggregate": 121049088}
+{"event": "memory", "monotonic": 348357.656, "utc": "2026-12-08T16:01:23.728085+00:00", "parent": 40996864, "workers": [40140800, 39911424], "aggregate": 121049088}
+{"event": "memory", "monotonic": 348358.671, "utc": "2026-12-08T16:01:24.736076+00:00", "parent": 40996864, "workers": [40140800, 39911424], "aggregate": 121049088}
+{"event": "memory", "monotonic": 348359.687, "utc": "2026-12-08T16:01:25.751093+00:00", "parent": 40996864, "workers": [40140800, 39911424], "aggregate": 121049088}
+{"event": "memory", "monotonic": 348360.687, "utc": "2026-12-08T16:01:26.751253+00:00", "parent": 40996864, "workers": [40140800, 39911424], "aggregate": 121049088}
+{"event": "pair", "number": 4, "monotonic": 348360.859, "elapsed": 37.45299999997951, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.25}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.186999999976251}]}
+{"event": "memory", "monotonic": 348361.703, "utc": "2026-12-08T16:01:27.766454+00:00", "parent": 40996864, "workers": [39952384, 40185856], "aggregate": 121135104}
+{"event": "memory", "monotonic": 348362.703, "utc": "2026-12-08T16:01:28.776037+00:00", "parent": 40996864, "workers": [39952384, 40185856], "aggregate": 121135104}
+{"event": "memory", "monotonic": 348363.718, "utc": "2026-12-08T16:01:29.782740+00:00", "parent": 40996864, "workers": [39952384, 40185856], "aggregate": 121135104}
+{"event": "memory", "monotonic": 348364.734, "utc": "2026-12-08T16:01:30.797299+00:00", "parent": 40996864, "workers": [39952384, 40185856], "aggregate": 121135104}
+{"event": "memory", "monotonic": 348365.734, "utc": "2026-12-08T16:01:31.810248+00:00", "parent": 40996864, "workers": [39952384, 40185856], "aggregate": 121135104}
+{"event": "memory", "monotonic": 348366.75, "utc": "2026-12-08T16:01:32.810733+00:00", "parent": 40996864, "workers": [39952384, 40185856], "aggregate": 121135104}
+{"event": "memory", "monotonic": 348367.75, "utc": "2026-12-08T16:01:33.814030+00:00", "parent": 40996864, "workers": [39952384, 40185856], "aggregate": 121135104}
+{"event": "memory", "monotonic": 348368.75, "utc": "2026-12-08T16:01:34.816575+00:00", "parent": 40996864, "workers": [39952384, 40185856], "aggregate": 121135104}
+{"event": "memory", "monotonic": 348369.765, "utc": "2026-12-08T16:01:35.830726+00:00", "parent": 40996864, "workers": [39952384, 40185856], "aggregate": 121135104}
+{"event": "pair", "number": 5, "monotonic": 348370.765, "elapsed": 47.35899999999674, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.90600000001723}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.89100000000326}]}
+{"event": "memory", "monotonic": 348370.765, "utc": "2026-12-08T16:01:36.835179+00:00", "parent": 40996864, "workers": [], "aggregate": 40996864}
+{"event": "memory", "monotonic": 348371.765, "utc": "2026-12-08T16:01:37.835277+00:00", "parent": 40996864, "workers": [40312832, 40173568], "aggregate": 121483264}
+{"event": "memory", "monotonic": 348372.781, "utc": "2026-12-08T16:01:38.850634+00:00", "parent": 40996864, "workers": [40312832, 40173568], "aggregate": 121483264}
+{"event": "memory", "monotonic": 348373.796, "utc": "2026-12-08T16:01:39.859409+00:00", "parent": 40886272, "workers": [40312832, 40173568], "aggregate": 121372672}
+{"event": "memory", "monotonic": 348374.796, "utc": "2026-12-08T16:01:40.866470+00:00", "parent": 40886272, "workers": [40312832, 40173568], "aggregate": 121372672}
+{"event": "memory", "monotonic": 348375.812, "utc": "2026-12-08T16:01:41.881774+00:00", "parent": 40886272, "workers": [40312832, 40173568], "aggregate": 121372672}
+{"event": "memory", "monotonic": 348376.812, "utc": "2026-12-08T16:01:42.885939+00:00", "parent": 40886272, "workers": [40312832, 40173568], "aggregate": 121372672}
+{"event": "memory", "monotonic": 348377.828, "utc": "2026-12-08T16:01:43.897978+00:00", "parent": 40886272, "workers": [40312832, 40173568], "aggregate": 121372672}
+{"event": "memory", "monotonic": 348378.843, "utc": "2026-12-08T16:01:44.911845+00:00", "parent": 40886272, "workers": [40312832, 40173568], "aggregate": 121372672}
+{"event": "memory", "monotonic": 348379.843, "utc": "2026-12-08T16:01:45.912820+00:00", "parent": 40886272, "workers": [39387136, 31264768], "aggregate": 111538176}
+{"event": "pair", "number": 6, "monotonic": 348379.906, "elapsed": 56.5, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.125}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.10999999998603}]}
+{"event": "memory", "monotonic": 348380.843, "utc": "2026-12-08T16:01:46.915740+00:00", "parent": 40886272, "workers": [40030208, 40243200], "aggregate": 121159680}
+{"event": "memory", "monotonic": 348381.859, "utc": "2026-12-08T16:01:47.932077+00:00", "parent": 40886272, "workers": [40030208, 40243200], "aggregate": 121159680}
+{"event": "memory", "monotonic": 348382.875, "utc": "2026-12-08T16:01:48.945847+00:00", "parent": 40886272, "workers": [40030208, 40243200], "aggregate": 121159680}
+{"event": "memory", "monotonic": 348383.875, "utc": "2026-12-08T16:01:49.950086+00:00", "parent": 40886272, "workers": [40030208, 40243200], "aggregate": 121159680}
+{"event": "memory", "monotonic": 348384.89, "utc": "2026-12-08T16:01:50.951107+00:00", "parent": 40886272, "workers": [40030208, 40243200], "aggregate": 121159680}
+{"event": "memory", "monotonic": 348385.906, "utc": "2026-12-08T16:01:51.966701+00:00", "parent": 40886272, "workers": [40030208, 40243200], "aggregate": 121159680}
+{"event": "memory", "monotonic": 348386.906, "utc": "2026-12-08T16:01:52.981128+00:00", "parent": 40886272, "workers": [40030208, 40243200], "aggregate": 121159680}
+{"event": "memory", "monotonic": 348387.921, "utc": "2026-12-08T16:01:53.996357+00:00", "parent": 40886272, "workers": [40030208, 40243200], "aggregate": 121159680}
+{"event": "memory", "monotonic": 348388.937, "utc": "2026-12-08T16:01:54.998923+00:00", "parent": 40886272, "workers": [40030208, 40243200], "aggregate": 121159680}
+{"event": "pair", "number": 7, "monotonic": 348389.718, "elapsed": 66.31199999997625, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.780999999959022}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.811999999976251}]}
+{"event": "memory", "monotonic": 348389.937, "utc": "2026-12-08T16:01:56.008277+00:00", "parent": 40886272, "workers": [19148800, 19320832], "aggregate": 79355904}
+{"event": "memory", "monotonic": 348390.953, "utc": "2026-12-08T16:01:57.014829+00:00", "parent": 40886272, "workers": [40132608, 40226816], "aggregate": 121245696}
+{"event": "memory", "monotonic": 348391.953, "utc": "2026-12-08T16:01:58.018087+00:00", "parent": 40886272, "workers": [40132608, 40226816], "aggregate": 121245696}
+{"event": "memory", "monotonic": 348392.953, "utc": "2026-12-08T16:01:59.027248+00:00", "parent": 40886272, "workers": [40132608, 40226816], "aggregate": 121245696}
+{"event": "memory", "monotonic": 348393.968, "utc": "2026-12-08T16:02:00.033352+00:00", "parent": 40886272, "workers": [40132608, 40226816], "aggregate": 121245696}
+{"event": "memory", "monotonic": 348394.968, "utc": "2026-12-08T16:02:01.034635+00:00", "parent": 40886272, "workers": [40132608, 40226816], "aggregate": 121245696}
+{"event": "memory", "monotonic": 348395.968, "utc": "2026-12-08T16:02:02.041072+00:00", "parent": 40886272, "workers": [40132608, 40226816], "aggregate": 121245696}
+{"event": "memory", "monotonic": 348396.968, "utc": "2026-12-08T16:02:03.041909+00:00", "parent": 40886272, "workers": [40132608, 40226816], "aggregate": 121245696}
+{"event": "memory", "monotonic": 348397.984, "utc": "2026-12-08T16:02:04.049452+00:00", "parent": 40886272, "workers": [40132608, 40226816], "aggregate": 121245696}
+{"event": "pair", "number": 8, "monotonic": 348398.437, "elapsed": 75.03099999995902, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.702999999979511}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.71899999998277}]}
+{"event": "memory", "monotonic": 348398.984, "utc": "2026-12-08T16:02:05.050061+00:00", "parent": 40886272, "workers": [36835328, 36306944], "aggregate": 114028544}
+{"event": "memory", "monotonic": 348399.984, "utc": "2026-12-08T16:02:06.050148+00:00", "parent": 41938944, "workers": [40275968, 40005632], "aggregate": 122220544}
+{"event": "memory", "monotonic": 348400.984, "utc": "2026-12-08T16:02:07.051356+00:00", "parent": 41938944, "workers": [40275968, 40005632], "aggregate": 122220544}
+{"event": "memory", "monotonic": 348402.0, "utc": "2026-12-08T16:02:08.062129+00:00", "parent": 41938944, "workers": [40275968, 40005632], "aggregate": 122220544}
+{"event": "memory", "monotonic": 348403.0, "utc": "2026-12-08T16:02:09.066453+00:00", "parent": 41938944, "workers": [40275968, 40005632], "aggregate": 122220544}
+{"event": "memory", "monotonic": 348404.0, "utc": "2026-12-08T16:02:10.067075+00:00", "parent": 41938944, "workers": [40275968, 40005632], "aggregate": 122220544}
+{"event": "memory", "monotonic": 348405.015, "utc": "2026-12-08T16:02:11.084382+00:00", "parent": 41938944, "workers": [40275968, 40005632], "aggregate": 122220544}
+{"event": "memory", "monotonic": 348406.031, "utc": "2026-12-08T16:02:12.099559+00:00", "parent": 41938944, "workers": [40275968, 40005632], "aggregate": 122220544}
+{"event": "pair", "number": 9, "monotonic": 348406.234, "elapsed": 82.82799999997951, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 7.797000000020489}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 7.797000000020489}]}
+{"event": "memory", "monotonic": 348407.031, "utc": "2026-12-08T16:02:13.101184+00:00", "parent": 41938944, "workers": [39907328, 39694336], "aggregate": 121540608}
+{"event": "memory", "monotonic": 348408.031, "utc": "2026-12-08T16:02:14.101681+00:00", "parent": 41938944, "workers": [40181760, 39968768], "aggregate": 122089472}
+{"event": "memory", "monotonic": 348409.046, "utc": "2026-12-08T16:02:15.116458+00:00", "parent": 41938944, "workers": [40181760, 39968768], "aggregate": 122089472}
+{"event": "memory", "monotonic": 348410.046, "utc": "2026-12-08T16:02:16.117101+00:00", "parent": 41938944, "workers": [40181760, 39968768], "aggregate": 122089472}
+{"event": "memory", "monotonic": 348411.046, "utc": "2026-12-08T16:02:17.117642+00:00", "parent": 41938944, "workers": [40181760, 39968768], "aggregate": 122089472}
+{"event": "memory", "monotonic": 348412.046, "utc": "2026-12-08T16:02:18.118235+00:00", "parent": 41938944, "workers": [40181760, 39968768], "aggregate": 122089472}
+{"event": "memory", "monotonic": 348413.062, "utc": "2026-12-08T16:02:19.128105+00:00", "parent": 41938944, "workers": [40181760, 39968768], "aggregate": 122089472}
+{"event": "memory", "monotonic": 348414.078, "utc": "2026-12-08T16:02:20.143287+00:00", "parent": 41938944, "workers": [40181760, 39968768], "aggregate": 122089472}
+{"event": "memory", "monotonic": 348415.078, "utc": "2026-12-08T16:02:21.149522+00:00", "parent": 41938944, "workers": [40181760, 39968768], "aggregate": 122089472}
+{"event": "pair", "number": 10, "monotonic": 348415.187, "elapsed": 91.78099999995902, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.952999999979511}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.936999999976251}]}
+{"event": "wrong_digest_rejected", "pair": 10}
+{"event": "memory", "monotonic": 348416.093, "utc": "2026-12-08T16:02:22.158711+00:00", "parent": 41938944, "workers": [22089728], "aggregate": 64028672}
+{"event": "memory", "monotonic": 348417.093, "utc": "2026-12-08T16:02:23.164918+00:00", "parent": 41938944, "workers": [40124416], "aggregate": 82063360}
+{"event": "memory", "monotonic": 348418.109, "utc": "2026-12-08T16:02:24.180708+00:00", "parent": 41938944, "workers": [40124416], "aggregate": 82063360}
+{"event": "memory", "monotonic": 348419.125, "utc": "2026-12-08T16:02:25.192649+00:00", "parent": 41938944, "workers": [40124416], "aggregate": 82063360}
+{"event": "memory", "monotonic": 348420.125, "utc": "2026-12-08T16:02:26.195445+00:00", "parent": 41938944, "workers": [40124416], "aggregate": 82063360}
+{"event": "memory", "monotonic": 348421.14, "utc": "2026-12-08T16:02:27.209091+00:00", "parent": 41938944, "workers": [40124416], "aggregate": 82063360}
+{"event": "memory", "monotonic": 348422.14, "utc": "2026-12-08T16:02:28.211191+00:00", "parent": 41938944, "workers": [40124416], "aggregate": 82063360}
+{"event": "memory", "monotonic": 348423.156, "utc": "2026-12-08T16:02:29.221440+00:00", "parent": 41938944, "workers": [40124416], "aggregate": 82063360}
+{"event": "transfer_closed", "pair": 10, "abandoned_transfer": true, "seconds": 7.64100000000326}
+{"event": "memory", "monotonic": 348424.156, "utc": "2026-12-08T16:02:30.230814+00:00", "parent": 41938944, "workers": [40456192, 40013824], "aggregate": 122408960}
+{"event": "memory", "monotonic": 348425.171, "utc": "2026-12-08T16:02:31.242875+00:00", "parent": 41938944, "workers": [40456192, 40013824], "aggregate": 122408960}
+{"event": "memory", "monotonic": 348426.187, "utc": "2026-12-08T16:02:32.251173+00:00", "parent": 41938944, "workers": [40456192, 40013824], "aggregate": 122408960}
+{"event": "memory", "monotonic": 348427.203, "utc": "2026-12-08T16:02:33.265054+00:00", "parent": 41938944, "workers": [40456192, 40013824], "aggregate": 122408960}
+{"event": "memory", "monotonic": 348428.218, "utc": "2026-12-08T16:02:34.280286+00:00", "parent": 41938944, "workers": [40456192, 40013824], "aggregate": 122408960}
+{"event": "memory", "monotonic": 348429.218, "utc": "2026-12-08T16:02:35.283625+00:00", "parent": 41938944, "workers": [40456192, 40013824], "aggregate": 122408960}
+{"event": "memory", "monotonic": 348430.218, "utc": "2026-12-08T16:02:36.291120+00:00", "parent": 41938944, "workers": [40456192, 40013824], "aggregate": 122408960}
+{"event": "memory", "monotonic": 348431.218, "utc": "2026-12-08T16:02:37.293944+00:00", "parent": 41938944, "workers": [40456192, 40013824], "aggregate": 122408960}
+{"event": "pair", "number": 11, "monotonic": 348432.0, "elapsed": 108.59399999998277, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.5}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.5}]}
+{"event": "memory", "monotonic": 348432.234, "utc": "2026-12-08T16:02:38.298487+00:00", "parent": 41938944, "workers": [20828160, 20938752], "aggregate": 83705856}
+{"event": "memory", "monotonic": 348433.25, "utc": "2026-12-08T16:02:39.311591+00:00", "parent": 41938944, "workers": [40124416, 40398848], "aggregate": 122462208}
+{"event": "memory", "monotonic": 348434.265, "utc": "2026-12-08T16:02:40.326649+00:00", "parent": 41938944, "workers": [40124416, 40398848], "aggregate": 122462208}
+{"event": "memory", "monotonic": 348435.265, "utc": "2026-12-08T16:02:41.333816+00:00", "parent": 41938944, "workers": [40124416, 40398848], "aggregate": 122462208}
+{"event": "memory", "monotonic": 348436.281, "utc": "2026-12-08T16:02:42.345446+00:00", "parent": 41938944, "workers": [40124416, 40398848], "aggregate": 122462208}
+{"event": "memory", "monotonic": 348437.281, "utc": "2026-12-08T16:02:43.347881+00:00", "parent": 41938944, "workers": [40124416, 40398848], "aggregate": 122462208}
+{"event": "memory", "monotonic": 348438.296, "utc": "2026-12-08T16:02:44.362553+00:00", "parent": 41938944, "workers": [40124416, 40398848], "aggregate": 122462208}
+{"event": "memory", "monotonic": 348439.296, "utc": "2026-12-08T16:02:45.364115+00:00", "parent": 41938944, "workers": [40124416, 40398848], "aggregate": 122462208}
+{"event": "memory", "monotonic": 348440.296, "utc": "2026-12-08T16:02:46.365350+00:00", "parent": 41938944, "workers": [40124416, 40398848], "aggregate": 122462208}
+{"event": "pair", "number": 12, "monotonic": 348440.781, "elapsed": 117.375, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.78100000001723}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.76500000001397}]}
+{"event": "memory", "monotonic": 348441.312, "utc": "2026-12-08T16:02:47.374557+00:00", "parent": 41938944, "workers": [36708352, 36491264], "aggregate": 115138560}
+{"event": "memory", "monotonic": 348442.312, "utc": "2026-12-08T16:02:48.375978+00:00", "parent": 42213376, "workers": [40308736, 40181760], "aggregate": 122703872}
+{"event": "memory", "monotonic": 348443.312, "utc": "2026-12-08T16:02:49.387737+00:00", "parent": 42213376, "workers": [40308736, 40181760], "aggregate": 122703872}
+{"event": "memory", "monotonic": 348444.328, "utc": "2026-12-08T16:02:50.396310+00:00", "parent": 42213376, "workers": [40308736, 40181760], "aggregate": 122703872}
+{"event": "memory", "monotonic": 348445.328, "utc": "2026-12-08T16:02:51.398106+00:00", "parent": 42213376, "workers": [40308736, 40181760], "aggregate": 122703872}
+{"event": "memory", "monotonic": 348446.328, "utc": "2026-12-08T16:02:52.398942+00:00", "parent": 42213376, "workers": [40308736, 40181760], "aggregate": 122703872}
+{"event": "memory", "monotonic": 348447.328, "utc": "2026-12-08T16:02:53.399423+00:00", "parent": 42213376, "workers": [40308736, 40181760], "aggregate": 122703872}
+{"event": "memory", "monotonic": 348448.343, "utc": "2026-12-08T16:02:54.413181+00:00", "parent": 42147840, "workers": [40308736, 40181760], "aggregate": 122638336}
+{"event": "pair", "number": 13, "monotonic": 348449.093, "elapsed": 125.68699999997625, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.311999999976251}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.311999999976251}]}
+{"event": "memory", "monotonic": 348449.343, "utc": "2026-12-08T16:02:55.413636+00:00", "parent": 42217472, "workers": [22339584, 22454272], "aggregate": 87011328}
+{"event": "memory", "monotonic": 348450.359, "utc": "2026-12-08T16:02:56.426592+00:00", "parent": 42217472, "workers": [39866368, 39886848], "aggregate": 121970688}
+{"event": "memory", "monotonic": 348451.359, "utc": "2026-12-08T16:02:57.426889+00:00", "parent": 42217472, "workers": [39866368, 39886848], "aggregate": 121970688}
+{"event": "memory", "monotonic": 348452.359, "utc": "2026-12-08T16:02:58.432880+00:00", "parent": 42217472, "workers": [39866368, 39886848], "aggregate": 121970688}
+{"event": "memory", "monotonic": 348453.375, "utc": "2026-12-08T16:02:59.446041+00:00", "parent": 42217472, "workers": [39866368, 39886848], "aggregate": 121970688}
+{"event": "memory", "monotonic": 348454.39, "utc": "2026-12-08T16:03:00.457919+00:00", "parent": 42217472, "workers": [39866368, 39886848], "aggregate": 121970688}
+{"event": "memory", "monotonic": 348455.39, "utc": "2026-12-08T16:03:01.463665+00:00", "parent": 42217472, "workers": [39866368, 39886848], "aggregate": 121970688}
+{"event": "memory", "monotonic": 348456.406, "utc": "2026-12-08T16:03:02.474953+00:00", "parent": 42217472, "workers": [39866368, 39886848], "aggregate": 121970688}
+{"event": "memory", "monotonic": 348457.406, "utc": "2026-12-08T16:03:03.477260+00:00", "parent": 42217472, "workers": [39866368, 39886848], "aggregate": 121970688}
+{"event": "pair", "number": 14, "monotonic": 348457.843, "elapsed": 134.43699999997625, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.672000000020489}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.75}]}
+{"event": "memory", "monotonic": 348458.406, "utc": "2026-12-08T16:03:04.480313+00:00", "parent": 42217472, "workers": [38813696, 38928384], "aggregate": 119959552}
+{"event": "memory", "monotonic": 348459.421, "utc": "2026-12-08T16:03:05.482783+00:00", "parent": 42217472, "workers": [40210432, 40329216], "aggregate": 122757120}
+{"event": "memory", "monotonic": 348460.421, "utc": "2026-12-08T16:03:06.492139+00:00", "parent": 42217472, "workers": [40210432, 40329216], "aggregate": 122757120}
+{"event": "memory", "monotonic": 348461.421, "utc": "2026-12-08T16:03:07.494364+00:00", "parent": 42217472, "workers": [40210432, 40329216], "aggregate": 122757120}
+{"event": "memory", "monotonic": 348462.437, "utc": "2026-12-08T16:03:08.501631+00:00", "parent": 42217472, "workers": [40210432, 40329216], "aggregate": 122757120}
+{"event": "memory", "monotonic": 348463.437, "utc": "2026-12-08T16:03:09.503936+00:00", "parent": 42217472, "workers": [40210432, 40329216], "aggregate": 122757120}
+{"event": "memory", "monotonic": 348464.437, "utc": "2026-12-08T16:03:10.513232+00:00", "parent": 42217472, "workers": [40210432, 40329216], "aggregate": 122757120}
+{"event": "memory", "monotonic": 348465.453, "utc": "2026-12-08T16:03:11.521108+00:00", "parent": 42217472, "workers": [40210432, 40329216], "aggregate": 122757120}
+{"event": "pair", "number": 15, "monotonic": 348466.25, "elapsed": 142.84399999998277, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.39100000000326}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.40700000000652}]}
+{"event": "memory", "monotonic": 348466.468, "utc": "2026-12-08T16:03:12.531396+00:00", "parent": 42217472, "workers": [20951040, 20578304], "aggregate": 83746816}
+{"event": "memory", "monotonic": 348467.484, "utc": "2026-12-08T16:03:13.545403+00:00", "parent": 42217472, "workers": [40022016, 39997440], "aggregate": 122236928}
+{"event": "memory", "monotonic": 348468.484, "utc": "2026-12-08T16:03:14.547150+00:00", "parent": 42217472, "workers": [40022016, 39997440], "aggregate": 122236928}
+{"event": "memory", "monotonic": 348469.484, "utc": "2026-12-08T16:03:15.548425+00:00", "parent": 42217472, "workers": [40022016, 39997440], "aggregate": 122236928}
+{"event": "memory", "monotonic": 348470.484, "utc": "2026-12-08T16:03:16.559592+00:00", "parent": 42217472, "workers": [40022016, 39997440], "aggregate": 122236928}
+{"event": "memory", "monotonic": 348471.5, "utc": "2026-12-08T16:03:17.563007+00:00", "parent": 42217472, "workers": [40022016, 39997440], "aggregate": 122236928}
+{"event": "memory", "monotonic": 348472.5, "utc": "2026-12-08T16:03:18.574748+00:00", "parent": 42217472, "workers": [40022016, 39997440], "aggregate": 122236928}
+{"event": "memory", "monotonic": 348473.515, "utc": "2026-12-08T16:03:19.579805+00:00", "parent": 42217472, "workers": [40022016, 39997440], "aggregate": 122236928}
+{"event": "memory", "monotonic": 348474.515, "utc": "2026-12-08T16:03:20.584397+00:00", "parent": 42217472, "workers": [40022016, 39997440], "aggregate": 122236928}
+{"event": "pair", "number": 16, "monotonic": 348475.0, "elapsed": 151.59399999998277, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.75}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.75}]}
+{"event": "memory", "monotonic": 348475.531, "utc": "2026-12-08T16:03:21.598789+00:00", "parent": 42217472, "workers": [37720064, 37834752], "aggregate": 117772288}
+{"event": "memory", "monotonic": 348476.546, "utc": "2026-12-08T16:03:22.613483+00:00", "parent": 42217472, "workers": [40099840, 40259584], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348477.546, "utc": "2026-12-08T16:03:23.613750+00:00", "parent": 42217472, "workers": [40099840, 40259584], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348478.562, "utc": "2026-12-08T16:03:24.628476+00:00", "parent": 42217472, "workers": [40099840, 40259584], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348479.562, "utc": "2026-12-08T16:03:25.630111+00:00", "parent": 42217472, "workers": [40099840, 40259584], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348480.578, "utc": "2026-12-08T16:03:26.644473+00:00", "parent": 42217472, "workers": [40099840, 40259584], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348481.578, "utc": "2026-12-08T16:03:27.646389+00:00", "parent": 42217472, "workers": [40099840, 40259584], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348482.593, "utc": "2026-12-08T16:03:28.661349+00:00", "parent": 42217472, "workers": [40099840, 40259584], "aggregate": 122576896}
+{"event": "pair", "number": 17, "monotonic": 348483.515, "elapsed": 160.10899999999674, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.48499999998603}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.5}]}
+{"event": "memory", "monotonic": 348483.609, "utc": "2026-12-08T16:03:29.675342+00:00", "parent": 42217472, "workers": [12922880, 12656640], "aggregate": 67796992}
+{"event": "memory", "monotonic": 348484.609, "utc": "2026-12-08T16:03:30.675782+00:00", "parent": 42217472, "workers": [40308736, 40103936], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348485.609, "utc": "2026-12-08T16:03:31.681038+00:00", "parent": 42217472, "workers": [40308736, 40103936], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348486.609, "utc": "2026-12-08T16:03:32.684772+00:00", "parent": 42217472, "workers": [40308736, 40103936], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348487.625, "utc": "2026-12-08T16:03:33.694899+00:00", "parent": 42217472, "workers": [40308736, 40103936], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348488.64, "utc": "2026-12-08T16:03:34.708685+00:00", "parent": 42217472, "workers": [40308736, 40103936], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348489.64, "utc": "2026-12-08T16:03:35.715421+00:00", "parent": 42217472, "workers": [40308736, 40103936], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348490.656, "utc": "2026-12-08T16:03:36.728746+00:00", "parent": 42217472, "workers": [40308736, 40103936], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348491.656, "utc": "2026-12-08T16:03:37.729251+00:00", "parent": 42217472, "workers": [40308736, 40103936], "aggregate": 122630144}
+{"event": "pair", "number": 18, "monotonic": 348492.25, "elapsed": 168.84399999998277, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.73499999998603}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.687999999965541}]}
+{"event": "memory", "monotonic": 348492.656, "utc": "2026-12-08T16:03:38.729315+00:00", "parent": 42217472, "workers": [30527488, 30355456], "aggregate": 103100416}
+{"event": "memory", "monotonic": 348493.656, "utc": "2026-12-08T16:03:39.730803+00:00", "parent": 42217472, "workers": [40120320, 39825408], "aggregate": 122163200}
+{"event": "memory", "monotonic": 348494.671, "utc": "2026-12-08T16:03:40.743062+00:00", "parent": 42217472, "workers": [40120320, 39825408], "aggregate": 122163200}
+{"event": "memory", "monotonic": 348495.671, "utc": "2026-12-08T16:03:41.744560+00:00", "parent": 42217472, "workers": [40120320, 39825408], "aggregate": 122163200}
+{"event": "memory", "monotonic": 348496.671, "utc": "2026-12-08T16:03:42.746240+00:00", "parent": 42217472, "workers": [40120320, 39825408], "aggregate": 122163200}
+{"event": "memory", "monotonic": 348497.671, "utc": "2026-12-08T16:03:43.746555+00:00", "parent": 42217472, "workers": [40120320, 39825408], "aggregate": 122163200}
+{"event": "memory", "monotonic": 348498.687, "utc": "2026-12-08T16:03:44.760683+00:00", "parent": 42217472, "workers": [40120320, 39825408], "aggregate": 122163200}
+{"event": "memory", "monotonic": 348499.703, "utc": "2026-12-08T16:03:45.775563+00:00", "parent": 42217472, "workers": [40120320, 39825408], "aggregate": 122163200}
+{"event": "pair", "number": 19, "monotonic": 348500.703, "elapsed": 177.29699999996228, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.452999999979511}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.436999999976251}]}
+{"event": "memory", "monotonic": 348500.718, "utc": "2026-12-08T16:03:46.779213+00:00", "parent": 42217472, "workers": [2166784, 2166784], "aggregate": 46551040}
+{"event": "memory", "monotonic": 348501.718, "utc": "2026-12-08T16:03:47.793849+00:00", "parent": 42217472, "workers": [39993344, 39890944], "aggregate": 122101760}
+{"event": "memory", "monotonic": 348502.734, "utc": "2026-12-08T16:03:48.809771+00:00", "parent": 42217472, "workers": [39993344, 39890944], "aggregate": 122101760}
+{"event": "memory", "monotonic": 348503.75, "utc": "2026-12-08T16:03:49.811150+00:00", "parent": 42217472, "workers": [39993344, 39890944], "aggregate": 122101760}
+{"event": "memory", "monotonic": 348504.75, "utc": "2026-12-08T16:03:50.812402+00:00", "parent": 42217472, "workers": [39993344, 39890944], "aggregate": 122101760}
+{"event": "memory", "monotonic": 348505.75, "utc": "2026-12-08T16:03:51.814996+00:00", "parent": 42217472, "workers": [39993344, 39890944], "aggregate": 122101760}
+{"event": "memory", "monotonic": 348506.765, "utc": "2026-12-08T16:03:52.830382+00:00", "parent": 42217472, "workers": [39993344, 39890944], "aggregate": 122101760}
+{"event": "memory", "monotonic": 348507.781, "utc": "2026-12-08T16:03:53.842169+00:00", "parent": 42217472, "workers": [39993344, 39890944], "aggregate": 122101760}
+{"event": "memory", "monotonic": 348508.781, "utc": "2026-12-08T16:03:54.854700+00:00", "parent": 42217472, "workers": [39993344, 39890944], "aggregate": 122101760}
+{"event": "pair", "number": 20, "monotonic": 348509.64, "elapsed": 186.23399999999674, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.937000000034459}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.937000000034459}]}
+{"event": "memory", "monotonic": 348509.796, "utc": "2026-12-08T16:03:55.860343+00:00", "parent": 42217472, "workers": [16011264], "aggregate": 58228736}
+{"event": "wrong_digest_rejected", "pair": 20}
+{"event": "memory", "monotonic": 348510.796, "utc": "2026-12-08T16:03:56.862030+00:00", "parent": 42217472, "workers": [36241408], "aggregate": 78458880}
+{"event": "memory", "monotonic": 348511.812, "utc": "2026-12-08T16:03:57.877422+00:00", "parent": 42217472, "workers": [40075264], "aggregate": 82292736}
+{"event": "memory", "monotonic": 348512.828, "utc": "2026-12-08T16:03:58.893083+00:00", "parent": 42217472, "workers": [40075264], "aggregate": 82292736}
+{"event": "memory", "monotonic": 348513.828, "utc": "2026-12-08T16:03:59.898076+00:00", "parent": 42217472, "workers": [40075264], "aggregate": 82292736}
+{"event": "memory", "monotonic": 348514.828, "utc": "2026-12-08T16:04:00.904050+00:00", "parent": 42217472, "workers": [40075264], "aggregate": 82292736}
+{"event": "memory", "monotonic": 348515.843, "utc": "2026-12-08T16:04:01.914377+00:00", "parent": 42217472, "workers": [40075264], "aggregate": 82292736}
+{"event": "memory", "monotonic": 348516.859, "utc": "2026-12-08T16:04:02.930301+00:00", "parent": 42217472, "workers": [40075264], "aggregate": 82292736}
+{"event": "transfer_closed", "pair": 20, "abandoned_transfer": true, "seconds": 7.344000000040978}
+{"event": "memory", "monotonic": 348517.875, "utc": "2026-12-08T16:04:03.940985+00:00", "parent": 42217472, "workers": [22306816, 22810624], "aggregate": 87334912}
+{"event": "memory", "monotonic": 348518.875, "utc": "2026-12-08T16:04:04.941078+00:00", "parent": 42217472, "workers": [40083456, 40079360], "aggregate": 122380288}
+{"event": "memory", "monotonic": 348519.875, "utc": "2026-12-08T16:04:05.945783+00:00", "parent": 42217472, "workers": [40083456, 40079360], "aggregate": 122380288}
+{"event": "memory", "monotonic": 348520.875, "utc": "2026-12-08T16:04:06.945825+00:00", "parent": 42217472, "workers": [40083456, 40079360], "aggregate": 122380288}
+{"event": "memory", "monotonic": 348521.89, "utc": "2026-12-08T16:04:07.960963+00:00", "parent": 42217472, "workers": [40083456, 40079360], "aggregate": 122380288}
+{"event": "memory", "monotonic": 348522.906, "utc": "2026-12-08T16:04:08.975379+00:00", "parent": 42217472, "workers": [40083456, 40079360], "aggregate": 122380288}
+{"event": "memory", "monotonic": 348523.906, "utc": "2026-12-08T16:04:09.976028+00:00", "parent": 42217472, "workers": [40083456, 40079360], "aggregate": 122380288}
+{"event": "memory", "monotonic": 348524.906, "utc": "2026-12-08T16:04:10.976504+00:00", "parent": 42217472, "workers": [40083456, 40079360], "aggregate": 122380288}
+{"event": "pair", "number": 21, "monotonic": 348525.843, "elapsed": 202.43699999997625, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.202999999979511}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.202999999979511}]}
+{"event": "memory", "monotonic": 348525.906, "utc": "2026-12-08T16:04:11.977044+00:00", "parent": 42287104, "workers": [10301440, 10272768], "aggregate": 62861312}
+{"event": "memory", "monotonic": 348526.906, "utc": "2026-12-08T16:04:12.981836+00:00", "parent": 42287104, "workers": [40185856, 40091648], "aggregate": 122564608}
+{"event": "memory", "monotonic": 348527.921, "utc": "2026-12-08T16:04:13.988121+00:00", "parent": 42287104, "workers": [40185856, 40091648], "aggregate": 122564608}
+{"event": "memory", "monotonic": 348528.921, "utc": "2026-12-08T16:04:14.993224+00:00", "parent": 42287104, "workers": [40185856, 40091648], "aggregate": 122564608}
+{"event": "memory", "monotonic": 348529.937, "utc": "2026-12-08T16:04:16.002136+00:00", "parent": 42287104, "workers": [40185856, 40091648], "aggregate": 122564608}
+{"event": "memory", "monotonic": 348530.937, "utc": "2026-12-08T16:04:17.004695+00:00", "parent": 42287104, "workers": [40185856, 40091648], "aggregate": 122564608}
+{"event": "memory", "monotonic": 348531.953, "utc": "2026-12-08T16:04:18.014223+00:00", "parent": 42287104, "workers": [40185856, 40091648], "aggregate": 122564608}
+{"event": "memory", "monotonic": 348532.953, "utc": "2026-12-08T16:04:19.027452+00:00", "parent": 42287104, "workers": [40185856, 40091648], "aggregate": 122564608}
+{"event": "memory", "monotonic": 348533.953, "utc": "2026-12-08T16:04:20.028986+00:00", "parent": 42287104, "workers": [40185856, 40091648], "aggregate": 122564608}
+{"event": "pair", "number": 22, "monotonic": 348534.218, "elapsed": 210.81199999997625, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.34399999998277}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.375}]}
+{"event": "memory", "monotonic": 348534.968, "utc": "2026-12-08T16:04:21.029935+00:00", "parent": 42287104, "workers": [40062976, 40255488], "aggregate": 122605568}
+{"event": "memory", "monotonic": 348535.968, "utc": "2026-12-08T16:04:22.033326+00:00", "parent": 42287104, "workers": [40062976, 40255488], "aggregate": 122605568}
+{"event": "memory", "monotonic": 348536.968, "utc": "2026-12-08T16:04:23.042741+00:00", "parent": 42287104, "workers": [40062976, 40255488], "aggregate": 122605568}
+{"event": "memory", "monotonic": 348537.984, "utc": "2026-12-08T16:04:24.058695+00:00", "parent": 42287104, "workers": [40062976, 40255488], "aggregate": 122605568}
+{"event": "memory", "monotonic": 348539.0, "utc": "2026-12-08T16:04:25.061925+00:00", "parent": 42287104, "workers": [40062976, 40255488], "aggregate": 122605568}
+{"event": "memory", "monotonic": 348540.015, "utc": "2026-12-08T16:04:26.077494+00:00", "parent": 42287104, "workers": [40062976, 40255488], "aggregate": 122605568}
+{"event": "memory", "monotonic": 348541.015, "utc": "2026-12-08T16:04:27.082158+00:00", "parent": 42287104, "workers": [40062976, 40255488], "aggregate": 122605568}
+{"event": "memory", "monotonic": 348542.015, "utc": "2026-12-08T16:04:28.090326+00:00", "parent": 42287104, "workers": [40062976, 40255488], "aggregate": 122605568}
+{"event": "pair", "number": 23, "monotonic": 348542.828, "elapsed": 219.42199999996228, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.60999999998603}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.59399999998277}]}
+{"event": "memory", "monotonic": 348543.031, "utc": "2026-12-08T16:04:29.100240+00:00", "parent": 42287104, "workers": [20779008, 20525056], "aggregate": 83591168}
+{"event": "memory", "monotonic": 348544.046, "utc": "2026-12-08T16:04:30.112528+00:00", "parent": 42287104, "workers": [40153088, 40275968], "aggregate": 122716160}
+{"event": "memory", "monotonic": 348545.062, "utc": "2026-12-08T16:04:31.124666+00:00", "parent": 42287104, "workers": [40153088, 40275968], "aggregate": 122716160}
+{"event": "memory", "monotonic": 348546.062, "utc": "2026-12-08T16:04:32.130342+00:00", "parent": 42287104, "workers": [40153088, 40275968], "aggregate": 122716160}
+{"event": "memory", "monotonic": 348547.078, "utc": "2026-12-08T16:04:33.145860+00:00", "parent": 42287104, "workers": [40153088, 40275968], "aggregate": 122716160}
+{"event": "memory", "monotonic": 348548.093, "utc": "2026-12-08T16:04:34.160829+00:00", "parent": 42287104, "workers": [40153088, 40275968], "aggregate": 122716160}
+{"event": "memory", "monotonic": 348549.109, "utc": "2026-12-08T16:04:35.173874+00:00", "parent": 42287104, "workers": [40153088, 40275968], "aggregate": 122716160}
+{"event": "memory", "monotonic": 348550.125, "utc": "2026-12-08T16:04:36.189960+00:00", "parent": 42287104, "workers": [40153088, 40275968], "aggregate": 122716160}
+{"event": "memory", "monotonic": 348551.125, "utc": "2026-12-08T16:04:37.192515+00:00", "parent": 42287104, "workers": [40153088, 40275968], "aggregate": 122716160}
+{"event": "pair", "number": 24, "monotonic": 348551.25, "elapsed": 227.84399999998277, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.422000000020489}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.422000000020489}]}
+{"event": "memory", "monotonic": 348552.14, "utc": "2026-12-08T16:04:38.207508+00:00", "parent": 42356736, "workers": [40480768, 40439808], "aggregate": 123277312}
+{"event": "memory", "monotonic": 348553.14, "utc": "2026-12-08T16:04:39.213723+00:00", "parent": 42356736, "workers": [40480768, 40439808], "aggregate": 123277312}
+{"event": "memory", "monotonic": 348554.156, "utc": "2026-12-08T16:04:40.228481+00:00", "parent": 42356736, "workers": [40480768, 40439808], "aggregate": 123277312}
+{"event": "memory", "monotonic": 348555.171, "utc": "2026-12-08T16:04:41.235596+00:00", "parent": 42356736, "workers": [40480768, 40439808], "aggregate": 123277312}
+{"event": "memory", "monotonic": 348556.171, "utc": "2026-12-08T16:04:42.243746+00:00", "parent": 42356736, "workers": [40480768, 40439808], "aggregate": 123277312}
+{"event": "memory", "monotonic": 348557.187, "utc": "2026-12-08T16:04:43.258667+00:00", "parent": 42356736, "workers": [40480768, 40439808], "aggregate": 123277312}
+{"event": "memory", "monotonic": 348558.187, "utc": "2026-12-08T16:04:44.260387+00:00", "parent": 42356736, "workers": [40480768, 40439808], "aggregate": 123277312}
+{"event": "memory", "monotonic": 348559.203, "utc": "2026-12-08T16:04:45.270571+00:00", "parent": 42356736, "workers": [40480768, 40439808], "aggregate": 123277312}
+{"event": "pair", "number": 25, "monotonic": 348559.593, "elapsed": 236.18699999997625, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.34299999999348}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.311999999976251}]}
+{"event": "memory", "monotonic": 348560.203, "utc": "2026-12-08T16:04:46.277180+00:00", "parent": 42356736, "workers": [39784448, 39886848], "aggregate": 122028032}
+{"event": "memory", "monotonic": 348561.203, "utc": "2026-12-08T16:04:47.277323+00:00", "parent": 42356736, "workers": [40058880, 40161280], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348562.218, "utc": "2026-12-08T16:04:48.290487+00:00", "parent": 42356736, "workers": [40058880, 40161280], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348563.218, "utc": "2026-12-08T16:04:49.294547+00:00", "parent": 42356736, "workers": [40058880, 40161280], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348564.234, "utc": "2026-12-08T16:04:50.307909+00:00", "parent": 42356736, "workers": [40058880, 40161280], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348565.25, "utc": "2026-12-08T16:04:51.313273+00:00", "parent": 42356736, "workers": [40058880, 40161280], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348566.25, "utc": "2026-12-08T16:04:52.325755+00:00", "parent": 42356736, "workers": [40058880, 40161280], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348567.265, "utc": "2026-12-08T16:04:53.330479+00:00", "parent": 42356736, "workers": [40058880, 40161280], "aggregate": 122576896}
+{"event": "memory", "monotonic": 348568.281, "utc": "2026-12-08T16:04:54.345688+00:00", "parent": 42356736, "workers": [39317504, 39268352], "aggregate": 120942592}
+{"event": "pair", "number": 26, "monotonic": 348568.343, "elapsed": 244.93699999997625, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.75}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.75}]}
+{"event": "memory", "monotonic": 348569.296, "utc": "2026-12-08T16:04:55.359349+00:00", "parent": 42356736, "workers": [39972864, 40108032], "aggregate": 122437632}
+{"event": "memory", "monotonic": 348570.296, "utc": "2026-12-08T16:04:56.370813+00:00", "parent": 42356736, "workers": [39972864, 40108032], "aggregate": 122437632}
+{"event": "memory", "monotonic": 348571.312, "utc": "2026-12-08T16:04:57.384588+00:00", "parent": 42356736, "workers": [39972864, 40108032], "aggregate": 122437632}
+{"event": "memory", "monotonic": 348572.312, "utc": "2026-12-08T16:04:58.385250+00:00", "parent": 42356736, "workers": [39972864, 40108032], "aggregate": 122437632}
+{"event": "memory", "monotonic": 348573.328, "utc": "2026-12-08T16:04:59.391612+00:00", "parent": 42356736, "workers": [39972864, 40108032], "aggregate": 122437632}
+{"event": "memory", "monotonic": 348574.328, "utc": "2026-12-08T16:05:00.392412+00:00", "parent": 42356736, "workers": [39972864, 40108032], "aggregate": 122437632}
+{"event": "memory", "monotonic": 348575.328, "utc": "2026-12-08T16:05:01.402503+00:00", "parent": 42356736, "workers": [39972864, 40108032], "aggregate": 122437632}
+{"event": "memory", "monotonic": 348576.343, "utc": "2026-12-08T16:05:02.410904+00:00", "parent": 42356736, "workers": [39972864, 40108032], "aggregate": 122437632}
+{"event": "pair", "number": 27, "monotonic": 348577.031, "elapsed": 253.625, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.672000000020489}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.688000000023749}]}
+{"event": "memory", "monotonic": 348577.343, "utc": "2026-12-08T16:05:03.418171+00:00", "parent": 42364928, "workers": [12566528, 12554240], "aggregate": 67485696}
+{"event": "memory", "monotonic": 348578.343, "utc": "2026-12-08T16:05:04.418645+00:00", "parent": 42364928, "workers": [40112128, 40263680], "aggregate": 122740736}
+{"event": "memory", "monotonic": 348579.359, "utc": "2026-12-08T16:05:05.428255+00:00", "parent": 42364928, "workers": [40112128, 40263680], "aggregate": 122740736}
+{"event": "memory", "monotonic": 348580.375, "utc": "2026-12-08T16:05:06.441768+00:00", "parent": 42364928, "workers": [40112128, 40263680], "aggregate": 122740736}
+{"event": "memory", "monotonic": 348581.39, "utc": "2026-12-08T16:05:07.456716+00:00", "parent": 42364928, "workers": [40112128, 40263680], "aggregate": 122740736}
+{"event": "memory", "monotonic": 348582.39, "utc": "2026-12-08T16:05:08.462902+00:00", "parent": 42364928, "workers": [40112128, 40263680], "aggregate": 122740736}
+{"event": "memory", "monotonic": 348583.406, "utc": "2026-12-08T16:05:09.476103+00:00", "parent": 42364928, "workers": [40112128, 40263680], "aggregate": 122740736}
+{"event": "memory", "monotonic": 348584.421, "utc": "2026-12-08T16:05:10.488394+00:00", "parent": 42364928, "workers": [40112128, 40263680], "aggregate": 122740736}
+{"event": "memory", "monotonic": 348585.421, "utc": "2026-12-08T16:05:11.489808+00:00", "parent": 42364928, "workers": [40112128, 40263680], "aggregate": 122740736}
+{"event": "memory", "monotonic": 348586.421, "utc": "2026-12-08T16:05:12.491065+00:00", "parent": 42364928, "workers": [], "aggregate": 42364928}
+{"event": "pair", "number": 28, "monotonic": 348586.437, "elapsed": 263.030999999959, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.389999999955762}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.405999999959022}]}
+{"event": "memory", "monotonic": 348587.421, "utc": "2026-12-08T16:05:13.491732+00:00", "parent": 42364928, "workers": [40181760, 40075264], "aggregate": 122621952}
+{"event": "memory", "monotonic": 348588.421, "utc": "2026-12-08T16:05:14.494668+00:00", "parent": 42364928, "workers": [40181760, 40075264], "aggregate": 122621952}
+{"event": "memory", "monotonic": 348589.421, "utc": "2026-12-08T16:05:15.495589+00:00", "parent": 42364928, "workers": [40181760, 40075264], "aggregate": 122621952}
+{"event": "memory", "monotonic": 348590.437, "utc": "2026-12-08T16:05:16.509655+00:00", "parent": 42364928, "workers": [40181760, 40075264], "aggregate": 122621952}
+{"event": "memory", "monotonic": 348591.453, "utc": "2026-12-08T16:05:17.521228+00:00", "parent": 42364928, "workers": [40181760, 40075264], "aggregate": 122621952}
+{"event": "memory", "monotonic": 348592.453, "utc": "2026-12-08T16:05:18.528438+00:00", "parent": 42364928, "workers": [40181760, 40075264], "aggregate": 122621952}
+{"event": "memory", "monotonic": 348593.468, "utc": "2026-12-08T16:05:19.543962+00:00", "parent": 42364928, "workers": [40181760, 40075264], "aggregate": 122621952}
+{"event": "memory", "monotonic": 348594.484, "utc": "2026-12-08T16:05:20.553760+00:00", "parent": 42364928, "workers": [40181760, 40075264], "aggregate": 122621952}
+{"event": "pair", "number": 29, "monotonic": 348595.031, "elapsed": 271.625, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.594000000040978}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.578000000037719}]}
+{"event": "memory", "monotonic": 348595.484, "utc": "2026-12-08T16:05:21.553979+00:00", "parent": 42364928, "workers": [34533376, 34512896], "aggregate": 111411200}
+{"event": "memory", "monotonic": 348596.5, "utc": "2026-12-08T16:05:22.561083+00:00", "parent": 42364928, "workers": [40054784, 40026112], "aggregate": 122445824}
+{"event": "memory", "monotonic": 348597.5, "utc": "2026-12-08T16:05:23.573398+00:00", "parent": 42364928, "workers": [40054784, 40026112], "aggregate": 122445824}
+{"event": "memory", "monotonic": 348598.5, "utc": "2026-12-08T16:05:24.573501+00:00", "parent": 42364928, "workers": [40054784, 40026112], "aggregate": 122445824}
+{"event": "memory", "monotonic": 348599.515, "utc": "2026-12-08T16:05:25.579125+00:00", "parent": 42364928, "workers": [40054784, 40026112], "aggregate": 122445824}
+{"event": "memory", "monotonic": 348600.515, "utc": "2026-12-08T16:05:26.590268+00:00", "parent": 42364928, "workers": [40054784, 40026112], "aggregate": 122445824}
+{"event": "memory", "monotonic": 348601.531, "utc": "2026-12-08T16:05:27.602827+00:00", "parent": 42364928, "workers": [40054784, 40026112], "aggregate": 122445824}
+{"event": "memory", "monotonic": 348602.546, "utc": "2026-12-08T16:05:28.611554+00:00", "parent": 42364928, "workers": [40054784, 40026112], "aggregate": 122445824}
+{"event": "memory", "monotonic": 348603.562, "utc": "2026-12-08T16:05:29.625525+00:00", "parent": 42364928, "workers": [39321600, 39546880], "aggregate": 121233408}
+{"event": "pair", "number": 30, "monotonic": 348603.609, "elapsed": 280.2029999999795, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.577999999979511}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.577999999979511}]}
+{"event": "wrong_digest_rejected", "pair": 30}
+{"event": "memory", "monotonic": 348604.562, "utc": "2026-12-08T16:05:30.638032+00:00", "parent": 42364928, "workers": [26800128], "aggregate": 69165056}
+{"event": "memory", "monotonic": 348605.578, "utc": "2026-12-08T16:05:31.644708+00:00", "parent": 42364928, "workers": [39940096], "aggregate": 82305024}
+{"event": "memory", "monotonic": 348606.593, "utc": "2026-12-08T16:05:32.660205+00:00", "parent": 42364928, "workers": [39940096], "aggregate": 82305024}
+{"event": "memory", "monotonic": 348607.609, "utc": "2026-12-08T16:05:33.672723+00:00", "parent": 42364928, "workers": [39940096], "aggregate": 82305024}
+{"event": "memory", "monotonic": 348608.609, "utc": "2026-12-08T16:05:34.675423+00:00", "parent": 42364928, "workers": [39940096], "aggregate": 82305024}
+{"event": "memory", "monotonic": 348609.609, "utc": "2026-12-08T16:05:35.678884+00:00", "parent": 42364928, "workers": [39940096], "aggregate": 82305024}
+{"event": "memory", "monotonic": 348610.625, "utc": "2026-12-08T16:05:36.686472+00:00", "parent": 42364928, "workers": [39940096], "aggregate": 82305024}
+{"event": "transfer_closed", "pair": 30, "abandoned_transfer": true, "seconds": 7.2810000000172295}
+{"event": "memory", "monotonic": 348611.625, "utc": "2026-12-08T16:05:37.689547+00:00", "parent": 42364928, "workers": [12537856, 12492800], "aggregate": 67395584}
+{"event": "memory", "monotonic": 348612.625, "utc": "2026-12-08T16:05:38.698861+00:00", "parent": 42364928, "workers": [39952384, 40148992], "aggregate": 122466304}
+{"event": "memory", "monotonic": 348613.64, "utc": "2026-12-08T16:05:39.711371+00:00", "parent": 42434560, "workers": [39952384, 40148992], "aggregate": 122535936}
+{"event": "memory", "monotonic": 348614.64, "utc": "2026-12-08T16:05:40.712149+00:00", "parent": 42434560, "workers": [39952384, 40148992], "aggregate": 122535936}
+{"event": "memory", "monotonic": 348615.64, "utc": "2026-12-08T16:05:41.714446+00:00", "parent": 42434560, "workers": [39952384, 40148992], "aggregate": 122535936}
+{"event": "memory", "monotonic": 348616.656, "utc": "2026-12-08T16:05:42.728236+00:00", "parent": 42434560, "workers": [39952384, 40148992], "aggregate": 122535936}
+{"event": "memory", "monotonic": 348617.656, "utc": "2026-12-08T16:05:43.728645+00:00", "parent": 42434560, "workers": [39952384, 40148992], "aggregate": 122535936}
+{"event": "memory", "monotonic": 348618.671, "utc": "2026-12-08T16:05:44.737505+00:00", "parent": 42434560, "workers": [39952384, 40148992], "aggregate": 122535936}
+{"event": "memory", "monotonic": 348619.671, "utc": "2026-12-08T16:05:45.743915+00:00", "parent": 42434560, "workers": [39952384, 40148992], "aggregate": 122535936}
+{"event": "pair", "number": 31, "monotonic": 348619.968, "elapsed": 296.56199999997625, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.389999999955762}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.436999999976251}]}
+{"event": "memory", "monotonic": 348620.687, "utc": "2026-12-08T16:05:46.759203+00:00", "parent": 42434560, "workers": [40292352, 39903232], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348621.703, "utc": "2026-12-08T16:05:47.767416+00:00", "parent": 42434560, "workers": [40292352, 39903232], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348622.703, "utc": "2026-12-08T16:05:48.777600+00:00", "parent": 42434560, "workers": [40292352, 39903232], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348623.703, "utc": "2026-12-08T16:05:49.778559+00:00", "parent": 42434560, "workers": [40292352, 39903232], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348624.718, "utc": "2026-12-08T16:05:50.793016+00:00", "parent": 42434560, "workers": [40292352, 39903232], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348625.718, "utc": "2026-12-08T16:05:51.793418+00:00", "parent": 42434560, "workers": [40292352, 39903232], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348626.734, "utc": "2026-12-08T16:05:52.804152+00:00", "parent": 42434560, "workers": [40292352, 39903232], "aggregate": 122630144}
+{"event": "memory", "monotonic": 348627.75, "utc": "2026-12-08T16:05:53.814579+00:00", "parent": 42434560, "workers": [40292352, 39903232], "aggregate": 122630144}
+{"event": "pair", "number": 32, "monotonic": 348628.484, "elapsed": 305.0779999999795, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.51600000000326}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.48499999998603}]}
+{"event": "memory", "monotonic": 348628.75, "utc": "2026-12-08T16:05:54.816967+00:00", "parent": 42434560, "workers": [22548480, 22507520], "aggregate": 87490560}
+{"event": "memory", "monotonic": 348629.75, "utc": "2026-12-08T16:05:55.822506+00:00", "parent": 42434560, "workers": [40181760, 40112128], "aggregate": 122728448}
+{"event": "memory", "monotonic": 348630.765, "utc": "2026-12-08T16:05:56.827701+00:00", "parent": 42434560, "workers": [40181760, 40112128], "aggregate": 122728448}
+{"event": "memory", "monotonic": 348631.781, "utc": "2026-12-08T16:05:57.842986+00:00", "parent": 42434560, "workers": [40181760, 40112128], "aggregate": 122728448}
+{"event": "memory", "monotonic": 348632.796, "utc": "2026-12-08T16:05:58.858499+00:00", "parent": 42434560, "workers": [40181760, 40112128], "aggregate": 122728448}
+{"event": "memory", "monotonic": 348633.796, "utc": "2026-12-08T16:05:59.858846+00:00", "parent": 42434560, "workers": [40181760, 40112128], "aggregate": 122728448}
+{"event": "memory", "monotonic": 348634.796, "utc": "2026-12-08T16:06:00.864076+00:00", "parent": 42434560, "workers": [40181760, 40112128], "aggregate": 122728448}
+{"event": "memory", "monotonic": 348635.812, "utc": "2026-12-08T16:06:01.876787+00:00", "parent": 42434560, "workers": [40181760, 40112128], "aggregate": 122728448}
+{"event": "memory", "monotonic": 348636.812, "utc": "2026-12-08T16:06:02.886294+00:00", "parent": 42434560, "workers": [40181760, 40112128], "aggregate": 122728448}
+{"event": "pair", "number": 33, "monotonic": 348637.125, "elapsed": 313.71899999998277, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.625}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.625}]}
+{"event": "memory", "monotonic": 348637.828, "utc": "2026-12-08T16:06:03.899663+00:00", "parent": 42434560, "workers": [40415232, 40370176], "aggregate": 123219968}
+{"event": "memory", "monotonic": 348638.843, "utc": "2026-12-08T16:06:04.908471+00:00", "parent": 42434560, "workers": [40415232, 40370176], "aggregate": 123219968}
+{"event": "memory", "monotonic": 348639.859, "utc": "2026-12-08T16:06:05.922039+00:00", "parent": 42434560, "workers": [40415232, 40370176], "aggregate": 123219968}
+{"event": "memory", "monotonic": 348640.859, "utc": "2026-12-08T16:06:06.926169+00:00", "parent": 42434560, "workers": [40415232, 40370176], "aggregate": 123219968}
+{"event": "memory", "monotonic": 348641.859, "utc": "2026-12-08T16:06:07.934815+00:00", "parent": 42434560, "workers": [40415232, 40370176], "aggregate": 123219968}
+{"event": "memory", "monotonic": 348642.875, "utc": "2026-12-08T16:06:08.936243+00:00", "parent": 42434560, "workers": [40415232, 40370176], "aggregate": 123219968}
+{"event": "memory", "monotonic": 348643.875, "utc": "2026-12-08T16:06:09.943348+00:00", "parent": 42434560, "workers": [40415232, 40370176], "aggregate": 123219968}
+{"event": "memory", "monotonic": 348644.875, "utc": "2026-12-08T16:06:10.946701+00:00", "parent": 42434560, "workers": [40415232, 40370176], "aggregate": 123219968}
+{"event": "pair", "number": 34, "monotonic": 348645.578, "elapsed": 322.1719999999623, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.452999999979511}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.452999999979511}]}
+{"event": "memory", "monotonic": 348645.89, "utc": "2026-12-08T16:06:11.951078+00:00", "parent": 42434560, "workers": [25243648, 24207360], "aggregate": 91885568}
+{"event": "memory", "monotonic": 348646.89, "utc": "2026-12-08T16:06:12.957396+00:00", "parent": 42434560, "workers": [40124416, 40161280], "aggregate": 122720256}
+{"event": "memory", "monotonic": 348647.89, "utc": "2026-12-08T16:06:13.957419+00:00", "parent": 42434560, "workers": [40124416, 40161280], "aggregate": 122720256}
+{"event": "memory", "monotonic": 348648.89, "utc": "2026-12-08T16:06:14.957678+00:00", "parent": 42434560, "workers": [40124416, 40161280], "aggregate": 122720256}
+{"event": "memory", "monotonic": 348649.906, "utc": "2026-12-08T16:06:15.966699+00:00", "parent": 42434560, "workers": [40124416, 40161280], "aggregate": 122720256}
+{"event": "memory", "monotonic": 348650.906, "utc": "2026-12-08T16:06:16.973715+00:00", "parent": 42434560, "workers": [40124416, 40161280], "aggregate": 122720256}
+{"event": "memory", "monotonic": 348651.921, "utc": "2026-12-08T16:06:17.987100+00:00", "parent": 42434560, "workers": [40124416, 40161280], "aggregate": 122720256}
+{"event": "memory", "monotonic": 348652.921, "utc": "2026-12-08T16:06:18.996997+00:00", "parent": 42434560, "workers": [40124416, 40161280], "aggregate": 122720256}
+{"event": "pair", "number": 35, "monotonic": 348653.906, "elapsed": 330.5, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.328000000037719}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.328000000037719}]}
+{"event": "memory", "monotonic": 348653.937, "utc": "2026-12-08T16:06:20.011085+00:00", "parent": 42434560, "workers": [5980160, 5976064], "aggregate": 54390784}
+{"event": "memory", "monotonic": 348654.953, "utc": "2026-12-08T16:06:21.021655+00:00", "parent": 42434560, "workers": [40165376, 39972864], "aggregate": 122572800}
+{"event": "memory", "monotonic": 348655.968, "utc": "2026-12-08T16:06:22.035748+00:00", "parent": 42434560, "workers": [40165376, 39972864], "aggregate": 122572800}
+{"event": "memory", "monotonic": 348656.968, "utc": "2026-12-08T16:06:23.042547+00:00", "parent": 42434560, "workers": [40165376, 39972864], "aggregate": 122572800}
+{"event": "memory", "monotonic": 348657.984, "utc": "2026-12-08T16:06:24.054633+00:00", "parent": 42434560, "workers": [40165376, 39972864], "aggregate": 122572800}
+{"event": "memory", "monotonic": 348658.984, "utc": "2026-12-08T16:06:25.058248+00:00", "parent": 42434560, "workers": [40165376, 39972864], "aggregate": 122572800}
+{"event": "memory", "monotonic": 348660.0, "utc": "2026-12-08T16:06:26.074303+00:00", "parent": 42434560, "workers": [40165376, 39972864], "aggregate": 122572800}
+{"event": "memory", "monotonic": 348661.015, "utc": "2026-12-08T16:06:27.076101+00:00", "parent": 42434560, "workers": [40165376, 39972864], "aggregate": 122572800}
+{"event": "memory", "monotonic": 348662.015, "utc": "2026-12-08T16:06:28.081597+00:00", "parent": 42434560, "workers": [40165376, 39972864], "aggregate": 122572800}
+{"event": "pair", "number": 36, "monotonic": 348662.5, "elapsed": 339.09399999998277, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.59399999998277}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.59399999998277}]}
+{"event": "memory", "monotonic": 348663.031, "utc": "2026-12-08T16:06:29.093672+00:00", "parent": 42434560, "workers": [38764544, 38506496], "aggregate": 119705600}
+{"event": "memory", "monotonic": 348664.031, "utc": "2026-12-08T16:06:30.099390+00:00", "parent": 42434560, "workers": [40411136, 39899136], "aggregate": 122744832}
+{"event": "memory", "monotonic": 348665.046, "utc": "2026-12-08T16:06:31.114258+00:00", "parent": 42434560, "workers": [40411136, 39899136], "aggregate": 122744832}
+{"event": "memory", "monotonic": 348666.062, "utc": "2026-12-08T16:06:32.126020+00:00", "parent": 42434560, "workers": [40411136, 39899136], "aggregate": 122744832}
+{"event": "memory", "monotonic": 348667.062, "utc": "2026-12-08T16:06:33.136497+00:00", "parent": 42434560, "workers": [40411136, 39899136], "aggregate": 122744832}
+{"event": "memory", "monotonic": 348668.078, "utc": "2026-12-08T16:06:34.143998+00:00", "parent": 42434560, "workers": [40411136, 39899136], "aggregate": 122744832}
+{"event": "memory", "monotonic": 348669.078, "utc": "2026-12-08T16:06:35.151036+00:00", "parent": 42434560, "workers": [40411136, 39899136], "aggregate": 122744832}
+{"event": "memory", "monotonic": 348670.093, "utc": "2026-12-08T16:06:36.157887+00:00", "parent": 42434560, "workers": [40411136, 39899136], "aggregate": 122744832}
+{"event": "pair", "number": 37, "monotonic": 348670.859, "elapsed": 347.4529999999795, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.35899999999674}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.327999999979511}]}
+{"event": "memory", "monotonic": 348671.093, "utc": "2026-12-08T16:06:37.169440+00:00", "parent": 42434560, "workers": [22183936, 22056960], "aggregate": 86675456}
+{"event": "memory", "monotonic": 348672.109, "utc": "2026-12-08T16:06:38.172749+00:00", "parent": 42434560, "workers": [39915520, 40091648], "aggregate": 122441728}
+{"event": "memory", "monotonic": 348673.109, "utc": "2026-12-08T16:06:39.183846+00:00", "parent": 42434560, "workers": [39915520, 40091648], "aggregate": 122441728}
+{"event": "memory", "monotonic": 348674.109, "utc": "2026-12-08T16:06:40.184339+00:00", "parent": 42434560, "workers": [39915520, 40091648], "aggregate": 122441728}
+{"event": "memory", "monotonic": 348675.109, "utc": "2026-12-08T16:06:41.184834+00:00", "parent": 42434560, "workers": [39915520, 40091648], "aggregate": 122441728}
+{"event": "memory", "monotonic": 348676.125, "utc": "2026-12-08T16:06:42.188311+00:00", "parent": 42434560, "workers": [39915520, 40091648], "aggregate": 122441728}
+{"event": "memory", "monotonic": 348677.125, "utc": "2026-12-08T16:06:43.190118+00:00", "parent": 42434560, "workers": [39915520, 40091648], "aggregate": 122441728}
+{"event": "memory", "monotonic": 348678.14, "utc": "2026-12-08T16:06:44.205657+00:00", "parent": 42434560, "workers": [39915520, 40091648], "aggregate": 122441728}
+{"event": "memory", "monotonic": 348679.14, "utc": "2026-12-08T16:06:45.210464+00:00", "parent": 42434560, "workers": [39407616, 39542784], "aggregate": 121384960}
+{"event": "pair", "number": 38, "monotonic": 348679.187, "elapsed": 355.780999999959, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.327999999979511}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.327999999979511}]}
+{"event": "memory", "monotonic": 348680.156, "utc": "2026-12-08T16:06:46.225583+00:00", "parent": 42434560, "workers": [39989248, 40574976], "aggregate": 122998784}
+{"event": "memory", "monotonic": 348681.171, "utc": "2026-12-08T16:06:47.240212+00:00", "parent": 42434560, "workers": [39989248, 40574976], "aggregate": 122998784}
+{"event": "memory", "monotonic": 348682.187, "utc": "2026-12-08T16:06:48.251478+00:00", "parent": 42434560, "workers": [39989248, 40574976], "aggregate": 122998784}
+{"event": "memory", "monotonic": 348683.187, "utc": "2026-12-08T16:06:49.256828+00:00", "parent": 42434560, "workers": [39989248, 40574976], "aggregate": 122998784}
+{"event": "memory", "monotonic": 348684.187, "utc": "2026-12-08T16:06:50.256940+00:00", "parent": 42434560, "workers": [39989248, 40574976], "aggregate": 122998784}
+{"event": "memory", "monotonic": 348685.203, "utc": "2026-12-08T16:06:51.271465+00:00", "parent": 42434560, "workers": [39989248, 40574976], "aggregate": 122998784}
+{"event": "memory", "monotonic": 348686.203, "utc": "2026-12-08T16:06:52.273113+00:00", "parent": 42434560, "workers": [39989248, 40574976], "aggregate": 122998784}
+{"event": "memory", "monotonic": 348687.203, "utc": "2026-12-08T16:06:53.273379+00:00", "parent": 42434560, "workers": [39989248, 40574976], "aggregate": 122998784}
+{"event": "pair", "number": 39, "monotonic": 348687.687, "elapsed": 364.280999999959, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.453000000037719}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.5}]}
+{"event": "memory", "monotonic": 348688.203, "utc": "2026-12-08T16:06:54.275027+00:00", "parent": 42438656, "workers": [36511744, 36507648], "aggregate": 115458048}
+{"event": "memory", "monotonic": 348689.218, "utc": "2026-12-08T16:06:55.283241+00:00", "parent": 42438656, "workers": [40038400, 40480768], "aggregate": 122957824}
+{"event": "memory", "monotonic": 348690.218, "utc": "2026-12-08T16:06:56.292230+00:00", "parent": 42438656, "workers": [40038400, 40480768], "aggregate": 122957824}
+{"event": "memory", "monotonic": 348691.234, "utc": "2026-12-08T16:06:57.303361+00:00", "parent": 42438656, "workers": [40038400, 40480768], "aggregate": 122957824}
+{"event": "memory", "monotonic": 348692.25, "utc": "2026-12-08T16:06:58.324710+00:00", "parent": 42438656, "workers": [40038400, 40480768], "aggregate": 122957824}
+{"event": "memory", "monotonic": 348693.25, "utc": "2026-12-08T16:06:59.325404+00:00", "parent": 42438656, "workers": [40038400, 40480768], "aggregate": 122957824}
+{"event": "memory", "monotonic": 348694.265, "utc": "2026-12-08T16:07:00.335595+00:00", "parent": 42438656, "workers": [40038400, 40480768], "aggregate": 122957824}
+{"event": "memory", "monotonic": 348695.265, "utc": "2026-12-08T16:07:01.340536+00:00", "parent": 42438656, "workers": [40038400, 40480768], "aggregate": 122957824}
+{"event": "memory", "monotonic": 348696.281, "utc": "2026-12-08T16:07:02.343530+00:00", "parent": 42438656, "workers": [40038400, 40480768], "aggregate": 122957824}
+{"event": "pair", "number": 40, "monotonic": 348696.531, "elapsed": 373.125, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.844000000040978}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.844000000040978}]}
+{"event": "wrong_digest_rejected", "pair": 40}
+{"event": "memory", "monotonic": 348697.296, "utc": "2026-12-08T16:07:03.358589+00:00", "parent": 42508288, "workers": [12476416], "aggregate": 54984704}
+{"event": "memory", "monotonic": 348698.296, "utc": "2026-12-08T16:07:04.359885+00:00", "parent": 42508288, "workers": [39931904], "aggregate": 82440192}
+{"event": "memory", "monotonic": 348699.296, "utc": "2026-12-08T16:07:05.372244+00:00", "parent": 42508288, "workers": [39931904], "aggregate": 82440192}
+{"event": "memory", "monotonic": 348700.312, "utc": "2026-12-08T16:07:06.381627+00:00", "parent": 42508288, "workers": [39931904], "aggregate": 82440192}
+{"event": "memory", "monotonic": 348701.312, "utc": "2026-12-08T16:07:07.388084+00:00", "parent": 42508288, "workers": [39931904], "aggregate": 82440192}
+{"event": "memory", "monotonic": 348702.328, "utc": "2026-12-08T16:07:08.399772+00:00", "parent": 42508288, "workers": [39931904], "aggregate": 82440192}
+{"event": "memory", "monotonic": 348703.328, "utc": "2026-12-08T16:07:09.402683+00:00", "parent": 42508288, "workers": [39931904], "aggregate": 82440192}
+{"event": "memory", "monotonic": 348704.343, "utc": "2026-12-08T16:07:10.406120+00:00", "parent": 42508288, "workers": [39931904], "aggregate": 82440192}
+{"event": "transfer_closed", "pair": 40, "abandoned_transfer": true, "seconds": 7.26600000000326}
+{"event": "memory", "monotonic": 348705.343, "utc": "2026-12-08T16:07:11.409632+00:00", "parent": 42508288, "workers": [40169472, 40030208], "aggregate": 122707968}
+{"event": "memory", "monotonic": 348706.343, "utc": "2026-12-08T16:07:12.419358+00:00", "parent": 42508288, "workers": [40169472, 40030208], "aggregate": 122707968}
+{"event": "memory", "monotonic": 348707.359, "utc": "2026-12-08T16:07:13.429118+00:00", "parent": 42508288, "workers": [40169472, 40030208], "aggregate": 122707968}
+{"event": "memory", "monotonic": 348708.375, "utc": "2026-12-08T16:07:14.439755+00:00", "parent": 42508288, "workers": [40169472, 40030208], "aggregate": 122707968}
+{"event": "memory", "monotonic": 348709.375, "utc": "2026-12-08T16:07:15.441012+00:00", "parent": 42508288, "workers": [40169472, 40030208], "aggregate": 122707968}
+{"event": "memory", "monotonic": 348710.39, "utc": "2026-12-08T16:07:16.455065+00:00", "parent": 42508288, "workers": [40169472, 40030208], "aggregate": 122707968}
+{"event": "memory", "monotonic": 348711.39, "utc": "2026-12-08T16:07:17.455170+00:00", "parent": 42508288, "workers": [40169472, 40030208], "aggregate": 122707968}
+{"event": "memory", "monotonic": 348712.39, "utc": "2026-12-08T16:07:18.456594+00:00", "parent": 42508288, "workers": [40169472, 40030208], "aggregate": 122707968}
+{"event": "pair", "number": 41, "monotonic": 348713.062, "elapsed": 389.655999999959, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.578000000037719}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.60899999999674}]}
+{"event": "memory", "monotonic": 348713.39, "utc": "2026-12-08T16:07:19.459942+00:00", "parent": 42508288, "workers": [27004928, 26890240], "aggregate": 96403456}
+{"event": "memory", "monotonic": 348714.406, "utc": "2026-12-08T16:07:20.471709+00:00", "parent": 42508288, "workers": [40108032, 40235008], "aggregate": 122851328}
+{"event": "memory", "monotonic": 348715.406, "utc": "2026-12-08T16:07:21.475004+00:00", "parent": 42508288, "workers": [40108032, 40235008], "aggregate": 122851328}
+{"event": "memory", "monotonic": 348716.406, "utc": "2026-12-08T16:07:22.481178+00:00", "parent": 42438656, "workers": [40108032, 40235008], "aggregate": 122781696}
+{"event": "memory", "monotonic": 348717.421, "utc": "2026-12-08T16:07:23.496018+00:00", "parent": 42438656, "workers": [40108032, 40235008], "aggregate": 122781696}
+{"event": "memory", "monotonic": 348718.421, "utc": "2026-12-08T16:07:24.497742+00:00", "parent": 42438656, "workers": [40108032, 40235008], "aggregate": 122781696}
+{"event": "memory", "monotonic": 348719.437, "utc": "2026-12-08T16:07:25.504075+00:00", "parent": 42438656, "workers": [40108032, 40235008], "aggregate": 122781696}
+{"event": "memory", "monotonic": 348720.437, "utc": "2026-12-08T16:07:26.509285+00:00", "parent": 42438656, "workers": [40108032, 40235008], "aggregate": 122781696}
+{"event": "memory", "monotonic": 348721.437, "utc": "2026-12-08T16:07:27.509810+00:00", "parent": 42438656, "workers": [40108032, 40235008], "aggregate": 122781696}
+{"event": "pair", "number": 42, "monotonic": 348721.515, "elapsed": 398.10899999999674, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.453000000037719}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.438000000023749}]}
+{"event": "memory", "monotonic": 348722.453, "utc": "2026-12-08T16:07:28.524017+00:00", "parent": 42438656, "workers": [40210432, 40288256], "aggregate": 122937344}
+{"event": "memory", "monotonic": 348723.453, "utc": "2026-12-08T16:07:29.524566+00:00", "parent": 42438656, "workers": [40210432, 40288256], "aggregate": 122937344}
+{"event": "memory", "monotonic": 348724.453, "utc": "2026-12-08T16:07:30.525098+00:00", "parent": 42438656, "workers": [40210432, 40288256], "aggregate": 122937344}
+{"event": "memory", "monotonic": 348725.468, "utc": "2026-12-08T16:07:31.530261+00:00", "parent": 42438656, "workers": [40210432, 40288256], "aggregate": 122937344}
+{"event": "memory", "monotonic": 348726.468, "utc": "2026-12-08T16:07:32.534007+00:00", "parent": 42438656, "workers": [40210432, 40288256], "aggregate": 122937344}
+{"event": "memory", "monotonic": 348727.468, "utc": "2026-12-08T16:07:33.541515+00:00", "parent": 42438656, "workers": [40210432, 40288256], "aggregate": 122937344}
+{"event": "memory", "monotonic": 348728.468, "utc": "2026-12-08T16:07:34.543406+00:00", "parent": 42438656, "workers": [40210432, 40288256], "aggregate": 122937344}
+{"event": "memory", "monotonic": 348729.468, "utc": "2026-12-08T16:07:35.544097+00:00", "parent": 42438656, "workers": [40210432, 40288256], "aggregate": 122937344}
+{"event": "pair", "number": 43, "monotonic": 348730.062, "elapsed": 406.655999999959, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.5}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.530999999959022}]}
+{"event": "memory", "monotonic": 348730.484, "utc": "2026-12-08T16:07:36.559076+00:00", "parent": 42438656, "workers": [32636928, 32940032], "aggregate": 108015616}
+{"event": "memory", "monotonic": 348731.5, "utc": "2026-12-08T16:07:37.575063+00:00", "parent": 42438656, "workers": [40058880, 40267776], "aggregate": 122765312}
+{"event": "memory", "monotonic": 348732.515, "utc": "2026-12-08T16:07:38.582549+00:00", "parent": 42438656, "workers": [40058880, 40267776], "aggregate": 122765312}
+{"event": "memory", "monotonic": 348733.515, "utc": "2026-12-08T16:07:39.584466+00:00", "parent": 42438656, "workers": [40058880, 40267776], "aggregate": 122765312}
+{"event": "memory", "monotonic": 348734.515, "utc": "2026-12-08T16:07:40.589412+00:00", "parent": 42438656, "workers": [40058880, 40267776], "aggregate": 122765312}
+{"event": "memory", "monotonic": 348735.531, "utc": "2026-12-08T16:07:41.593276+00:00", "parent": 42438656, "workers": [40058880, 40267776], "aggregate": 122765312}
+{"event": "memory", "monotonic": 348736.531, "utc": "2026-12-08T16:07:42.594031+00:00", "parent": 42438656, "workers": [40058880, 40267776], "aggregate": 122765312}
+{"event": "memory", "monotonic": 348737.546, "utc": "2026-12-08T16:07:43.607875+00:00", "parent": 42438656, "workers": [40058880, 40267776], "aggregate": 122765312}
+{"event": "pair", "number": 44, "monotonic": 348738.5, "elapsed": 415.09399999998277, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.438000000023749}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.422000000020489}]}
+{"event": "memory", "monotonic": 348738.546, "utc": "2026-12-08T16:07:44.618541+00:00", "parent": 42438656, "workers": [7847936, 7819264], "aggregate": 58105856}
+{"event": "memory", "monotonic": 348739.562, "utc": "2026-12-08T16:07:45.623862+00:00", "parent": 42438656, "workers": [39993344, 40112128], "aggregate": 122544128}
+{"event": "memory", "monotonic": 348740.578, "utc": "2026-12-08T16:07:46.638511+00:00", "parent": 42438656, "workers": [39993344, 40112128], "aggregate": 122544128}
+{"event": "memory", "monotonic": 348741.578, "utc": "2026-12-08T16:07:47.650825+00:00", "parent": 42438656, "workers": [39993344, 40112128], "aggregate": 122544128}
+{"event": "memory", "monotonic": 348742.593, "utc": "2026-12-08T16:07:48.663125+00:00", "parent": 42438656, "workers": [39993344, 40112128], "aggregate": 122544128}
+{"event": "memory", "monotonic": 348743.609, "utc": "2026-12-08T16:07:49.669812+00:00", "parent": 42438656, "workers": [39993344, 40112128], "aggregate": 122544128}
+{"event": "memory", "monotonic": 348744.609, "utc": "2026-12-08T16:07:50.674364+00:00", "parent": 42438656, "workers": [39993344, 40112128], "aggregate": 122544128}
+{"event": "memory", "monotonic": 348745.625, "utc": "2026-12-08T16:07:51.689689+00:00", "parent": 42438656, "workers": [39993344, 40112128], "aggregate": 122544128}
+{"event": "memory", "monotonic": 348746.625, "utc": "2026-12-08T16:07:52.691928+00:00", "parent": 42438656, "workers": [39993344, 40112128], "aggregate": 122544128}
+{"event": "pair", "number": 45, "monotonic": 348746.968, "elapsed": 423.56199999997625, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.452999999979511}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.46799999999348}]}
+{"event": "memory", "monotonic": 348747.625, "utc": "2026-12-08T16:07:53.691971+00:00", "parent": 42438656, "workers": [39636992, 40075264], "aggregate": 122150912}
+{"event": "memory", "monotonic": 348748.625, "utc": "2026-12-08T16:07:54.692554+00:00", "parent": 42438656, "workers": [39911424, 40349696], "aggregate": 122699776}
+{"event": "memory", "monotonic": 348749.625, "utc": "2026-12-08T16:07:55.692870+00:00", "parent": 42438656, "workers": [39911424, 40349696], "aggregate": 122699776}
+{"event": "memory", "monotonic": 348750.625, "utc": "2026-12-08T16:07:56.692986+00:00", "parent": 42438656, "workers": [39911424, 40349696], "aggregate": 122699776}
+{"event": "memory", "monotonic": 348751.625, "utc": "2026-12-08T16:07:57.693542+00:00", "parent": 42438656, "workers": [39911424, 40349696], "aggregate": 122699776}
+{"event": "memory", "monotonic": 348752.64, "utc": "2026-12-08T16:07:58.707019+00:00", "parent": 42438656, "workers": [39911424, 40349696], "aggregate": 122699776}
+{"event": "memory", "monotonic": 348753.64, "utc": "2026-12-08T16:07:59.708461+00:00", "parent": 42438656, "workers": [39911424, 40349696], "aggregate": 122699776}
+{"event": "memory", "monotonic": 348754.64, "utc": "2026-12-08T16:08:00.709448+00:00", "parent": 42438656, "workers": [39911424, 40349696], "aggregate": 122699776}
+{"event": "pair", "number": 46, "monotonic": 348755.453, "elapsed": 432.0469999999623, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.48499999998603}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.46899999998277}]}
+{"event": "memory", "monotonic": 348755.64, "utc": "2026-12-08T16:08:01.710540+00:00", "parent": 42438656, "workers": [19062784, 18952192], "aggregate": 80453632}
+{"event": "memory", "monotonic": 348756.64, "utc": "2026-12-08T16:08:02.711648+00:00", "parent": 42438656, "workers": [40046592, 39710720], "aggregate": 122195968}
+{"event": "memory", "monotonic": 348757.656, "utc": "2026-12-08T16:08:03.718568+00:00", "parent": 42438656, "workers": [40046592, 39710720], "aggregate": 122195968}
+{"event": "memory", "monotonic": 348758.656, "utc": "2026-12-08T16:08:04.725616+00:00", "parent": 42438656, "workers": [40046592, 39710720], "aggregate": 122195968}
+{"event": "memory", "monotonic": 348759.656, "utc": "2026-12-08T16:08:05.725945+00:00", "parent": 42438656, "workers": [40046592, 39710720], "aggregate": 122195968}
+{"event": "memory", "monotonic": 348760.671, "utc": "2026-12-08T16:08:06.739363+00:00", "parent": 42438656, "workers": [40046592, 39710720], "aggregate": 122195968}
+{"event": "memory", "monotonic": 348761.671, "utc": "2026-12-08T16:08:07.739626+00:00", "parent": 42438656, "workers": [40046592, 39710720], "aggregate": 122195968}
+{"event": "memory", "monotonic": 348762.671, "utc": "2026-12-08T16:08:08.741669+00:00", "parent": 42438656, "workers": [40046592, 39710720], "aggregate": 122195968}
+{"event": "memory", "monotonic": 348763.687, "utc": "2026-12-08T16:08:09.752885+00:00", "parent": 42438656, "workers": [40046592, 39710720], "aggregate": 122195968}
+{"event": "pair", "number": 47, "monotonic": 348764.203, "elapsed": 440.7969999999623, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.75}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.75}]}
+{"event": "memory", "monotonic": 348764.687, "utc": "2026-12-08T16:08:10.756728+00:00", "parent": 42516480, "workers": [34549760], "aggregate": 77066240}
+{"event": "memory", "monotonic": 348765.703, "utc": "2026-12-08T16:08:11.771297+00:00", "parent": 42516480, "workers": [39911424], "aggregate": 82427904}
+{"event": "memory", "monotonic": 348766.703, "utc": "2026-12-08T16:08:12.773784+00:00", "parent": 42516480, "workers": [39911424], "aggregate": 82427904}
+{"event": "memory", "monotonic": 348767.718, "utc": "2026-12-08T16:08:13.789279+00:00", "parent": 42516480, "workers": [39911424], "aggregate": 82427904}
+{"event": "memory", "monotonic": 348768.734, "utc": "2026-12-08T16:08:14.804773+00:00", "parent": 42516480, "workers": [39911424], "aggregate": 82427904}
+{"event": "memory", "monotonic": 348769.734, "utc": "2026-12-08T16:08:15.808357+00:00", "parent": 42516480, "workers": [39911424], "aggregate": 82427904}
+{"event": "memory", "monotonic": 348770.75, "utc": "2026-12-08T16:08:16.820600+00:00", "parent": 42516480, "workers": [39911424], "aggregate": 82427904}

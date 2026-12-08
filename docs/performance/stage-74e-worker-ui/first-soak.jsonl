@@ -1,0 +1,42 @@
+{"event": "begin", "conditions": {"battery": 2, "charge": 74, "load": 6, "mhz": 2000, "free_kib": 4344616, "acpi_temp_tenths_kelvin": null, "power": "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced)", "zones": [{"Name": "\\_TZ.TZ01", "HighPrecisionTemperature": 3152}], "busy_percent": 9}, "package": "0.2.0rc6", "python": "C:\\AI\\Projects\\PERSONAL\\ml-workspace\\work\\stage-7\\.cache\\stage74e-worker-ui-base\\Scripts\\python.exe", "source_sha256": "5e508d66337eeca5d976ffb1173c022cf9c7e03402cd4d1e64ca3fec97c6d77e", "fixture": {"sha256": "57f0c51786b3f18e11096127167946f916ff0f0fc6e80cb7f017e09307dfc072", "bytes": 104857371, "shape": "wide", "damage": null}, "reference_bytes": 30941, "reference_sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5"}
+{"event": "memory", "monotonic": 348023.765, "utc": "2026-12-08T15:55:49.832840+00:00", "parent": 43569152, "workers": [], "aggregate": 43569152}
+{"event": "memory", "monotonic": 348024.781, "utc": "2026-12-08T15:55:50.843114+00:00", "parent": 43790336, "workers": [39829504, 39985152], "aggregate": 123604992}
+{"event": "memory", "monotonic": 348025.796, "utc": "2026-12-08T15:55:51.857926+00:00", "parent": 43790336, "workers": [39829504, 39985152], "aggregate": 123604992}
+{"event": "memory", "monotonic": 348026.796, "utc": "2026-12-08T15:55:52.858420+00:00", "parent": 43790336, "workers": [39829504, 39985152], "aggregate": 123604992}
+{"event": "memory", "monotonic": 348027.796, "utc": "2026-12-08T15:55:53.864665+00:00", "parent": 43790336, "workers": [39829504, 39985152], "aggregate": 123604992}
+{"event": "memory", "monotonic": 348028.796, "utc": "2026-12-08T15:55:54.868970+00:00", "parent": 43790336, "workers": [39829504, 39985152], "aggregate": 123604992}
+{"event": "memory", "monotonic": 348029.812, "utc": "2026-12-08T15:55:55.877421+00:00", "parent": 43790336, "workers": [39829504, 39985152], "aggregate": 123604992}
+{"event": "memory", "monotonic": 348030.812, "utc": "2026-12-08T15:55:56.885018+00:00", "parent": 43790336, "workers": [39829504, 39985152], "aggregate": 123604992}
+{"event": "memory", "monotonic": 348031.828, "utc": "2026-12-08T15:55:57.900252+00:00", "parent": 43790336, "workers": [39829504, 39985152], "aggregate": 123604992}
+{"event": "pair", "number": 1, "monotonic": 348032.546, "elapsed": 8.780999999959022, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.780999999959022}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.780999999959022}]}
+{"event": "memory", "monotonic": 348032.843, "utc": "2026-12-08T15:55:58.905259+00:00", "parent": 43790336, "workers": [24113152, 24084480], "aggregate": 91987968}
+{"event": "memory", "monotonic": 348033.843, "utc": "2026-12-08T15:55:59.909046+00:00", "parent": 43790336, "workers": [40079360, 40198144], "aggregate": 124067840}
+{"event": "memory", "monotonic": 348034.859, "utc": "2026-12-08T15:56:00.921990+00:00", "parent": 43790336, "workers": [40079360, 40198144], "aggregate": 124067840}
+{"event": "memory", "monotonic": 348035.859, "utc": "2026-12-08T15:56:01.924737+00:00", "parent": 43790336, "workers": [40079360, 40198144], "aggregate": 124067840}
+{"event": "memory", "monotonic": 348036.859, "utc": "2026-12-08T15:56:02.933302+00:00", "parent": 43790336, "workers": [40079360, 40198144], "aggregate": 124067840}
+{"event": "memory", "monotonic": 348037.859, "utc": "2026-12-08T15:56:03.934178+00:00", "parent": 43790336, "workers": [40079360, 40198144], "aggregate": 124067840}
+{"event": "memory", "monotonic": 348038.875, "utc": "2026-12-08T15:56:04.948856+00:00", "parent": 43790336, "workers": [40079360, 40198144], "aggregate": 124067840}
+{"event": "memory", "monotonic": 348039.875, "utc": "2026-12-08T15:56:05.949291+00:00", "parent": 43790336, "workers": [40079360, 40198144], "aggregate": 124067840}
+{"event": "memory", "monotonic": 348040.89, "utc": "2026-12-08T15:56:06.955536+00:00", "parent": 43790336, "workers": [40079360, 40198144], "aggregate": 124067840}
+{"event": "pair", "number": 2, "monotonic": 348041.296, "elapsed": 17.530999999959022, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.75}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 8.688000000023749}]}
+{"event": "memory", "monotonic": 348041.906, "utc": "2026-12-08T15:56:07.968814+00:00", "parent": 43790336, "workers": [38379520, 38440960], "aggregate": 120610816}
+{"event": "memory", "monotonic": 348042.906, "utc": "2026-12-08T15:56:08.969189+00:00", "parent": 43855872, "workers": [39886848, 40112128], "aggregate": 123854848}
+{"event": "memory", "monotonic": 348043.906, "utc": "2026-12-08T15:56:09.969756+00:00", "parent": 43855872, "workers": [39886848, 40112128], "aggregate": 123854848}
+{"event": "memory", "monotonic": 348044.906, "utc": "2026-12-08T15:56:10.974170+00:00", "parent": 43855872, "workers": [39886848, 40112128], "aggregate": 123854848}
+{"event": "memory", "monotonic": 348045.906, "utc": "2026-12-08T15:56:11.980189+00:00", "parent": 43855872, "workers": [39886848, 40112128], "aggregate": 123854848}
+{"event": "memory", "monotonic": 348046.921, "utc": "2026-12-08T15:56:12.990700+00:00", "parent": 43855872, "workers": [39886848, 40112128], "aggregate": 123854848}
+{"event": "memory", "monotonic": 348047.921, "utc": "2026-12-08T15:56:13.993618+00:00", "parent": 43855872, "workers": [39886848, 40112128], "aggregate": 123854848}
+{"event": "memory", "monotonic": 348048.937, "utc": "2026-12-08T15:56:15.008902+00:00", "parent": 43855872, "workers": [39886848, 40112128], "aggregate": 123854848}
+{"event": "memory", "monotonic": 348049.953, "utc": "2026-12-08T15:56:16.023985+00:00", "parent": 43855872, "workers": [39886848, 40112128], "aggregate": 123854848}
+{"event": "pair", "number": 3, "monotonic": 348050.593, "elapsed": 26.82799999997951, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.204000000027008}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.297000000020489}]}
+{"event": "memory", "monotonic": 348050.953, "utc": "2026-12-08T15:56:17.025286+00:00", "parent": 43855872, "workers": [27168768, 27168768], "aggregate": 98193408}
+{"event": "memory", "monotonic": 348051.968, "utc": "2026-12-08T15:56:18.033534+00:00", "parent": 43855872, "workers": [40140800, 40058880], "aggregate": 124055552}
+{"event": "memory", "monotonic": 348052.968, "utc": "2026-12-08T15:56:19.037494+00:00", "parent": 43855872, "workers": [40140800, 40058880], "aggregate": 124055552}
+{"event": "memory", "monotonic": 348053.968, "utc": "2026-12-08T15:56:20.043609+00:00", "parent": 43855872, "workers": [40140800, 40058880], "aggregate": 124055552}
+{"event": "memory", "monotonic": 348054.984, "utc": "2026-12-08T15:56:21.058857+00:00", "parent": 43855872, "workers": [40140800, 40058880], "aggregate": 124055552}
+{"event": "memory", "monotonic": 348056.0, "utc": "2026-12-08T15:56:22.071753+00:00", "parent": 43855872, "workers": [40140800, 40058880], "aggregate": 124055552}
+{"event": "memory", "monotonic": 348057.0, "utc": "2026-12-08T15:56:23.075134+00:00", "parent": 43855872, "workers": [40140800, 40058880], "aggregate": 124055552}
+{"event": "memory", "monotonic": 348058.015, "utc": "2026-12-08T15:56:24.084709+00:00", "parent": 43855872, "workers": [40140800, 40058880], "aggregate": 124055552}
+{"event": "memory", "monotonic": 348059.015, "utc": "2026-12-08T15:56:25.090368+00:00", "parent": 43855872, "workers": [40140800, 40058880], "aggregate": 124055552}
+{"event": "memory", "monotonic": 348060.031, "utc": "2026-12-08T15:56:26.093937+00:00", "parent": 43855872, "workers": [31326208], "aggregate": 75182080}
+{"event": "pair", "number": 4, "monotonic": 348060.046, "elapsed": 36.28099999995902, "results": [{"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.452999999979511}, {"sha256": "bd36339fd09976124e9bbfb71178e43c492ec02d5ff4b1947076383facb565c5", "bytes": 30941, "seconds": 9.40700000000652}]}
