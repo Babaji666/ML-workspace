@@ -5,8 +5,9 @@ const { chromium } = require(
   path.join(process.cwd(), "frontend/node_modules/playwright"),
 );
 
-const [origin, id, build, block, count, implementation] = process.argv.slice(2);
-const url = origin + "/#/runs/" + id + "?tab=artifacts";
+const [origin, id, build, block, count, implementation, activation = "direct"] =
+  process.argv.slice(2);
+const runUrl = origin + "/#/runs/" + id;
 const row = ".artifact-row";
 const preview = "Preview inference-model.v1.json";
 
@@ -34,19 +35,21 @@ async function main() {
     for (let i = 0; i <= Number(count); i++) {
       const page = await context.newPage();
       await page.addInitScript((selector) => {
-        const marks = (window.artifactMark = {});
+        window.artifactMark = {};
         new MutationObserver(() => {
+          const marks = window.artifactMark;
           if (
             marks.shell === undefined &&
             document.querySelector(".rv-titlebar")
           ) {
-            marks.shell = performance.now();
+            marks.shell = performance.now() - (marks.started || 0);
           }
           if (marks.rows === undefined && document.querySelector(selector)) {
-            marks.rows = performance.now();
+            marks.rows = performance.now() - (marks.started || 0);
             requestAnimationFrame(() =>
               requestAnimationFrame(() => {
-                marks.paintOpportunity = performance.now();
+                marks.paintOpportunity =
+                  performance.now() - (marks.started || 0);
               }),
             );
           }
@@ -54,12 +57,35 @@ async function main() {
       }, row);
       const devtools = await context.newCDPSession(page);
       await devtools.send("Performance.enable", { timeDomain: "timeTicks" });
-      await page.goto(url, { waitUntil: "domcontentloaded" });
+      if (activation === "in-app") {
+        await page.goto(runUrl, { waitUntil: "domcontentloaded" });
+        const tab = page.getByRole("button", {
+          name: "Artifacts",
+          exact: true,
+        });
+        await tab.waitFor();
+        await page.evaluate(() => {
+          performance.clearResourceTimings();
+          window.artifactMark = { shell: 0, started: performance.now() };
+        });
+        await tab.click();
+      } else {
+        await page.goto(runUrl + "?tab=artifacts", {
+          waitUntil: "domcontentloaded",
+        });
+      }
       await page.waitForFunction(
         () => window.artifactMark?.paintOpportunity !== undefined,
       );
       const mark = await page.evaluate(() => window.artifactMark);
-      const resources = await page.evaluate(collectResources);
+      const resources = (await page.evaluate(collectResources)).map(
+        (entry) => ({
+          ...entry,
+          start: entry.start - (mark.started || 0),
+          headers: entry.headers - (mark.started || 0),
+          end: entry.end - (mark.started || 0),
+        }),
+      );
       const metrics = Object.fromEntries(
         (await devtools.send("Performance.getMetrics")).metrics
           .filter((metric) =>
@@ -75,7 +101,14 @@ async function main() {
           .map((metric) => [metric.name, metric.value]),
       );
       assert.equal(await page.locator(row).count(), 6);
-      const expected = implementation === "compact" ? 2 : 1;
+      const expected =
+        activation === "in-app"
+          ? implementation === "compact"
+            ? 1
+            : 0
+          : implementation === "compact"
+            ? 2
+            : 1;
       assert.equal(resources.length, expected);
       if (expected === 2) {
         assert.deepEqual(resources.map((item) => item.path).sort(), [
@@ -116,6 +149,7 @@ async function main() {
         event: "artifact_block",
         build,
         block: +block,
+        activation,
         samples,
       }),
     );

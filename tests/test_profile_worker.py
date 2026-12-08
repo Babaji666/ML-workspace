@@ -6,6 +6,7 @@ import sys
 import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -220,3 +221,16 @@ def test_restart_cleans_only_known_inactive_spill_sessions(tmp_path):
             assert not orphan.exists()
             assert unrelated.is_dir()
             assert first.session.is_dir()
+
+
+def test_elapsed_clock_jump_rejects_even_a_ready_reply(monkeypatch, tmp_path):
+    instants = iter((100.0, 100.0, 110.0, 110.0))
+    monkeypatch.setattr(profile_worker, "time", SimpleNamespace(monotonic=instants.__next__))
+    monkeypatch.setattr(profile_worker, "wait", lambda *_: True)
+    monkeypatch.setattr(profile_worker, "_private_bytes", lambda *_: 1)
+    monkeypatch.setattr(
+        profile_worker, "_receive", lambda *_: pytest.fail("Accepted a late completion")
+    )
+    with ProfileSupervisor(tmp_path / "scratch", _test_budget()) as supervisor:
+        with pytest.raises(WorkerDeadlineError):
+            supervisor._wait(object(), SimpleNamespace(is_alive=lambda: True, sentinel=0), 3, 100)

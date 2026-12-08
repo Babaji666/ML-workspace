@@ -12,7 +12,7 @@ from qualify_scheduling import conditions
 PORT = 18846
 
 
-def main(seed, build, block, count, compact):
+def main(seed, build, block, count, compact, activation):
     emit(
         event="artifact_environment",
         build=build,
@@ -40,6 +40,7 @@ def main(seed, build, block, count, compact):
                     str(block),
                     str(count),
                     "compact" if compact else "full",
+                    activation,
                 ],
                 check=True,
             )
@@ -59,5 +60,6 @@ if __name__ == "__main__":
     parser.add_argument("block", type=int)
     parser.add_argument("--trials", type=int, default=20)
     parser.add_argument("--compact", action="store_true")
+    parser.add_argument("--activation", choices=("direct", "in-app"), default="direct")
     args = parser.parse_args()
-    main(args.seed.resolve(), args.build, args.block, args.trials, args.compact)
+    main(args.seed.resolve(), args.build, args.block, args.trials, args.compact, args.activation)

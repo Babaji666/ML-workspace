@@ -20,7 +20,7 @@ from measure_attribution import CAP, emit, upload, write_fixture
 from measure_profile_transport import Worker
 from measure_scheduling import operate, times
 from qualify_scheduling import conditions
-from starlette.responses import FileResponse
+from starlette.responses import FileResponse, StreamingResponse
 
 from ml_workspace.api import create_app
 from ml_workspace.service import WorkspaceService
@@ -38,9 +38,11 @@ def server(root, scratch, mode):
     peers = []
     available = []
     completed = []
+    supervisor = None
 
     @asynccontextmanager
     async def lifespan(_app):
+        nonlocal supervisor
         try:
             if mode == "spill":
                 for _ in range(2):
@@ -48,8 +50,17 @@ def server(root, scratch, mode):
                     peers.append(peer)
                     available.append(peer)
                 emit(event="loopback_ready", seconds=[peer.ready_s for peer in peers])
+            elif mode == "packaged":
+                from ml_workspace.profile_worker import ProfileSupervisor, ResourceBudget
+
+                supervisor = ProfileSupervisor(
+                    scratch,
+                    ResourceBudget(5 * 1024**3, 1024**3, 128 * 1024**2, 256 * 1024**2, 10, 120, 15),
+                )
             yield
         finally:
+            if supervisor is not None:
+                await asyncio.to_thread(supervisor.close)
             emit(
                 event="loopback_joined",
                 mode=mode,
@@ -61,12 +72,86 @@ def server(root, scratch, mode):
 
     @app.get("/__bench__/state")
     async def status():
-        return {"active": len(active), "completed": len(completed), "jobs": completed[-2:]}
+        return {
+            "active": len(active),
+            "transfers": supervisor.active_transfers if supervisor is not None else len(active),
+            "completed": len(completed),
+            "jobs": completed[-2:],
+        }
 
-    if mode == "spill":
+    if mode in {"spill", "packaged"}:
         app.router.routes[:] = [
             route for route in app.router.routes if getattr(route, "path", None) != PROFILE
         ]
+
+    if mode == "packaged":
+        from ml_workspace.profile_worker import (
+            JobIdentity,
+            WorkerBusy,
+            WorkerDeadlineError,
+            WorkerIntegrityError,
+            WorkerResourceError,
+        )
+
+        @app.get(PROFILE)
+        async def packaged(version_id: str):
+            if len(active) >= 2:
+                raise HTTPException(503, "Profile workers are busy.", headers={"Retry-After": "1"})
+            job = uuid4().hex
+            active.add(job)
+
+            def produce():
+                record = service.dataset_version(version_id)
+                return supervisor.profile(
+                    service.store.path(record["digest"]), JobIdentity(version_id, record["digest"])
+                )
+
+            task = asyncio.create_task(asyncio.to_thread(produce))
+            try:
+                verified = await asyncio.shield(task)
+            except asyncio.CancelledError:
+
+                def cleanup(finished):
+                    try:
+                        if not finished.cancelled() and finished.exception() is None:
+                            finished.result().close()
+                    finally:
+                        active.discard(job)
+
+                task.add_done_callback(cleanup)
+                raise
+            except WorkerBusy as error:
+                active.remove(job)
+                raise HTTPException(503, str(error), headers={"Retry-After": "1"}) from error
+            except WorkerResourceError as error:
+                active.remove(job)
+                raise HTTPException(503, str(error)) from error
+            except WorkerDeadlineError as error:
+                active.remove(job)
+                raise HTTPException(504, str(error)) from error
+            except WorkerIntegrityError as error:
+                active.remove(job)
+                raise HTTPException(500, str(error)) from error
+            except Exception:
+                active.remove(job)
+                raise
+            active.remove(job)
+            completed.append({"version": version_id, "length": verified.length})
+
+            class VerifiedStream(StreamingResponse):
+                async def __call__(self, scope, receive, send):
+                    try:
+                        await super().__call__(scope, receive, send)
+                    finally:
+                        verified.close()
+
+            return VerifiedStream(
+                verified.chunks(),
+                media_type="application/json",
+                headers={"Content-Length": str(verified.length)},
+            )
+
+    if mode == "spill":
 
         @app.get(PROFILE)
         async def isolated(version_id: str):
@@ -147,8 +232,12 @@ def cell(client, mode, scenario, targets, expected_hash=None):
     start = time.perf_counter()
     with ThreadPoolExecutor(max_workers=2) as pool:
         jobs = [pool.submit(operate, client, *target) for target in targets]
-        if mode == "spill" and jobs:
+        if mode != "current" and jobs:
             wait_for(client, sum(method == "profile" for method, _ in targets))
+            if mode == "packaged" and scenario == "two_profiles":
+                extra = client.get(targets[0][1])
+                assert extra.status_code == 503 and extra.headers["Retry-After"] == "1"
+                emit(event="loopback_overload", mode=mode, status=503, retry_after="1")
         elif jobs:
             time.sleep(0.05)
         explorer = times(client)
@@ -158,7 +247,7 @@ def cell(client, mode, scenario, targets, expected_hash=None):
         assert all(
             job["response_hash"] == expected_hash for job in result if job["method"] == "profile"
         )
-    if mode == "spill":
+    if mode != "current":
         wait_for(client, 0)
     emit(
         event="loopback_cell",
@@ -171,9 +260,9 @@ def cell(client, mode, scenario, targets, expected_hash=None):
     )
 
 
-def main(seed, browser, smoke):
+def main(seed, browser, smoke, candidate="spill"):
     reference_tall = None
-    for mode in ("current", "spill"):
+    for mode in ("current", candidate):
         with TemporaryDirectory(prefix="mlw-spill-loopback-") as temporary:
             tmp = Path(temporary)
             root = tmp / "copy"
@@ -220,7 +309,7 @@ def main(seed, browser, smoke):
                         [("profile", route), ("import", wide)],
                         hash_value,
                     )
-                    if mode == "spill":
+                    if mode != "current":
                         with socket.create_connection(("127.0.0.1", PORT)) as connection:
                             request = f"GET {route} HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\n"
                             connection.sendall((request + "Connection: close\r\n\r\n").encode())
@@ -231,8 +320,35 @@ def main(seed, browser, smoke):
                             event="loopback_disconnect",
                             mode=mode,
                             admitted_after_disconnect=True,
-                            leftovers=len(list(scratch.iterdir())),
+                            leftovers=len(list(scratch.rglob("*.profile"))),
                         )
+                    if mode == "packaged":
+                        slow = tmp / "slow.csv"
+                        count = 250_000
+                        slow.write_text(
+                            ",".join(f"measurement_{i:06}" for i in range(count))
+                            + "\n"
+                            + ",".join(["1"] * count)
+                            + "\n",
+                            encoding="ascii",
+                        )
+                        slow_id = (
+                            upload(client, slow, "slow-consumer").raise_for_status().json()["id"]
+                        )
+                        slow_path = PROFILE.format(version_id=slow_id)
+                        with socket.socket() as connection:
+                            connection.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+                            connection.settimeout(120)
+                            connection.connect(("127.0.0.1", PORT))
+                            request = f"GET {slow_path} HTTP/1.1\r\nHost: 127.0.0.1:{PORT}\r\n"
+                            connection.sendall((request + "Connection: close\r\n\r\n").encode())
+                            first = connection.recv(1024)
+                            assert first.startswith(b"HTTP/1.1 200")
+                            state = client.get("/__bench__/state").raise_for_status().json()
+                            assert state["active"] == 0 and state["transfers"] == 1
+                        wait_for_completion(client)
+                        assert not list(scratch.rglob("*.profile"))
+                        emit(event="loopback_slow_disconnect", mode=mode, leftovers=0)
                 export = client.get(short).raise_for_status()
                 if mode == "current":
                     reference = (len(export.content), hashlib_sha(export.content))
@@ -246,7 +362,7 @@ def main(seed, browser, smoke):
                 )
                 if browser:
                     subprocess.run(["node", str(browser), str(PORT), short_id, mode], check=True)
-            assert not list(scratch.iterdir())
+            assert not [path for path in scratch.iterdir() if path.name != ".serve.lock"]
             emit(event="loopback_environment", mode=mode, moment="end", conditions=conditions())
 
 
@@ -258,7 +374,8 @@ def hashlib_sha(data):
 
 def wait_for_completion(client):
     for _ in range(700):
-        if client.get("/__bench__/state").json()["active"] == 0:
+        state = client.get("/__bench__/state").json()
+        if state["active"] == state["transfers"] == 0:
             return
         time.sleep(0.1)
     raise RuntimeError("disconnected profile remained active")
@@ -269,5 +386,6 @@ if __name__ == "__main__":
     args.add_argument("seed", type=Path)
     args.add_argument("--browser", type=Path)
     args.add_argument("--smoke", action="store_true")
+    args.add_argument("--candidate", choices=("spill", "packaged"), default="spill")
     options = args.parse_args()
-    main(options.seed.resolve(), options.browser, options.smoke)
+    main(options.seed.resolve(), options.browser, options.smoke, options.candidate)
