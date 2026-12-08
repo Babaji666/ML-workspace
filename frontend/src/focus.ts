@@ -6,7 +6,14 @@ export function wrapFocus(event: KeyboardEvent<HTMLElement>) {
     event.currentTarget.querySelectorAll<HTMLElement>(
       "button:enabled, input:enabled, a[href], summary",
     ),
-  ).filter((control) => control.getClientRects().length > 0);
+  ).filter((control) => {
+    const closedDisclosure = control.closest("details:not([open])");
+    return (
+      control.getClientRects().length > 0 &&
+      (!closedDisclosure ||
+        control === closedDisclosure.querySelector("summary"))
+    );
+  });
   const first = controls[0];
   const last = controls[controls.length - 1];
   const boundary = event.shiftKey ? first : last;

@@ -39,3 +39,43 @@ After each accepted implementation, run automated and package verification, comm
 S7-010 remains open. Review a PEP 440 development version such as `0.2.0rc7.dev1`, its lockfile and installed distribution metadata together. Keep published RC6 instructions and source-digest allowlists intact. Produce an embedded manifest at build time containing package version, build designation, full commit, digest of the shipped source, canonical frontend asset manifest digest and explicit dirty state. A wheel should never infer identity by reading Git at runtime. Define how dirty local builds are labelled and forbid dirty release manifests.
 
 Add a concise dashboard label and expandable details via an additive read-only build endpoint or packaged manifest. Compare base/ML wheels and editable builds offline, verify package and served-assets identity, check old API consumers and archived reruns, and test accessibility. Keep launcher checks in CI or equivalent local scripts, including occupied ports and workspace lock conflicts. The current local launch record is a diagnostic bridge. Version changes and UI build metadata await separate approval.
+
+## Installed owner-review runtimes
+
+The managed review application uses an offline wheel runtime dedicated to its
+checkpoint. The editable environment remains available for development and
+packaging. The API and its isolated Python rerun worker resolve the same wheel.
+The previous wheel remains available for rollback. Both use the existing
+review workspace, and the application owns its existing OS workspace lock.
+
+The build endpoint is additive. It verifies backend and shipped frontend bytes
+at API startup. The running dashboard compares its embedded frontend input
+digest with the server's expected digest independently. This browser comparison
+covers the client input identity. The refresh procedure separately checks each
+served resource against the wheel's asset inventory.
+
+The export script reads the committed Git tree into a staging directory before
+creating the manifest. Backend inputs are package-relative Python and SQL
+files. Frontend inputs are the Vite and TypeScript configuration, package and
+lock files, HTML, source and public files. The shipped inventory contains the
+finished static files, using sorted POSIX paths. The manifest and transient
+Python caches are excluded from the backend identity. The manifest records
+the source commit after the static assets exist, permitting an archive to be
+built into a wheel without Git.
+
+Manage a verified runtime from the Stage 7 PowerShell checkout:
+
+```powershell
+& .\scripts\Start-OwnerReview.ps1 -Action Inspect
+& .\scripts\Start-OwnerReview.ps1 -Action Stop
+& .\scripts\Start-OwnerReview.ps1 -Action Start -Runtime $runtime
+& .\scripts\Start-OwnerReview.ps1 -Action Refresh -Runtime $candidate -RollbackRuntime $previous
+Invoke-RestMethod http://127.0.0.1:8010/api/v1/build
+```
+
+Use the verified runtime directories for the parameters. Refresh requires the
+running application's previous verified wheel before it signals shutdown.
+The tool checks the owner workspace database and artifact identities before
+and after the switch. Recovery switches application runtimes using the same
+workspace in place. A missing workspace, unknown listener or stale record
+requires inspection.
