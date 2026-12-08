@@ -162,16 +162,18 @@ function Dashboard() {
     </a>
   );
   const search = (placement: string) => (
-    <button
-      className={"jump-launch " + placement}
-      aria-label="Search workspace"
-      aria-keyshortcuts="Control+K Meta+K"
-      onClick={() => setSearchOpen(true)}
-    >
-      <Icon name="search" size={16} />
-      <span>Search workspace</span>
-      <kbd aria-hidden="true">Ctrl+K</kbd>
-    </button>
+    <div className={"search-placement " + placement}>
+      <button
+        className="jump-launch"
+        aria-label="Search workspace"
+        aria-keyshortcuts="Control+K Meta+K"
+        onClick={() => setSearchOpen(true)}
+      >
+        <Icon name="search" size={16} />
+        <span>Search workspace</span>
+      </button>
+      {placement === "sidebar-search" && <kbd aria-hidden="true">Ctrl+K</kbd>}
+    </div>
   );
   return (
     <div

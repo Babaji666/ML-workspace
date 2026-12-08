@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { Copy } from "./presentation";
+import { Copy, formatValue } from "./presentation";
 
 export function PredictionSelect({
   label,
@@ -97,7 +97,7 @@ export function RecordedProbabilities({
                     <td key={name}>
                       {row.values[index] === null
                         ? "Unrecorded"
-                        : String(row.values[index])}
+                        : formatValue(row.values[index])}
                     </td>
                   ))}
                 </tr>
@@ -110,16 +110,27 @@ export function RecordedProbabilities({
                 ? "Copy exact probabilities"
                 : "Copy exact computed probabilities"
             }
-            text={JSON.stringify(
-              rows.map((row) => ({
-                class: row.label,
-                ...Object.fromEntries(
-                  columns.map((name, index) => [name, row.values[index]]),
-                ),
-              })),
-              null,
-              2,
-            )}
+            text={
+              "[\n" +
+              rows
+                .map((row) => {
+                  const entries = columns.map(
+                    (name, index) =>
+                      JSON.stringify(name) +
+                      ": " +
+                      formatValue(row.values[index] ?? null),
+                  );
+                  return (
+                    '  {"class": ' +
+                    JSON.stringify(row.label) +
+                    ", " +
+                    entries.join(", ") +
+                    "}"
+                  );
+                })
+                .join(",\n") +
+              "\n]"
+            }
           />
         </details>
       )}

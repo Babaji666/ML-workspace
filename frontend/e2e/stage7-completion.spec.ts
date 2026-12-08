@@ -5,7 +5,8 @@ test("workspace search advertises its shortcut and restores focus", async ({
 }) => {
   await page.goto("/#/runs");
   const search = page.getByRole("button", { name: "Search workspace" });
-  await expect(search).toContainText("Ctrl+K");
+  await expect(page.locator(".sidebar-search kbd")).toHaveText("Ctrl+K");
+  await expect(page.locator(".sidebar-search kbd")).toBeVisible();
   await search.click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");

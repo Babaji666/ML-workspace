@@ -1008,11 +1008,20 @@ input[type="checkbox"]:checked {
 }
 
 .sidebar-search {
+  position: relative;
   width: 100%;
   margin-bottom: 0.75rem;
 }
-.sidebar-search kbd {
-  margin-left: auto;
+.sidebar-search > button {
+  width: 100%;
+  padding-inline-end: 3.65rem;
+}
+.sidebar-search > kbd {
+  position: absolute;
+  inset-inline-end: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 .header-search {
   display: none;
@@ -1023,8 +1032,9 @@ input[type="checkbox"]:checked {
   }
 }
 @media (min-width: 801px) {
-  .sidebar-collapsed .sidebar-search {
+  .sidebar-collapsed .sidebar-search > button {
     justify-content: center;
+    padding-inline: 6px;
   }
   .sidebar-collapsed .sidebar-search :is(span, kbd) {
     display: none;
