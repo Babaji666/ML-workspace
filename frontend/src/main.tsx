@@ -7,6 +7,7 @@ import { Catalog } from "./Catalog";
 import { Explorer } from "./Explorer";
 import { Help } from "./Help";
 import { Comparison } from "./runs/Comparison";
+import { runTab, shortId } from "./runs/presentation";
 import { RunDetail } from "./runs/RunDetail";
 import WorkspaceActions from "./WorkspaceActions";
 import { ErrorBox, Icon, Overview, useData } from "./shared";
@@ -36,6 +37,11 @@ function Brand() {
 }
 function Dashboard() {
   const preferences = useShellPreferences();
+  const [runContext, setRunContext] = useState<{
+    id: string;
+    model: string;
+    experiment: string;
+  }>();
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -68,6 +74,24 @@ function Dashboard() {
           ? path
           : null;
       };
+      const route = (url: string) => {
+        const [path, query] = new URL(url).hash.split("?");
+        return [path, new URLSearchParams(query).get("tab")].join("?");
+      };
+      if (
+        route(event.oldURL) === route(event.newURL) &&
+        route(event.newURL).endsWith("?predictions")
+      )
+        return;
+      const comparisonPair = (url: string) => {
+        const [path, query] = new URL(url).hash.split("?");
+        const keys = new URLSearchParams(query);
+        return path === "#/compare"
+          ? JSON.stringify([keys.get("left"), keys.get("right")])
+          : null;
+      };
+      const oldPair = comparisonPair(event.oldURL);
+      if (oldPair && oldPair === comparisonPair(event.newURL)) return;
       const oldRun = artifactRun(event.oldURL);
       if (oldRun && oldRun === artifactRun(event.newURL)) return;
       setMobile(false);
@@ -110,6 +134,8 @@ function Dashboard() {
   } catch {
     /* Preserve invalid IDs for a readable API error. */
   }
+  const selected =
+    section === "runs" && runContext?.id === id ? runContext : undefined;
   const buildInformation = useBuildInformation(revision);
   const overview = useData<Overview>("/overview", revision),
     current = sections.find((item) => item.id === section);
@@ -134,6 +160,18 @@ function Dashboard() {
       <Icon name={item.icon} size={18} />
       <span>{item.label}</span>
     </a>
+  );
+  const search = (placement: string) => (
+    <button
+      className={"jump-launch " + placement}
+      aria-label="Search workspace"
+      aria-keyshortcuts="Control+K Meta+K"
+      onClick={() => setSearchOpen(true)}
+    >
+      <Icon name="search" size={16} />
+      <span>Search workspace</span>
+      <kbd aria-hidden="true">Ctrl+K</kbd>
+    </button>
   );
   return (
     <div
@@ -192,9 +230,41 @@ function Dashboard() {
             Close menu <Icon name="x" size={15} />
           </button>
         )}
+        {search("sidebar-search")}
         <nav aria-label="Main navigation">
           <div className="nav-group">Workspace</div>
-          {sections.slice(0, 4).map(nav)}
+          {sections.slice(0, 3).map(nav)}
+          <div className="nav-group secondary-group">Model analysis</div>
+          {nav(sections[3])}
+          {selected && (
+            <section className="selected-run-nav">
+              <div className="nav-group">Selected run</div>
+              <strong>{selected.model}</strong>
+              <small>
+                {selected.experiment} · {shortId(selected.id)}
+              </small>
+              <div role="navigation" aria-label="Selected run analysis">
+                {[
+                  ["predictions", "Prediction Explorer"],
+                  ["playground", "Model Playground"],
+                  ["lineage", "Model lineage"],
+                  ["artifacts", "Artifacts"],
+                ].map(([tab, label]) => (
+                  <a
+                    key={tab}
+                    className="nav-link"
+                    href={runTab(selected.id, tab)}
+                    aria-current={
+                      params.get("tab") === tab ? "location" : undefined
+                    }
+                  >
+                    <span>{label}</span>
+                    <Icon name="next" size={14} />
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
           <div className="nav-group secondary-group">Resources</div>
           {sections.slice(4).map(nav)}
         </nav>
@@ -206,15 +276,17 @@ function Dashboard() {
             <b>Local workspace</b>
             <small>
               <i className={overview.data ? "online" : ""} />
-              {overview.data
-                ? "API connected"
-                : overview.error
-                  ? "API unavailable"
-                  : "Connecting…"}
+              <span>
+                {overview.data
+                  ? "API connected"
+                  : overview.error
+                    ? "API unavailable"
+                    : "Connecting…"}
+              </span>
+              {buildInformation.data?.installed_version && (
+                <span>· {buildInformation.data.installed_version}</span>
+              )}
             </small>
-            {buildInformation.data?.installed_version && (
-              <small>{buildInformation.data.installed_version}</small>
-            )}
           </div>
         </div>
         <BuildInformation request={buildInformation} />
@@ -257,15 +329,7 @@ function Dashboard() {
             <strong>{title}</strong>
           </div>
           <div className="header-actions">
-            <button
-              className="jump-launch"
-              aria-label="Search workspace"
-              aria-keyshortcuts="Control+K Meta+K"
-              onClick={() => setSearchOpen(true)}
-            >
-              <Icon name="search" size={16} />
-              <span>Search workspace</span>
-            </button>
+            {search("header-search")}
             <button
               className="icon-button"
               aria-label={
@@ -316,6 +380,8 @@ function Dashboard() {
                 key={id + "-" + revision}
                 id={id}
                 tab={params.get("tab")}
+                context={params}
+                onContext={setRunContext}
                 artifactOffset={(() => {
                   const value = Number(params.get("artifact_offset"));
                   return Number.isSafeInteger(value) && value > 0
@@ -343,6 +409,7 @@ function Dashboard() {
           ) : section === "compare" ? (
             <Comparison
               key={revision}
+              context={params}
               left={params.get("left") || ""}
               right={params.get("right") || ""}
             />

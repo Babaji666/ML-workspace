@@ -16,7 +16,9 @@ export function metricValue(
     case "unitless":
       return value.toFixed(3) + " (unitless)";
     default:
-      return String(value) + " (unit unrecorded)";
+      return (
+        (Object.is(value, -0) ? "-0" : String(value)) + " (unit unrecorded)"
+      );
   }
 }
 

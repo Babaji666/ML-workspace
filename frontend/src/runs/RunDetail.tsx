@@ -6,7 +6,7 @@ import { LineageMap } from "./LineageMap";
 import { Predictions } from "./Predictions";
 import { ModelPlayground } from "./ModelPlayground";
 import { Artifacts, useArtifactPage } from "./Artifacts";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Icon,
   Status,
@@ -24,6 +24,7 @@ import {
   cmpHref,
   label,
   runHref,
+  rowFromQuery,
   shortId,
   size,
   useRecord,
@@ -226,11 +227,23 @@ function Overview({
         ) : (
           <p className="rv-sub">This run has no recorded metrics.</p>
         )}
+        {Object.keys(run.metrics).length > 0 && (
+          <details className="prediction-disclosure">
+            <summary>Exact recorded metrics</summary>
+            <Fields values={run.metrics} />
+          </details>
+        )}
         {manifest && (
           <p className="rv-foot">
             Validation labels {manifest.evaluation.labels.join(", ")} ·{" "}
             {manifest.evaluation.f1_average} F1 averaging
-            {counts ? " · " + counts.validation + " validation rows" : ""}
+            {counts
+              ? " · " +
+                counts.validation +
+                " validation rows · " +
+                counts.test +
+                " held out and unscored"
+              : ""}
           </p>
         )}
       </Card>
@@ -504,6 +517,8 @@ const sections = [
 ] as const;
 type RunActions = {
   tab: string | null;
+  context: URLSearchParams;
+  onContext: (run: { id: string; model: string; experiment: string }) => void;
   artifactOffset: number;
   onCompare: (id: string) => void;
   onCreated: (id: string) => void;
@@ -512,6 +527,8 @@ function LoadedRun({
   verify,
   artifactPage,
   run,
+  context,
+  onContext,
   tab,
   artifactOffset,
   onCompare,
@@ -521,6 +538,13 @@ function LoadedRun({
   verify: () => void;
   artifactPage: ReturnType<typeof useArtifactPage>;
 } & RunActions) {
+  useEffect(() => {
+    onContext({
+      id: run.id,
+      model: labelModel(run, run.manifest),
+      experiment: run.experiment_name,
+    });
+  }, [run, onContext]);
   const section =
     sections.find((item) => item.toLowerCase() === tab) || "Overview";
   return (
@@ -534,6 +558,14 @@ function LoadedRun({
             {run.experiment_name} <Status value={run.status} />
           </div>
           <h1 className="page-title">{labelModel(run, run.manifest)}</h1>
+          <a
+            className="rv-textlink"
+            href={
+              "#/datasets?version=" + encodeURIComponent(run.dataset_version_id)
+            }
+          >
+            Dataset snapshot · {run.dataset_version.dataset_name}
+          </a>
           <Relationship run={run} />
           <p className="rv-sub">{run.display_label}</p>
           <details className="prediction-disclosure run-identity-details">
@@ -598,8 +630,12 @@ function LoadedRun({
         <Lineage run={run} artifactOffset={artifactOffset} />
       )}
       {section === "Charts" && <RunCharts run={run} />}
-      {section === "Predictions" && <Predictions id={run.id} />}
-      {section === "Playground" && <ModelPlayground key={run.id} id={run.id} />}
+      {section === "Predictions" && (
+        <Predictions id={run.id} context={context} />
+      )}
+      {section === "Playground" && (
+        <ModelPlayground key={run.id} id={run.id} row={rowFromQuery(context)} />
+      )}
       {section === "Logs" && <RunLogs id={run.id} />}
       {section === "Artifacts" && (
         <Artifacts run={run} offset={artifactOffset} page={artifactPage} />
@@ -609,6 +645,8 @@ function LoadedRun({
 }
 export function RunDetail({
   id,
+  context,
+  onContext,
   tab,
   artifactOffset,
   onCompare,
@@ -628,6 +666,8 @@ export function RunDetail({
       artifactPage={artifactPage}
       run={state.data}
       tab={tab}
+      context={context}
+      onContext={onContext}
       artifactOffset={artifactOffset}
       onCompare={onCompare}
       onCreated={onCreated}

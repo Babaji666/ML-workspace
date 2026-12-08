@@ -48,3 +48,16 @@ The [R1 baseline record](performance/stage-74e-r1.md) links the per-workload evi
 | S7-024 | Medium | High | API schemas, SDK typing and frontend contract alignment. Documentation-only batch qualified at 9c2267d and awaits owner review. Run detail and paired prediction success schemas remain open. |
 | S7-025 | Medium | Medium | Scientific presentation and capability discovery. Enhancement pending approval. |
 | S7-026 | Medium | High | Confirmed automated accessibility findings and build-disclosure layout improvements. Qualified on 8010 at 8858fe3. Awaiting owner review. |
+
+### Stage 7 completion candidate
+
+The owner approved a candidate-only deferral of S7-011, S7-012, S7-016, S7-017
+and S7-019. Each issue retains its existing findings, failed target where
+applicable and acceptance criteria. S7-025, S7-009 and the remaining S7-024
+contracts are in the candidate's verification scope.
+
+S7-024 measured pre-edit latency but missed the requirement to fix an
+acceptance band before production edits. This candidate fixes its bands
+in the pre-edit record. Profile worker safety gates remain mandatory
+before activation. Wide-profile restrictions and CSV throughput targets
+remain open for their affected workflows.

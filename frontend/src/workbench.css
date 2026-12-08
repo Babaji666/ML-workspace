@@ -982,3 +982,61 @@ input[type="checkbox"]:checked {
   line-height: 1.45;
   user-select: text;
 }
+
+.selected-run-nav {
+  margin-block: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+}
+.selected-run-nav > strong,
+.selected-run-nav > small {
+  display: block;
+  overflow-wrap: anywhere;
+  margin: 0.25rem 0.5rem;
+}
+.selected-run-nav .nav-link {
+  justify-content: space-between;
+}
+.selected-run-nav a[aria-current] {
+  font-weight: 700;
+}
+@media (min-width: 801px) {
+  .sidebar-collapsed .selected-run-nav {
+    display: none;
+  }
+}
+
+.sidebar-search {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+.sidebar-search kbd {
+  margin-left: auto;
+}
+.header-search {
+  display: none;
+}
+@media (max-width: 800px) {
+  .header-search {
+    display: flex;
+  }
+}
+@media (min-width: 801px) {
+  .sidebar-collapsed .sidebar-search {
+    justify-content: center;
+  }
+  .sidebar-collapsed .sidebar-search :is(span, kbd) {
+    display: none;
+  }
+}
+
+.sidebar-foot small {
+  flex-wrap: wrap;
+}
+.build-diagnostics dl {
+  font-size: 0.75rem;
+}
+.build-diagnostics dd {
+  user-select: text;
+}

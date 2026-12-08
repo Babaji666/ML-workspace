@@ -4,6 +4,19 @@ import type { Values } from "./types";
 import "./styles.css";
 
 export const runHref = (id: string) => "#/runs/" + encodeURIComponent(id);
+export function runTab(id: string, tab: string, row?: number) {
+  const query = new URLSearchParams({ tab });
+  if (row !== undefined) query.set("row", String(row));
+  return runHref(id) + "?" + query;
+}
+
+export function rowFromQuery(query: URLSearchParams) {
+  const row = query.get("row");
+  return row !== null && /^\d+$/.test(row) && Number.isSafeInteger(Number(row))
+    ? Number(row)
+    : null;
+}
+
 export const apiRun = (id: string) => "/runs/" + encodeURIComponent(id);
 export const cmpHref = (left: string, right: string) =>
   "#/compare?" + new URLSearchParams({ left, right }).toString();
@@ -28,7 +41,7 @@ export function formatValue(value: unknown): string {
   if (value === undefined) return "Unrecorded";
   if (value === null) return "null";
   if (typeof value === "object") return JSON.stringify(value, null, 2);
-  return String(value);
+  return Object.is(value, -0) ? "-0" : String(value);
 }
 export function score(key: string, value: number | undefined) {
   if (value === undefined) return "—";

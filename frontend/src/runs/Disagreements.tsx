@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Card, Fields, Notice, useRecord } from "./presentation";
+import {
+  Card,
+  Fields,
+  Notice,
+  rowFromQuery,
+  runTab,
+  useRecord,
+} from "./presentation";
 import {
   EvidenceReferences,
   PredictionPager,
@@ -53,8 +60,12 @@ function reason(d: Absent) {
 function Inspector({
   restoreFocus,
   url,
+  left,
+  right,
 }: {
   url: string;
+  left: string;
+  right: string;
   restoreFocus: () => void;
 }) {
   const { data, error, retry } = useRecord<Detail>(url);
@@ -85,6 +96,20 @@ function Inspector({
           values: [p.left, p.right],
         }))}
       />
+      <div className="rv-actions">
+        <a
+          className="rv-textlink"
+          href={runTab(left, "predictions", data.row_index)}
+        >
+          Inspect baseline prediction
+        </a>
+        <a
+          className="rv-textlink"
+          href={runTab(right, "predictions", data.row_index)}
+        >
+          Inspect candidate prediction
+        </a>
+      </div>
       <h3>Shared snapshot features</h3>
       <Fields values={data.features} />
       <EvidenceReferences
@@ -101,18 +126,38 @@ export function Disagreements({
   right,
   baseline,
   candidate,
+  context,
 }: {
   left: string;
   right: string;
   baseline: string;
   candidate: string;
+  context: URLSearchParams;
 }) {
   const inspectTrigger = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false),
-    [match, setMatch] = useState("different"),
-    [outcome, setOutcome] = useState("all"),
-    [offset, setOffset] = useState(0),
-    [row, setRow] = useState<number | null>(null);
+  const open = context.get("analysis") === "predictions";
+  const labelMatch = context.get("label_match");
+  const match =
+    labelMatch === "same" || labelMatch === "all" ? labelMatch : "different";
+  const requestedOutcome = context.get("outcome");
+  const outcome =
+    requestedOutcome && Object.hasOwn(names, requestedOutcome)
+      ? requestedOutcome
+      : "all";
+  const requestedOffset = Number(context.get("offset"));
+  const offset =
+    Number.isSafeInteger(requestedOffset) && requestedOffset >= 0
+      ? requestedOffset
+      : 0;
+  const row = rowFromQuery(context);
+  function update(changes: Record<string, string | null>) {
+    const next = new URLSearchParams(location.hash.split("?")[1]);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null) next.delete(key);
+      else next.set(key, value);
+    }
+    location.hash = "/compare?" + next;
+  }
   const pair = new URLSearchParams({ left, right }).toString(),
     path = "/comparisons/predictions";
   const { data, error, retry } = useRecord<Page>(
@@ -129,10 +174,6 @@ export function Disagreements({
           })
       : "",
   );
-  function reset() {
-    setRow(null);
-    setOffset(0);
-  }
   const [lastSummary, setLastSummary] = useState<Record<string, number>>();
   useEffect(() => {
     if (error || (data && data.state !== "available"))
@@ -149,8 +190,7 @@ export function Disagreements({
           className="chart-disclosure"
           aria-expanded={open}
           onClick={() => {
-            if (open) setRow(null);
-            setOpen(!open);
+            update({ analysis: open ? null : "predictions", row: null });
           }}
         >
           Prediction disagreements{" "}
@@ -169,6 +209,13 @@ export function Disagreements({
                 {summary.validation_rows} validation rows had different
                 predicted labels
               </h3>
+              <p className="rv-sub">
+                Baseline {summary.both_correct + summary.left_only_correct} of{" "}
+                {summary.validation_rows} correct
+                {" · "}Candidate{" "}
+                {summary.both_correct + summary.right_only_correct} of{" "}
+                {summary.validation_rows} correct
+              </p>
               <div
                 className="prediction-counts"
                 role="group"
@@ -187,8 +234,11 @@ export function Disagreements({
               label="Predicted labels"
               value={match}
               onChange={(e) => {
-                reset();
-                setMatch(e.target.value);
+                update({
+                  label_match: e.target.value,
+                  row: null,
+                  offset: null,
+                });
               }}
             >
               <option value="different">Different</option>
@@ -199,8 +249,7 @@ export function Disagreements({
               label="Correctness"
               value={outcome}
               onChange={(e) => {
-                reset();
-                setOutcome(e.target.value);
+                update({ outcome: e.target.value, row: null, offset: null });
               }}
             >
               <option value="all">All outcomes</option>
@@ -313,9 +362,12 @@ export function Disagreements({
                             aria-label={"Inspect row " + item.row_index}
                             onClick={(event) => {
                               inspectTrigger.current = event.currentTarget;
-                              setRow(
-                                row === item.row_index ? null : item.row_index,
-                              );
+                              update({
+                                row:
+                                  row === item.row_index
+                                    ? null
+                                    : String(item.row_index),
+                              });
                             }}
                           >
                             {row === item.row_index ? "Inspecting" : "Inspect"}
@@ -335,13 +387,14 @@ export function Disagreements({
               total={available?.total ?? null}
               noun="rows"
               change={(value) => {
-                setRow(null);
-                setOffset(value);
+                update({ row: null, offset: String(value) });
               }}
             />
           )}
           {available && row !== null && (
             <Inspector
+              left={left}
+              right={right}
               url={path + "/" + row + "?" + pair}
               restoreFocus={() => inspectTrigger.current?.focus()}
             />

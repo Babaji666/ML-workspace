@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiRun, Card, Fields, Notice, useRecord } from "./presentation";
+import {
+  apiRun,
+  Card,
+  Fields,
+  Notice,
+  rowFromQuery,
+  runTab,
+  useRecord,
+} from "./presentation";
 
 import { ConfusionMatrix } from "./ConfusionMatrix";
 import {
@@ -51,9 +59,11 @@ const metric = (value: number | null) =>
 function Inspection({
   restoreFocus,
   path,
+  id,
   index,
 }: {
   path: string;
+  id: string;
   index: number;
   restoreFocus: () => void;
 }) {
@@ -72,6 +82,9 @@ function Inspection({
               values: [data.probabilities?.[i] ?? null],
             }))}
           />
+          <a className="rv-textlink" href={runTab(id, "playground", index)}>
+            Open this row in Model Playground
+          </a>
           <h3>Snapshot features</h3>
           <Fields values={data.features} />
           <EvidenceReferences
@@ -97,13 +110,46 @@ function Inspection({
   );
 }
 
-export function Predictions({ id }: { id: string }) {
+export function Predictions({
+  id,
+  context,
+}: {
+  id: string;
+  context: URLSearchParams;
+}) {
   const path = apiRun(id) + "/predictions";
   const inspectTrigger = useRef<HTMLButtonElement>(null);
-  const [offset, setOffset] = useState(0),
-    [outcome, setOutcome] = useState("all");
-  const [cell, setCell] = useState<[number, number] | null>(null),
-    [index, setIndex] = useState<number | null>(null);
+  const pageOffset = Number(context.get("offset"));
+  const offset =
+    Number.isSafeInteger(pageOffset) && pageOffset >= 0 ? pageOffset : 0;
+  const outcome =
+    context.get("outcome") === "correct"
+      ? "correct"
+      : context.get("outcome") === "incorrect"
+        ? "incorrect"
+        : "all";
+  const actual = context.get("actual");
+  const predicted = context.get("predicted");
+  const cell: [number, number] | null =
+    actual !== null &&
+    predicted !== null &&
+    [actual, predicted].every(
+      (value) => /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value)),
+    )
+      ? [Number(actual), Number(predicted)]
+      : null;
+  const index = rowFromQuery(context);
+  const update = useCallback(
+    (changes: Record<string, string | null>) => {
+      const next = new URLSearchParams(location.hash.split("?")[1]);
+      for (const [key, value] of Object.entries(changes)) {
+        if (value === null) next.delete(key);
+        else next.set(key, value);
+      }
+      location.hash = runTab(id, "predictions").split("?")[0] + "?" + next;
+    },
+    [id],
+  );
   const query = new URLSearchParams({
     limit: "10",
     offset: String(offset),
@@ -115,16 +161,16 @@ export function Predictions({ id }: { id: string }) {
   }
   const { data, error, retry } = useRecord<Result>(path + "?" + query);
   const tableControls = useRef<HTMLDivElement>(null);
-  const reset = useCallback(() => {
-    setOffset(0);
-    setIndex(null);
-  }, []);
   const selectCell = useCallback(
-    (selection: [number, number]) => {
-      reset();
-      setCell(selection);
+    ([a, p]: [number, number]) => {
+      update({
+        actual: String(a),
+        predicted: String(p),
+        offset: null,
+        row: null,
+      });
     },
-    [reset],
+    [update],
   );
   // Keep the filter controls mounted while reading the next page for this run.
   // Row values always come from the current request.
@@ -155,10 +201,20 @@ export function Predictions({ id }: { id: string }) {
     <>
       <Card title="Confusion matrix">
         <p className="rv-sub">
-          {summary.row_count} recorded validation rows · Accuracy{" "}
+          {summary.matrix.reduce((total, row, i) => total + row[i], 0)} of{" "}
+          {summary.row_count} correct on recorded validation rows · Accuracy{" "}
           {(100 * summary.accuracy).toFixed(2)}% · Macro-F1{" "}
           {metric(summary.macro_f1)}
         </p>
+        <details className="prediction-disclosure">
+          <summary>Exact metric values</summary>
+          <Fields
+            values={{
+              Accuracy: summary.accuracy,
+              "Macro-F1": summary.macro_f1,
+            }}
+          />
+        </details>
         <ConfusionMatrix
           labels={summary.labels}
           matrix={summary.matrix}
@@ -198,8 +254,7 @@ export function Predictions({ id }: { id: string }) {
             label="Prediction outcome"
             value={outcome}
             onChange={(e) => {
-              reset();
-              setOutcome(e.target.value);
+              update({ outcome: e.target.value, offset: null, row: null });
             }}
           >
             <option value="all">All predictions</option>
@@ -212,8 +267,12 @@ export function Predictions({ id }: { id: string }) {
               type="button"
               onClick={() => {
                 tableControls.current?.querySelector("select")?.focus();
-                reset();
-                setCell(null);
+                update({
+                  actual: null,
+                  predicted: null,
+                  offset: null,
+                  row: null,
+                });
               }}
             >
               Clear cell filter
@@ -258,9 +317,12 @@ export function Predictions({ id }: { id: string }) {
                       aria-pressed={row.row_index === index}
                       onClick={(event) => {
                         inspectTrigger.current = event.currentTarget;
-                        setIndex(
-                          row.row_index === index ? null : row.row_index,
-                        );
+                        update({
+                          row:
+                            row.row_index === index
+                              ? null
+                              : String(row.row_index),
+                        });
                       }}
                     >
                       {row.row_index === index ? "Inspecting" : "Inspect"}
@@ -277,14 +339,14 @@ export function Predictions({ id }: { id: string }) {
           total={data ? total : null}
           noun="page"
           change={(value) => {
-            setIndex(null);
-            setOffset(value);
+            update({ row: null, offset: String(value) });
           }}
         />
       </Card>
       {index !== null && (
         <Inspection
           path={path}
+          id={id}
           index={index}
           restoreFocus={() => inspectTrigger.current?.focus()}
         />

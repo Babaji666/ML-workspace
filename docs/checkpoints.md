@@ -835,3 +835,27 @@ hashes matched across the managed switch, and schema 5 storage verified
 10 blobs without faults. Chromium verified both reference prediction
 views, qualified tree inference and withheld logistic inference.
 The previous 8858fe3 wheel remains the rollback runtime.
+
+## 2026-12-09 — Stage 7 completion packages 1–3
+
+The pre-edit loopback corpus measured four blocks of 50 requests per operation
+and recorded response hashes. The acceptance band was fixed before production
+edits at 125% of the highest pre-edit block p95 plus 1 ms to allow for local
+scheduling and timer variation. In route order Health, Overview, Explorer,
+full detail, compact detail, predictions, paired page and paired row, the
+limits were 5.03, 7.94, 11.19, 20.66, 20.59, 16.42, 19.18 and 23.04 ms.
+Raw values and exact limits are in the ignored
+`.cache/stage7-completion-before.json` file.
+
+The first contract regression identified all three missing response schemas.
+The browser regressions reproduced the missing visible shortcut and selected
+run links. The browser preflight caught stale rc6 distribution metadata in
+the editable environment. Reinstalling the current checkout offline restored
+the expected development identity without changing project dependencies.
+
+The OpenAPI inventory documents 31 approved operations plus the existing
+storage check. Dashboard routes carry validation and comparison context
+through browser history. Prediction counts use the verified matrix, and
+Playground sample links load through the validated prediction endpoint.
+The sidebar uses the existing theme and command palette with selected-run
+analysis links. See the issue register for the candidate-only deferrals.

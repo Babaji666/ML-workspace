@@ -206,14 +206,18 @@ function RecordedSample({ sample }: { sample: Sample }) {
 function PlaygroundForm({
   model,
   reload,
+  initialRow,
 }: {
+  initialRow: number | null;
   model: Available;
   reload: () => void;
 }) {
   const path = apiRun(model.run_id);
   const [values, setValues] = useState(() => model.features.map(() => ""));
   const [sample, setSample] = useState<Sample>();
-  const [pendingSample, setPendingSample] = useState("");
+  const [pendingSample, setPendingSample] = useState(
+    initialRow === null ? "" : String(initialRow),
+  );
   const [offset, setOffset] = useState(0);
   const [sampleError, setSampleError] = useState<{
     index: string;
@@ -297,6 +301,12 @@ function PlaygroundForm({
       model.features.map(({ name }) => sampleToken(sample?.features[name])),
     );
   }
+
+  useEffect(() => {
+    if (initialRow !== null && model.capabilities.validation_samples)
+      void choose(String(initialRow));
+    // A new initial row mounts a fresh form after verified model metadata loads.
+  }, []);
 
   async function choose(index: string) {
     invalidate();
@@ -687,7 +697,13 @@ function PlaygroundForm({
   );
 }
 
-export function ModelPlayground({ id }: { id: string }) {
+export function ModelPlayground({
+  id,
+  row,
+}: {
+  id: string;
+  row: number | null;
+}) {
   const { data, error, retry } = useRecord<Metadata>(
     apiRun(id) + "/playground",
   );
@@ -735,7 +751,9 @@ export function ModelPlayground({ id }: { id: string }) {
               data.run_id,
               data.model_digest,
               data.evaluator_revision,
+              row,
             ])}
+            initialRow={data.capabilities.validation_samples ? row : null}
             model={data}
             reload={retry}
           />

@@ -23,6 +23,7 @@ import {
   formatValue,
   label,
   runHref,
+  runTab,
   shortId,
   useRecord,
 } from "./presentation";
@@ -93,9 +94,14 @@ function RunPicker({ side, value, other, choose, selected }: PickProps) {
             {open ? "Close picker" : value ? "Change run" : "Select run"}
           </button>
           {record && (
-            <a href={runHref(value)} className="rv-textlink">
-              View run ↗
-            </a>
+            <>
+              <a href={runHref(value)} className="rv-textlink">
+                View run ↗
+              </a>
+              <a href={runTab(value, "predictions")} className="rv-textlink">
+                Prediction Explorer
+              </a>
+            </>
           )}
         </div>
       </div>
@@ -172,10 +178,12 @@ function RunPicker({ side, value, other, choose, selected }: PickProps) {
 
 function ComparisonResult({
   units,
+  context,
   report,
   baseline,
   candidate,
 }: {
+  context: URLSearchParams;
   units: [RunRow["metric_units"], RunRow["metric_units"]];
   report: Report;
   baseline: string;
@@ -280,13 +288,13 @@ function ComparisonResult({
                 {metrics.map((key) => (
                   <tr key={key}>
                     <th scope="row">{label(key)}</th>
-                    <td>
+                    <td title={formatValue(report.left.metrics[key])}>
                       {metricValue(
                         { ...report.left, metric_units: units[0] },
                         key,
                       )}
                     </td>
-                    <td>
+                    <td title={formatValue(report.right.metrics[key])}>
                       {metricValue(
                         { ...report.right, metric_units: units[1] },
                         key,
@@ -331,6 +339,7 @@ function ComparisonResult({
           right={report.right.id}
           baseline={baseline}
           candidate={candidate}
+          context={context}
         />
       )}
       {report.comparable && chartKeys.length > 0 && (
@@ -410,7 +419,15 @@ function ComparisonResult({
     </>
   );
 }
-export function Comparison({ left, right }: { left: string; right: string }) {
+export function Comparison({
+  left,
+  right,
+  context,
+}: {
+  left: string;
+  right: string;
+  context: URLSearchParams;
+}) {
   const baseline = useRecord<RunRecord>(
     left ? apiRun(left) + "/detail?artifact_view=compact" : "",
   );
@@ -481,6 +498,7 @@ export function Comparison({ left, right }: { left: string; right: string }) {
         <ComparisonResult
           key={left + "-" + right}
           report={state.data}
+          context={context}
           units={[baseline.data?.metric_units, candidate.data?.metric_units]}
           baseline={
             baseline.data
