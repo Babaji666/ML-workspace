@@ -102,7 +102,9 @@ def execute(args) -> dict | None:
             workspace = Workspace.open(args.workspace)
             with serve_lock(workspace.root):
                 app = create_app(workspace.root, local_port=port)
-                server = uvicorn.Server(uvicorn.Config(app, host=host, port=port))
+                server = uvicorn.Server(
+                    uvicorn.Config(app, host=host, port=port, proxy_headers=False)
+                )
                 print(f"Open the dashboard at http://{host}:{port}/", flush=True)
                 # Uvicorn restores and replays the console signal after graceful shutdown.
                 ctrl_break = getattr(signal, "SIGBREAK", None)

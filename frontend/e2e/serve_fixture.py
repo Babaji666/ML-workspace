@@ -96,7 +96,10 @@ if __name__ == "__main__":
             finally:
                 fixed_time.reset(token)
 
-        with TestClient(app) as http, Client(transport=httpx.MockTransport(http.send)) as sdk:
+        with (
+            TestClient(app) as http,
+            Client(url=f"http://127.0.0.1:{port}", transport=httpx.MockTransport(http.send)) as sdk,
+        ):
             seed(sdk, directory)
         with patch("ml_workspace.service.timestamp", lambda: fixed_time.get() or timestamp()):
             uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning")

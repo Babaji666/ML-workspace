@@ -20,6 +20,7 @@ from ml_workspace.database import Database
 from ml_workspace.disagreements import LabelMatch, Outcome, paired_predictions
 from ml_workspace.discovery import WorkspaceExplorer
 from ml_workspace.errors import NotFound, WorkspaceError
+from ml_workspace.local_access import allowed_origin, local_authority, reject
 from ml_workspace.local_runner import LocalRunner
 from ml_workspace.playground import Playground
 from ml_workspace.prediction_explorer import load_predictions
@@ -27,7 +28,7 @@ from ml_workspace.service import WorkspaceService
 from ml_workspace.storage import MAX_UPLOAD_BYTES, Workspace
 
 logger = logging.getLogger(__name__)
-LOOPBACK_HOSTS = {"localhost", "127.0.0.1"}
+
 Name = Annotated[str, Field(min_length=1, max_length=200, pattern=r"\S")]
 PageLimit = Annotated[int, Query(ge=1, le=100)]
 PageOffset = Annotated[int, Query(ge=0, le=2**63 - 1)]
@@ -144,25 +145,24 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     async def check_local_request(request: Request, call_next):
         # The Playground routes apply stricter local access checks and return
         # their own error envelope. Other endpoints keep the existing policy.
-        parts = request.url.path.split("/")
+        parts = request.scope["path"].split("/")
         if len(parts) >= 6 and parts[:4] == ["", "api", "v1", "runs"] and parts[4]:
             if (request.method, parts[5:]) in (
                 ("GET", ["playground"]),
                 ("POST", ["playground", "predict"]),
             ):
                 return await call_next(request)
-        if local_port is not None and request.url.hostname not in LOOPBACK_HOSTS:
-            return JSONResponse(status_code=403, content={"detail": "Use the local workspace URL."})
-        origin = request.headers.get("origin")
-        if (
-            request.method not in {"GET", "HEAD", "OPTIONS"}
-            and origin is not None
-            and origin != f"{request.url.scheme}://{request.url.netloc}"
-        ):
-            return JSONResponse(
-                status_code=403,
-                content={"detail": "Cross-origin write refused.", "code": "cross_origin_write"},
+        if local_port is not None and not local_authority(request, local_port):
+            return reject(
+                request,
+                "wrong_host",
+                "Use the local workspace URL.",
+                document=request.scope["path"] == "/",
             )
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and not allowed_origin(
+            request, check_referer=True
+        ):
+            return reject(request, "cross_origin_write", "Cross-origin write refused.")
         return await call_next(request)
 
     @app.exception_handler(WorkspaceError)
@@ -291,11 +291,11 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     @app.get("/api/v1/runs/{run_id}/playground")
     @app.post("/api/v1/runs/{run_id}/playground/predict")
     async def model_playground(run_id: str, request: Request):
-        return await playground.request(request, run_id, LOOPBACK_HOSTS)
+        return await playground.request(request, run_id, local_port)
 
     @app.post("/api/v1/runs/{run_id}/rerun", status_code=201)
     def rerun(run_id: str, request: Request, operation_id: UUID | None = None):
-        if request.url.hostname not in LOOPBACK_HOSTS:
+        if not local_authority(request, local_port):
             raise HTTPException(403, "Use the local dashboard address for this action.")
         service.run(run_id)
         if operation_id is None:

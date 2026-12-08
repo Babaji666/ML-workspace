@@ -15,6 +15,7 @@ from starlette.requests import ClientDisconnect
 
 from ml_workspace.bounded_json import check_depth, unique_fields
 from ml_workspace.errors import IntegrityFailure, InvalidInput, NotFound
+from ml_workspace.local_access import allowed_origin, local_authority, reject
 from ml_workspace.playground_models import PreparedModel, inference_artifact_names, prepare_model
 from ml_workspace.service import WorkspaceService
 
@@ -196,19 +197,11 @@ class Playground:
         finally:
             self.slots.release()
 
-    async def request(
-        self, request: Request, run_id: str, loopback_hosts: set[str]
-    ) -> JSONResponse:
-        origins = request.headers.getlist("origin")
-        origin = f"{request.url.scheme}://{request.url.netloc}"
-        if request.url.hostname not in loopback_hosts or (origins and origins != [origin]):
-            return _respond(
-                {
-                    "code": "local_request_required",
-                    "detail": "Use the same local workspace origin.",
-                },
-                403,
-            )
+    async def request(self, request: Request, run_id: str, local_port: int | None) -> JSONResponse:
+        if not local_authority(request, local_port) or not allowed_origin(
+            request, check_referer=request.method == "POST"
+        ):
+            return reject(request, "local_request_required", "Use the same local workspace origin.")
         if not self.slots.acquire(blocking=False):
             return _respond(
                 {"code": "busy", "detail": "Both playground slots are busy."},
