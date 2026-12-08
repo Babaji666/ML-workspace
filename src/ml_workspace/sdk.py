@@ -7,6 +7,18 @@ from uuid import uuid4
 
 import httpx
 
+from ml_workspace.api_contracts import (
+    Artifact,
+    ComparisonResponse,
+    DatasetProfile,
+    DatasetVersion,
+    Histogram,
+    LogEvent,
+    LogPage,
+    OverviewResponse,
+    RunResponse,
+)
+
 
 class WorkspaceAPIError(Exception):
     def __init__(self, status_code: int, detail: str):
@@ -55,17 +67,17 @@ class Client:
     def dataset_bytes(self, version_id: str) -> bytes:
         return self._response("GET", f"/dataset-versions/{version_id}/content").content
 
-    def dataset_profile(self, version_id: str) -> dict:
+    def dataset_profile(self, version_id: str) -> DatasetProfile:
         return self._request("GET", f"/dataset-versions/{version_id}/profile")
 
-    def dataset_histogram(self, version_id: str, column: str, bins: int = 12) -> dict:
+    def dataset_histogram(self, version_id: str, column: str, bins: int = 12) -> Histogram:
         return self._request(
             "GET",
             f"/dataset-versions/{version_id}/histogram",
             params={"column": column, "bins": bins},
         )
 
-    def log_artifact(self, run_id: str, path: Path) -> dict:
+    def log_artifact(self, run_id: str, path: Path) -> Artifact:
         with path.open("rb") as handle:
             return self._request(
                 "POST",
@@ -77,7 +89,9 @@ class Client:
     def artifact_bytes(self, run_id: str, name: str) -> bytes:
         return self._response("GET", f"/runs/{run_id}/artifacts/{name}").content
 
-    def ingest_csv(self, path: str | Path, name: str, *, operation_id: str | None = None) -> dict:
+    def ingest_csv(
+        self, path: str | Path, name: str, *, operation_id: str | None = None
+    ) -> DatasetVersion:
         """Reuse operation_id on a manual retry to avoid creating another logical version."""
         path = Path(path)
         with path.open("rb") as handle:
@@ -88,7 +102,7 @@ class Client:
                 files={"file": (path.name, handle, "text/csv")},
             )
 
-    def get_dataset_version(self, version_id: str) -> dict:
+    def get_dataset_version(self, version_id: str) -> DatasetVersion:
         return self._request("GET", f"/dataset-versions/{version_id}")
 
     def create_run(
@@ -98,7 +112,7 @@ class Client:
         *,
         parent_run_id: str | None = None,
         rerun_operation_id: str | None = None,
-    ) -> dict:
+    ) -> RunResponse:
         body = {"dataset_version_id": dataset_version_id, "experiment": experiment}
         if parent_run_id is not None:
             body["parent_run_id"] = parent_run_id
@@ -112,7 +126,7 @@ class Client:
 
     def log_values(
         self, run_id: str, *, parameters: dict | None = None, metrics: dict | None = None
-    ) -> dict:
+    ) -> RunResponse:
         return self._request(
             "POST",
             f"/runs/{run_id}/values",
@@ -121,7 +135,7 @@ class Client:
 
     def log_message(
         self, run_id: str, message: str, *, level: str = "INFO", event_id: str | None = None
-    ) -> dict:
+    ) -> LogEvent:
         """Pass the same UUID when retrying a message whose response was lost."""
         return self._request(
             "POST",
@@ -129,12 +143,12 @@ class Client:
             json={"event_id": event_id or str(uuid4()), "level": level, "message": message},
         )
 
-    def run_logs(self, run_id: str, *, after: int = 0, limit: int = 50) -> dict:
+    def run_logs(self, run_id: str, *, after: int = 0, limit: int = 50) -> LogPage:
         return self._request("GET", f"/runs/{run_id}/logs", params={"after": after, "limit": limit})
 
     def finish_run(
         self, run_id: str, status: str = "COMPLETED", *, error_message: str | None = None
-    ) -> dict:
+    ) -> RunResponse:
         body = {"status": status}
         if error_message is not None:
             body["error_message"] = error_message
@@ -168,10 +182,10 @@ class Client:
         else:
             self.finish_run(run_id)
 
-    def get_run(self, run_id: str) -> dict:
+    def get_run(self, run_id: str) -> RunResponse:
         return self._request("GET", f"/runs/{run_id}")
 
-    def overview(self) -> dict:
+    def overview(self) -> OverviewResponse:
         return self._request("GET", "/overview")
 
     def list_runs(
@@ -216,7 +230,7 @@ class Client:
     def check_storage(self) -> dict:
         return self._request("GET", "/storage/check")
 
-    def compare_runs(self, left: str, right: str) -> dict:
+    def compare_runs(self, left: str, right: str) -> ComparisonResponse:
         return self._request("GET", "/comparisons", params={"left": left, "right": right})
 
     def rerun(self, run_id: str) -> dict:

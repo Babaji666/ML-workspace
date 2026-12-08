@@ -15,10 +15,37 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from ml_workspace.api_contracts import (
+    PLAYGROUND_REQUEST,
+    Artifact,
+    BuildResponse,
+    ComparisonResponse,
+    DatasetProfile,
+    DatasetSummary,
+    DatasetVersion,
+    DetailError,
+    Experiment,
+    HealthResponse,
+    Histogram,
+    LogEvent,
+    LogPage,
+    MetricKey,
+    OverviewResponse,
+    Page,
+    PredictionDetail,
+    PredictionPage,
+    PredictionUnavailable,
+    RunResponse,
+    RunSummary,
+    WorkspaceResponse,
+    binary_responses,
+    json_responses,
+    playground_responses,
+)
 from ml_workspace.build_identity import verify_build
 from ml_workspace.database import Database
 from ml_workspace.disagreements import LabelMatch, Outcome, paired_predictions
-from ml_workspace.discovery import WorkspaceExplorer
+from ml_workspace.discovery import ReproductionReport, WorkspaceExplorer
 from ml_workspace.errors import NotFound, WorkspaceError
 from ml_workspace.local_access import allowed_origin, local_authority, reject
 from ml_workspace.local_runner import LocalRunner
@@ -177,17 +204,30 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             status_code=500, content={"detail": "Workspace storage operation failed."}
         )
 
-    @app.get("/api/v1/build")
+    @app.get("/api/v1/build", responses=json_responses(BuildResponse, no_store=True))
     def build_information():
         return JSONResponse(
             build | {"workspace_schema": workspace_schema}, headers={"Cache-Control": "no-store"}
         )
 
-    @app.get("/api/v1/health")
+    @app.get("/api/v1/health", responses=json_responses(HealthResponse))
     def health():
         return {"status": "ok", "api_version": "1"}
 
-    @app.post("/api/v1/dataset-versions")
+    @app.post(
+        "/api/v1/dataset-versions",
+        responses=json_responses(
+            DatasetVersion,
+            errors=(
+                400,
+                409,
+                413,
+                422,
+                500,
+            ),
+            write=True,
+        ),
+    )
     def ingest(
         name: Annotated[str, Form(min_length=1, max_length=200, pattern=r"\S")],
         operation_id: Annotated[UUID, Form()],
@@ -195,7 +235,7 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     ):
         return service.ingest(file.file, name, file.filename or "upload.csv", str(operation_id))
 
-    @app.get("/api/v1/workspace")
+    @app.get("/api/v1/workspace", responses=json_responses(WorkspaceResponse))
     def workspace_identity():
         file = workspace.database
         identity = f"{file.resolve()}|{file.stat().st_ino}"
@@ -208,7 +248,7 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             "default_metric": default[0] if default else None,
         }
 
-    @app.get("/api/v1/metric-keys")
+    @app.get("/api/v1/metric-keys", responses=json_responses(Page[MetricKey], errors=(422,)))
     def metric_keys(
         q: Search = "",
         experiment_id: str | None = None,
@@ -217,19 +257,30 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     ):
         return explorer.metric_keys(q, experiment_id, limit, offset)
 
-    @app.get("/api/v1/overview")
+    @app.get("/api/v1/overview", responses=json_responses(OverviewResponse))
     def overview():
         return explorer.overview()
 
-    @app.get("/api/v1/experiments")
+    @app.get("/api/v1/experiments", responses=json_responses(Page[Experiment], errors=(422,)))
     def list_experiments(q: Search = "", limit: PageLimit = 25, offset: PageOffset = 0):
         return explorer.experiments(q, limit, offset)
 
-    @app.get("/api/v1/dataset-versions")
+    @app.get(
+        "/api/v1/dataset-versions", responses=json_responses(Page[DatasetSummary], errors=(422,))
+    )
     def list_versions(q: Search = "", limit: PageLimit = 25, offset: PageOffset = 0):
         return explorer.versions(q, limit, offset)
 
-    @app.get("/api/v1/runs")
+    @app.get(
+        "/api/v1/runs",
+        responses=json_responses(
+            Page[RunSummary],
+            errors=(
+                422,
+                500,
+            ),
+        ),
+    )
     def list_runs(
         q: Search = "",
         status: Literal["RUNNING", "COMPLETED", "FAILED"] | None = None,
@@ -258,7 +309,10 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             "local_runner_available": bool(local_port),
         }
 
-    @app.get("/api/v1/runs/{run_id}/predictions")
+    @app.get(
+        "/api/v1/runs/{run_id}/predictions",
+        responses=json_responses(PredictionPage | PredictionUnavailable, errors=(404, 422, 500)),
+    )
     def predictions(
         run_id: str,
         limit: PageLimit = 10,
@@ -280,7 +334,10 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             }
         return evidence.page(limit, offset, outcome, actual, predicted)
 
-    @app.get("/api/v1/runs/{run_id}/predictions/{row_index}")
+    @app.get(
+        "/api/v1/runs/{run_id}/predictions/{row_index}",
+        responses=json_responses(PredictionDetail, errors=(404, 422, 500)),
+    )
     def prediction_detail(run_id: str, row_index: Annotated[int, Field(ge=0, le=2**63 - 1)]):
         run = service.run(run_id)
         evidence = load_predictions(service, run)
@@ -288,12 +345,26 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             raise NotFound("Recorded validation predictions are unavailable.")
         return evidence.detail(row_index)
 
-    @app.get("/api/v1/runs/{run_id}/playground")
-    @app.post("/api/v1/runs/{run_id}/playground/predict")
+    @app.get("/api/v1/runs/{run_id}/playground", responses=playground_responses())
+    @app.post(
+        "/api/v1/runs/{run_id}/playground/predict",
+        responses=playground_responses(prediction=True),
+        openapi_extra=PLAYGROUND_REQUEST,
+    )
     async def model_playground(run_id: str, request: Request):
         return await playground.request(request, run_id, local_port)
 
-    @app.post("/api/v1/runs/{run_id}/rerun", status_code=201)
+    @app.post(
+        "/api/v1/runs/{run_id}/rerun",
+        status_code=201,
+        responses=json_responses(
+            ReproductionReport,
+            status=201,
+            errors=(404, 409, 422, 500, 503, 504),
+            write=True,
+            additional_forbidden=DetailError,
+        ),
+    )
     def rerun(run_id: str, request: Request, operation_id: UUID | None = None):
         if not local_authority(request, local_port):
             raise HTTPException(403, "Use the local dashboard address for this action.")
@@ -306,11 +377,34 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             return result
         return runner.repeat(run_id, operation_id=token)
 
-    @app.get("/api/v1/dataset-versions/{version_id}")
+    @app.get(
+        "/api/v1/dataset-versions/{version_id}",
+        responses=json_responses(
+            DatasetVersion,
+            errors=(
+                404,
+                500,
+            ),
+        ),
+    )
     def dataset_version(version_id: str):
         return service.dataset_version(version_id)
 
-    @app.post("/api/v1/runs", status_code=201)
+    @app.post(
+        "/api/v1/runs",
+        status_code=201,
+        responses=json_responses(
+            RunResponse,
+            status=201,
+            errors=(
+                404,
+                409,
+                422,
+                500,
+            ),
+            write=True,
+        ),
+    )
     def create_run(body: RunInput):
         return service.create_run(
             body.dataset_version_id,
@@ -342,7 +436,9 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     def paired_row(left: str, right: str, row_index: Annotated[int, Field(ge=0, le=2**63 - 1)]):
         return paired_predictions(service, left, right, index=row_index)
 
-    @app.get("/api/v1/comparisons")
+    @app.get(
+        "/api/v1/comparisons", responses=json_responses(ComparisonResponse, errors=(404, 422, 500))
+    )
     def comparison(left: str, right: str):
         from ml_workspace.comparison import compare
 
@@ -354,7 +450,11 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             service.store.path(digest), media_type="application/octet-stream", filename=filename
         )
 
-    @app.get("/api/v1/dataset-versions/{version_id}/content")
+    @app.get(
+        "/api/v1/dataset-versions/{version_id}/content",
+        response_class=FileResponse,
+        responses=binary_responses(),
+    )
     def dataset_content(version_id: str):
         version = service.dataset_version(version_id)
         # Upload metadata may have originated from a different operating system.
@@ -367,13 +467,33 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
         service.store.verify(digest)
         return service.store.path(digest)
 
-    @app.get("/api/v1/dataset-versions/{version_id}/profile")
+    @app.get(
+        "/api/v1/dataset-versions/{version_id}/profile",
+        responses=json_responses(
+            DatasetProfile,
+            errors=(
+                404,
+                422,
+                500,
+            ),
+        ),
+    )
     def dataset_profile(version_id: str):
         from ml_workspace.profile import profile_csv
 
         return profile_csv(verified_dataset_path(version_id))
 
-    @app.get("/api/v1/dataset-versions/{version_id}/histogram")
+    @app.get(
+        "/api/v1/dataset-versions/{version_id}/histogram",
+        responses=json_responses(
+            Histogram,
+            errors=(
+                404,
+                422,
+                500,
+            ),
+        ),
+    )
     def dataset_histogram(
         version_id: str, column: str, bins: Annotated[int, Query(ge=2, le=64)] = 12
     ):
@@ -381,11 +501,35 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
 
         return histogram_csv(verified_dataset_path(version_id), column, bins)
 
-    @app.get("/api/v1/runs/{run_id}/artifacts")
+    @app.get(
+        "/api/v1/runs/{run_id}/artifacts",
+        responses=json_responses(
+            Page[Artifact],
+            errors=(
+                404,
+                422,
+                500,
+            ),
+        ),
+    )
     def list_artifacts(run_id: str, limit: PageLimit = 50, offset: PageOffset = 0):
         return service.artifact_page(run_id, limit, offset)
 
-    @app.post("/api/v1/runs/{run_id}/artifacts")
+    @app.post(
+        "/api/v1/runs/{run_id}/artifacts",
+        responses=json_responses(
+            Artifact,
+            errors=(
+                400,
+                404,
+                409,
+                413,
+                422,
+                500,
+            ),
+            write=True,
+        ),
+    )
     def upload_artifact(
         run_id: str,
         name: Annotated[str, Form(max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")],
@@ -393,27 +537,86 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     ):
         return service.save_artifact(run_id, name, file.file)
 
-    @app.get("/api/v1/runs/{run_id}/artifacts/{name}")
+    @app.get(
+        "/api/v1/runs/{run_id}/artifacts/{name}",
+        response_class=FileResponse,
+        responses=binary_responses(),
+    )
     def artifact_content(run_id: str, name: str):
         return download(service.artifact_digest(run_id, name), name)
 
-    @app.get("/api/v1/runs/{run_id}")
+    @app.get(
+        "/api/v1/runs/{run_id}",
+        responses=json_responses(
+            RunResponse,
+            errors=(
+                404,
+                500,
+            ),
+        ),
+    )
     def run(run_id: str):
         return service.run(run_id)
 
-    @app.post("/api/v1/runs/{run_id}/values")
+    @app.post(
+        "/api/v1/runs/{run_id}/values",
+        responses=json_responses(
+            RunResponse,
+            errors=(
+                404,
+                409,
+                422,
+                500,
+            ),
+            write=True,
+        ),
+    )
     def log_values(run_id: str, body: ValuesInput):
         return service.log_values(run_id, body.parameters, body.metrics)
 
-    @app.post("/api/v1/runs/{run_id}/logs")
+    @app.post(
+        "/api/v1/runs/{run_id}/logs",
+        responses=json_responses(
+            LogEvent,
+            errors=(
+                404,
+                409,
+                422,
+                500,
+            ),
+            write=True,
+        ),
+    )
     def append_log(run_id: str, body: LogInput):
         return service.append_log(run_id, str(body.event_id), body.level, body.message)
 
-    @app.get("/api/v1/runs/{run_id}/logs")
+    @app.get(
+        "/api/v1/runs/{run_id}/logs",
+        responses=json_responses(
+            LogPage,
+            errors=(
+                404,
+                422,
+                500,
+            ),
+        ),
+    )
     def list_logs(run_id: str, after: PageOffset = 0, limit: PageLimit = 50):
         return service.list_logs(run_id, after, limit)
 
-    @app.post("/api/v1/runs/{run_id}/finish")
+    @app.post(
+        "/api/v1/runs/{run_id}/finish",
+        responses=json_responses(
+            RunResponse,
+            errors=(
+                404,
+                409,
+                422,
+                500,
+            ),
+            write=True,
+        ),
+    )
     def finish(run_id: str, body: FinishInput):
         run = service.finish(run_id, body.status, body.error_message)
         if run["parent_run_id"] and run["status"] == "COMPLETED":

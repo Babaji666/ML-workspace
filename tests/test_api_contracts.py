@@ -1,0 +1,64 @@
+from fastapi.testclient import TestClient
+
+from ml_workspace.api import create_app
+from ml_workspace.sdk import Client
+from ml_workspace.storage import Workspace
+
+
+def test_small_json_contracts(tmp_path):
+    app = create_app(Workspace.initialize(tmp_path / "workspace").root, local_port=8111)
+    with TestClient(app, base_url="http://localhost:8111") as client:
+        spec = client.get("/openapi.json").json()
+        for path in ("health", "build", "overview"):
+            route = f"/api/v1/{path}"
+            schema = spec["paths"][route]["get"]["responses"]["200"]["content"]["application/json"][
+                "schema"
+            ]
+            properties = spec["components"]["schemas"][schema["$ref"].rsplit("/", 1)[1]]
+            response = client.get(route)
+            assert set(properties["required"]) == set(response.json())
+            assert response.status_code == 200
+        assert client.get("/api/v1/health").json() == {"status": "ok", "api_version": "1"}
+        assert client.get("/api/v1/build").headers["cache-control"] == "no-store"
+
+    assert Client.overview.__annotations__["return"].__name__ == "OverviewResponse"
+
+
+def test_binary_response_documentation(tmp_path):
+    app = create_app(Workspace.initialize(tmp_path / "workspace").root)
+    for path in (
+        "/api/v1/dataset-versions/{version_id}/content",
+        "/api/v1/runs/{run_id}/artifacts/{name}",
+    ):
+        responses = app.openapi()["paths"][path]["get"]["responses"]
+        assert set(responses["200"]["content"]) == {"application/octet-stream"}
+        assert "Content-Range" in responses["206"]["headers"]
+        assert "text/plain" in responses["416"]["content"]
+
+
+def test_playground_streaming_request_is_described(tmp_path):
+    app = create_app(Workspace.initialize(tmp_path / "workspace").root)
+    operation = app.openapi()["paths"]["/api/v1/runs/{run_id}/playground/predict"]["post"]
+    schema = operation["requestBody"]["content"]["application/json"]["schema"]
+    assert set(schema["required"]) == {
+        "expected_model_digest",
+        "expected_evaluator_revision",
+        "features",
+    }
+    assert "Retry-After" in operation["responses"]["429"]["headers"]
+
+
+def test_openapi_catalog_defers_only_complex_historical_shapes(tmp_path):
+    app = create_app(Workspace.initialize(tmp_path / "workspace").root)
+    blanks = set()
+    for path, operations in app.openapi()["paths"].items():
+        for method, operation in operations.items():
+            success = operation["responses"].get("200") or operation["responses"]["201"]
+            content = success.get("content", {})
+            if content.get("application/json", {}).get("schema") == {}:
+                blanks.add((method, path))
+    assert blanks == {
+        ("get", "/api/v1/runs/{run_id}/detail"),
+        ("get", "/api/v1/comparisons/predictions"),
+        ("get", "/api/v1/comparisons/predictions/{row_index}"),
+    }
