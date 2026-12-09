@@ -23,6 +23,15 @@ PROFILE = "MLW_OLLAMA_QUALIFICATION"
 METADATA_LIMIT = 256 * 1024
 # Filled only after installed-runtime, model context and network-isolated qualification.
 QUALIFIED_MODELS: dict[str, dict] = {}
+# Qualified only in the previously observed, manually disconnected configuration.
+OFFLINE_PROFILE = {
+    "executable_sha256": "c1cca2937421d78877d5961746d25e33acd62e194d881f90fb63dca7f3e10f41",
+    "models": {
+        "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67": {
+            "template_token_upper_bound": 1024,
+        },
+    },
+}
 
 
 def sha256(path):
@@ -48,6 +57,9 @@ class Ollama:
             os.environ.get("OLLAMA_MODELS") or (Path.home() / ".ollama" / "models")
         ).resolve()
         self.profile = None
+        self.offline_enabled = (
+            os.name == "nt" and self.executable is not None and os.getenv("MLW_OFFLINE_LAB") == "1"
+        )
         if os.environ.get(PROFILE):
             try:
                 self.profile = read_json(Path(os.environ[PROFILE]))
@@ -93,7 +105,12 @@ class Ollama:
                     {
                         "name": path.parent.name + ":" + path.name,
                         "digest": digest,
-                        "qualified": self.available and digest in self.profile.get("models", {}),
+                        "qualified": (
+                            self.offline_enabled
+                            and digest in OFFLINE_PROFILE["models"]
+                            or self.available
+                            and digest in self.profile.get("models", {})
+                        ),
                     }
                 )
             except (OSError, ValueError, KeyError, TypeError):
@@ -129,20 +146,44 @@ class Ollama:
         return exited(operation)
 
     @contextmanager
-    def open(self, operation, request, cancelled, *, log=None):
-        if not self.available or sha256(self.executable) != self.profile.get("executable_sha256"):
+    def open(self, operation, request, cancelled, *, log=None, offline=False, verify_launch=None):
+        profile = OFFLINE_PROFILE if offline else self.profile
+        enabled = self.offline_enabled if offline else self.available
+        if not enabled or sha256(self.executable) != profile.get("executable_sha256"):
             raise RuntimeError("A matching offline runtime qualification is required.")
-        qualified = self.profile.get("models", {}).get(request.digest)
+        qualified = profile.get("models", {}).get(request.digest)
         if not isinstance(qualified, dict):
             raise RuntimeError("Model context handling has no matching qualification.")
         if not any(
             m["name"] == request.model and m["digest"] == request.digest for m in self.discover()
         ):
             raise RuntimeError("Selected model identity is no longer installed.")
+        if offline:
+            self.verify_model_files(request)
+        if verify_launch is not None:
+            verify_launch()
         with self.start_server(operation, cancelled, log=log) as client:
             session = Session(client, request, qualified)
             session.identity()
             yield session
+
+    def verify_model_files(self, request):
+        name, separator, tag = request.model.partition(":")
+        if not separator or any(
+            part in {"", ".", ".."} or "/" in part or "\\" in part for part in (name, tag)
+        ):
+            raise ValueError("Invalid installed model identity.")
+        root = self.models_root / "manifests" / "registry.ollama.ai" / "library"
+        path = root / name / tag
+        manifest = read_json(path)
+        if self.manifest_identity(path, manifest) != request.digest:
+            raise ValueError("Installed model manifest changed.")
+        for layer in [manifest["config"], *manifest["layers"]]:
+            if not self.has_local_blob(layer):
+                raise ValueError("Installed model layer is unavailable.")
+            blob = self.models_root / "blobs" / layer["digest"].replace(":", "-")
+            if sha256(blob) != layer["digest"][7:]:
+                raise ValueError("Installed model layer digest failed verification.")
 
     @contextmanager
     def start_server(self, operation, cancelled, *, log=None):
@@ -180,6 +221,8 @@ class Ollama:
                 }
             )
             with process_tree(self.executable, environment, operation) as (process, handle):
+                if cancelled.is_set():
+                    raise RuntimeError("Dedicated runtime launch was cancelled.")
                 ready = threading.Event()
                 drain = threading.Thread(
                     target=drain_logs, args=(process.stdout, ready, log), daemon=True

@@ -1,7 +1,11 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 
 type Model = { name: string; digest: string; qualified: boolean };
-type Models = { enabled: boolean; models: Model[] };
+type Models = {
+  enabled: boolean;
+  models: Model[];
+  offline_verification_required?: boolean;
+};
 type Match = { field: string; rule: string; start: number; end: number };
 type Outcome = {
   index: number;
@@ -55,11 +59,14 @@ async function load<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json();
 }
 
-function post(input?: object): RequestInit {
+function post(input?: object, offlineToken?: string): RequestInit {
   return input
     ? {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(offlineToken ? { "X-MLW-Offline": offlineToken } : {}),
+        },
         body: JSON.stringify(input),
       }
     : { method: "POST" };
@@ -160,6 +167,11 @@ export function LLMLaboratory() {
   const [matches, setMatches] = useState<Match[]>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [offlineToken, setOfflineToken] = useState<string>();
+  const [offlineState, setOfflineState] = useState(
+    "Offline verification required",
+  );
+  const [verifying, setVerifying] = useState(false);
   const [job, setJob] = useState<string>();
   const [output, setOutput] = useState<Record<number, string>>({});
   const [chosen, setChosen] = useState<Result[]>([]);
@@ -171,6 +183,9 @@ export function LLMLaboratory() {
   const [revision, refresh] = useState(0);
   const requestVersion = useRef(0);
   const model = models?.models.find((entry) => entry.name === selection);
+
+  const offline = models?.offline_verification_required;
+  const canGenerate = model?.qualified && !busy && (!offline || offlineToken);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -217,7 +232,14 @@ export function LLMLaboratory() {
             const lines = pending.split("\n");
             pending = lines.pop() ?? "";
             for (const line of lines) {
-              const part: { case?: number; text?: string } = JSON.parse(line);
+              const part: { case?: number; text?: string; state?: string } =
+                JSON.parse(line);
+              if (part.state === "network_terminating" && !signal.aborted) {
+                setOfflineToken(undefined);
+                setOfflineState(
+                  "Network state changed. Terminating generation.",
+                );
+              }
               if (part.case != null && part.text != null) {
                 const index = part.case;
                 const text = part.text;
@@ -233,6 +255,13 @@ export function LLMLaboratory() {
         const saved = await load<Result>("/experiments/" + job, { signal });
         if (!signal.aborted) {
           setChosen([saved]);
+          if (saved.state === "termination_unconfirmed") {
+            setOfflineState("Recovery required");
+          } else if (saved.evidence?.state === "network_interrupted") {
+            setOfflineState("Network state changed. The runtime has stopped.");
+          } else {
+            setOfflineState("Offline verification required");
+          }
           refresh((value) => value + 1);
         }
       } catch (reason) {
@@ -255,28 +284,33 @@ export function LLMLaboratory() {
 
   async function start(event: FormEvent) {
     event.preventDefault();
-    if (!model?.qualified || busy) return;
+    if (!model || !canGenerate) return;
     setError("");
     setBusy(true);
     setOutput({});
     setChosen([]);
+    setOfflineToken(undefined);
     try {
       const started = await load<Result>(
         "/experiments",
-        post({
-          operation_id: crypto.randomUUID(),
-          model: model.name,
-          digest: model.digest,
-          system,
-          prompt,
-          ...(reference !== "" ? { reference } : {}),
-          temperature: Number(temperature),
-          context: Number(context),
-          output_tokens: Number(tokens),
-          ...(seed !== "" ? { seed: Number(seed) } : {}),
-          cases: evaluationCases.map((item) => ({ ...item, system })),
-        }),
+        post(
+          {
+            operation_id: crypto.randomUUID(),
+            model: model.name,
+            digest: model.digest,
+            system,
+            prompt,
+            ...(reference !== "" ? { reference } : {}),
+            temperature: Number(temperature),
+            context: Number(context),
+            output_tokens: Number(tokens),
+            ...(seed !== "" ? { seed: Number(seed) } : {}),
+            cases: evaluationCases.map((item) => ({ ...item, system })),
+          },
+          offlineToken,
+        ),
       );
+      setOfflineState("Generating");
       setJob(started.id);
     } catch (reason) {
       setError(
@@ -284,7 +318,31 @@ export function LLMLaboratory() {
           ? reason.message
           : "Could not start generation.",
       );
+      setOfflineState("Offline verification required");
       setBusy(false);
+    }
+  }
+
+  async function verifyOffline() {
+    setVerifying(true);
+    setOfflineToken(undefined);
+    setError("");
+    try {
+      const result = await load<{ token: string }>("/offline/verify", post());
+      setOfflineToken(result.token);
+      setOfflineState("Offline session ready");
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "";
+      setOfflineState(
+        message.startsWith("Recovery required")
+          ? "Recovery required"
+          : message.startsWith("Disconnect")
+            ? "Online. Generation unavailable."
+            : "Offline verification required",
+      );
+      setError(message || "Offline verification did not complete.");
+    } finally {
+      setVerifying(false);
     }
   }
 
@@ -312,7 +370,14 @@ export function LLMLaboratory() {
   async function openExperiment(id: string) {
     try {
       const result = await load<Result>("/experiments/" + id);
-      if (result.state === "running" || result.state === "cancelling") {
+      if (
+        ["running", "cancelling", "network_terminating"].includes(result.state)
+      ) {
+        setOfflineState(
+          result.state === "network_terminating"
+            ? "Network state changed. Terminating generation."
+            : "Generating",
+        );
         setOutput({});
         setBusy(true);
         setJob(id);
@@ -339,13 +404,15 @@ export function LLMLaboratory() {
           <h2 id="lab-config">Inference configuration</h2>
           <div className="lab-status" role="status">
             <strong>
-              {!models
-                ? "Checking runtime readiness…"
-                : models.enabled
-                  ? "Dedicated Ollama runtime ready"
-                  : "Generation disabled"}
+              {offline
+                ? offlineState
+                : !models
+                  ? "Checking runtime readiness…"
+                  : models.enabled
+                    ? "Dedicated Ollama runtime ready"
+                    : "Generation disabled"}
             </strong>
-            {models && !models.enabled && (
+            {models && !models.enabled && !offline && (
               <p className="rv-sub">
                 {models.models.length
                   ? "A local model is available. Model and network isolation qualification are required before generation."
@@ -353,6 +420,31 @@ export function LLMLaboratory() {
               </p>
             )}
           </div>
+          {offline && (
+            <>
+              <p className="rv-sub">
+                Disconnect Wi-Fi, Ethernet and VPN connections, then verify
+                before each generation. If verification still fails, disconnect
+                active virtual network connections too. Reconnect only after the
+                Laboratory confirms the runtime has stopped.
+              </p>
+              <p className="rv-sub">
+                Monitoring cannot enforce network isolation or guarantee that
+                data stays local after reconnection. Use non-confidential
+                prompts.
+              </p>
+              <button
+                type="button"
+                className="rv-button"
+                disabled={busy || verifying}
+                onClick={() => void verifyOffline()}
+              >
+                {verifying
+                  ? "Verifying offline state…"
+                  : "Verify offline session"}
+              </button>
+            </>
+          )}
           <label>
             Installed model
             <select
@@ -522,11 +614,7 @@ export function LLMLaboratory() {
             >
               Inspect prompts
             </button>
-            <button
-              type="submit"
-              className="rv-button"
-              disabled={!model?.qualified || busy}
-            >
+            <button type="submit" className="rv-button" disabled={!canGenerate}>
               Run inference
             </button>
             {job && (
@@ -589,7 +677,9 @@ export function LLMLaboratory() {
           <h3>Generated output</h3>
           <p role="status">
             {busy
-              ? "Generation in progress"
+              ? offline
+                ? offlineState
+                : "Generation in progress"
               : "Streaming output appears here during a run."}
           </p>
           {Object.entries(output).map(([index, text]) => (

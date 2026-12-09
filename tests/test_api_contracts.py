@@ -72,6 +72,7 @@ def test_openapi_catalog_documents_all_success_shapes(tmp_path):
     } == {
         ("/models", "get"),
         ("/inspect", "post"),
+        ("/offline/verify", "post"),
         ("/experiments", "get"),
         ("/experiments", "post"),
         ("/experiments/{operation}", "get"),

@@ -1240,3 +1240,25 @@ or socket-level evidence. The native capture was not executed and
 live UDP or DNS isolation remains unverified. The native online
 investigation stops at this gate. See the Laboratory guide for the
 offline-only proposal requiring separate review.
+
+### Offline Laboratory pre-edit performance gates
+
+Frozen before implementation at b519999. An offline verification
+sample must complete within 100 ms p95 on this Windows host. A probe
+with no valid result by 500 ms is inconclusive. A native snapshot
+and a 250 ms polling cadence avoid spinning up PowerShell and give
+a bounded fail-closed path if native calls become unresponsive.
+Qualify an idle monitor over at least 30 seconds with process CPU
+at most 2% of one logical core, incremental peak private commit at
+most 16 MiB, and at most four scheduled polls per second. Compare
+with the same process at rest. Latency uses monotonic timestamps.
+
+For a controlled network transition, require the worst observed
+detection interval at most 1 second, detection to confirmed Job
+Object exit at most 3 seconds, and combined interval at most 4
+seconds. These are qualification ceilings for the observed cases,
+not guaranteed isolation or delivery deadlines. Record independent
+transition timestamps and any uncertainty. Preserve the existing
+15 ms Registry absolute target, its recorded small-load misses,
+the four-query Explorer budget and zero per-row artifact reads.
+Compare unchanged controls using the existing harness if touched.

@@ -116,6 +116,11 @@ class RuntimeModel(BaseModel):
 class LabModels(BaseModel):
     enabled: bool
     models: list[RuntimeModel]
+    offline_verification_required: bool = False
+
+
+class OfflineReadiness(BaseModel):
+    token: str
 
 
 class PromptMatch(BaseModel):
