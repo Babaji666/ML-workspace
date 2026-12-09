@@ -1093,3 +1093,58 @@ input[type="checkbox"]:checked {
 .sidebar-foot > div {
   min-width: 0;
 }
+
+.studio-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+.studio-controls {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+.studio-controls > label {
+  display: grid;
+  gap: 0.3rem;
+}
+.studio-controls > p {
+  margin: 0;
+}
+.studio-controls :is(select, input:not([type="checkbox"])) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.65rem;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+}
+.studio-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  margin: 0;
+  min-width: 0;
+  gap: 0.25rem;
+}
+.studio-features label {
+  overflow-wrap: anywhere;
+  min-height: 1.75rem;
+}
+.studio-features p {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  .studio-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

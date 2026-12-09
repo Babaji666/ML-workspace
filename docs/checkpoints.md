@@ -927,3 +927,32 @@ and Predictions 4.16 ms against 7 ms. The local 8010 refresh serves
 The managed switch preserved workspace identity and retained fd15dc0 for
 rollback. Main and v0.2.0rc6 remain at e2efaf9. Viewport captures are in
 `.cache/stage75-final/live`. Stage 7.5 is ready for owner review.
+
+
+## 2026-12-09 — Stage 8 Training Studio
+
+Studio runs decision-tree, batch logistic and SGD log-loss classification on
+eligible imported CSV snapshots. The versioned evidence retains original class
+labels, requested feature order, deterministic stratified partition membership
+and validation predictions. The worker fits scaling on training rows only.
+SGD records actual train and validation accuracy and log loss at completed
+epochs. The held-out partition stays unscored.
+
+Stage 8 uses schema 5. An internal ownership event and configuration claim
+reserve the single Studio job. A Windows Job Object enforces a 512 MiB
+process and job ceiling, prohibits additional child processes and kills the
+worker on owner loss. Native thread pools use one thread and the job
+deadline is 120 seconds. The supervisor waits for worker exit before
+releasing capacity. Only the installed recipes run. Shared input is bounded
+to 8 MiB and cleaned up by Windows handles. Output limits are 2 MiB of
+evidence and 4 MiB for the opaque fitted model. No worker scratch files
+are needed. Studio accepts at most 10,000 rows, 256 source columns, 64
+selected features and eight classes with at least ten rows per class.
+
+Before production edits, frozen controls used the 200, 1,000 and 10,000-run
+fixture (Explorer caps 7, 7 and 12 ms and Registry caps 6, 8 and 15 ms).
+Playground and Predictions caps were 9 and 7 ms. The Studio control target
+was 50 ms for polling and 250 ms for start/cancel. The initial route tests
+failed with HTTP 404. An early Windows cancellation test found a stuck
+duplex transfer. Bounded shared input and sentinel-aware output waits
+replaced that transport. The profile worker remains inactive.

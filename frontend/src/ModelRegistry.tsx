@@ -25,6 +25,7 @@ type Registration = {
 };
 type Capability = { state: string; reason: string | null };
 type ModelDetail = Registration & {
+  studio_evaluation?: boolean;
   metrics: Record<string, number>;
   capabilities: Record<
     "predictions" | "inference" | "decision_path",
@@ -293,6 +294,14 @@ function Detail({
             >
               Compare run
             </a>
+            {model.studio_evaluation && (
+              <a
+                className="rv-button"
+                href={"#/studio?job=" + encodeURIComponent(model.run_id)}
+              >
+                Studio evaluation
+              </a>
+            )}
             {model.capabilities.predictions.state === "verified" && (
               <a
                 className="rv-button"

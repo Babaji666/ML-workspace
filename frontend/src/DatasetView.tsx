@@ -284,6 +284,12 @@ export function DatasetView({
             >
               View fitted models
             </a>
+            <a
+              className="button"
+              href={"#/studio?dataset_version_id=" + encodeURIComponent(id)}
+            >
+              Train on this snapshot
+            </a>
             <a className="button" href={"/api/v1" + path + "/content"} download>
               <Icon name="data" size={16} />
               Download snapshot

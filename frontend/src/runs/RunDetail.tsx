@@ -590,6 +590,14 @@ function LoadedRun({
             </button>
           )}
           <Copy text={run.id} name="Copy run ID" />
+          {Object.hasOwn(run.parameters, "studio.config.v1") && (
+            <a
+              className="rv-button"
+              href={"#/studio?job=" + encodeURIComponent(run.id)}
+            >
+              Open Training Studio
+            </a>
+          )}
           <a
             className="rv-button"
             href={"#/models?run_id=" + encodeURIComponent(run.id)}

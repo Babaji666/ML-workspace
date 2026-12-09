@@ -3,6 +3,7 @@ import { wrapFocus } from "./focus";
 import "@fontsource-variable/dm-sans/wght.css";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { TrainingStudio } from "./TrainingStudio";
 import { ModelRegistry } from "./ModelRegistry";
 import { Catalog } from "./Catalog";
 import { Explorer } from "./Explorer";
@@ -25,6 +26,7 @@ const sections = [
   { id: "datasets", label: "Datasets", icon: "data" },
   { id: "models", label: "Model Registry", icon: "layers" },
   { id: "compare", label: "Compare runs", icon: "compare" },
+  { id: "studio", label: "Training Studio", icon: "flask" },
   { id: "help", label: "Help center", icon: "book" },
   { id: "qa", label: "Workspace Q&A", icon: "chat" },
 ] as const;
@@ -247,7 +249,7 @@ function Dashboard() {
           <div className="nav-group">Workspace</div>
           {sections.slice(0, 3).map(nav)}
           <div className="nav-group secondary-group">Model analysis</div>
-          {sections.slice(3, 5).map(nav)}
+          {sections.slice(3, 6).map(nav)}
           {selected && (
             <section className="selected-run-nav">
               <div className="nav-group">Selected run</div>
@@ -278,7 +280,7 @@ function Dashboard() {
             </section>
           )}
           <div className="nav-group secondary-group">Resources</div>
-          {sections.slice(5).map(nav)}
+          {sections.slice(6).map(nav)}
         </nav>
         <div className="sidebar-foot">
           <span className="local-icon">
@@ -418,6 +420,8 @@ function Dashboard() {
                 params={params}
               />
             )
+          ) : section === "studio" ? (
+            <TrainingStudio params={params} />
           ) : section === "models" ? (
             <ModelRegistry
               id={id}
