@@ -256,3 +256,50 @@ restore the exact changed audit subcategory values. Compare before and
 after inventory. Use the existing isolation trial rollback file only for
 resources created by that trial. If restoration cannot be verified,
 leave generation gated and report the specific residual setting.
+
+### Native trial stopping point and offline-only proposal
+
+The elevated inventory confirms the tools and schemas are available.
+The installed DNS Client provider exposes the query, client PID and
+interface for encrypted DNS initiation in events 8043 and 8044. Socket
+events 60101 and 60102 expose the network tuple and ReferenceContext,
+without a query name or client PID. No verified join from a synthetic
+query to its exact socket flow on a reused encrypted resolver connection
+was established. Global DoH and DoT switches report enabled, while the
+known DoH catalog entries have automatic upgrade off. These settings
+do not prove the effective transport of an individual query.
+
+Exact Pktmon filters can observe dedicated UDP test flows. They cannot
+identify an individual encrypted query inside a shared connection. The
+existing package-scoped WFP denial also cannot be assumed to apply to a
+different process acting as a broker. A controlled UDP receiver could
+verify direct delivery but would not close that attribution gap.
+The focused native investigation stops here. It does not supply an
+administrator capture command, enable auditing or claim live traffic
+qualification. The diagnostic validator now requires a proven
+per-request correlation and exact flow for brokered DNS evidence.
+No production gate consumes this helper.
+
+Proposed offline-only delivery requires separate owner approval.
+
+1. Start with the verified isolated wheel, model digest and dedicated
+   Job Object. Add an explicit, session-local offline Laboratory mode.
+   Use the existing manual network-disconnection procedure. Keep the
+   ordinary online runtime and the native allowlist disabled.
+2. Validate relevant interfaces, routing and resolver state before
+   launch and before each generation, monitor state during execution,
+   and terminate the owned tree if verification fails. Persist
+   unresolved termination state and shared admission across restart.
+   Treat reconnect and loss of monitoring as failures. Qualify the
+   transition behavior and document any polling and termination window.
+   Do not describe this as permanent or continuous online isolation.
+3. On a disposable installed wheel and workspace, qualify real-model
+   deadline, crash and restart recovery, shared admission in both
+   directions, dashboard streaming and evidence persistence, and
+   observed resource use. Preserve the earlier Japanese reference
+   mismatch and conservative context boundary. Verify rollback and
+   await review before any owner-dashboard refresh.
+
+No audit subcategory, packet capture, firewall policy or loopback
+exemption was changed. There is no emergency rollback for this review.
+Retain the existing trial rollback procedure for earlier trial artifacts.

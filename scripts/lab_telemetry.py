@@ -66,28 +66,33 @@ def verify_denial(attempt, denials, expected_filter, egress, required, covered, 
     return matching[0].record_id
 
 
-def verify_dns_link(
-    name,
-    client_pid,
-    transport_pid,
-    transport,
-    seen_name,
-    seen_client,
-    seen_transport_pid,
-    seen_transport,
-):
-    """Require a query-to-transport link supplied by the native collector."""
+@dataclass(frozen=True)
+class DnsTransport:
+    name: str
+    client_pid: int
+    transport_pid: int
+    transport: str
+    request_key: str | None
+    flow: Flow | None
+
+
+def verify_dns_link(expected, observed):
+    """Require an independently qualified per-request correlation and its exact socket flow."""
     if (
-        not name
-        or transport not in {"udp", "tcp", "doh", "dot", "doq"}
-        or name.rstrip(".").casefold() != seen_name.rstrip(".").casefold()
-        or type(client_pid) is not int
-        or type(transport_pid) is not int
-        or client_pid <= 0
-        or transport_pid <= 0
-        or seen_client != client_pid
-        or seen_transport_pid != transport_pid
-        or seen_transport != transport
+        not expected.name.rstrip(".")
+        or expected.transport not in {"udp", "tcp", "doh", "dot", "doq"}
+        or type(expected.client_pid) is not int
+        or type(expected.transport_pid) is not int
+        or expected.client_pid <= 0
+        or expected.transport_pid <= 0
+        or not expected.request_key
+        or not isinstance(expected.flow, Flow)
+        or expected.name.rstrip(".").casefold() != observed.name.rstrip(".").casefold()
+        or observed.client_pid != expected.client_pid
+        or observed.transport_pid != expected.transport_pid
+        or observed.transport != expected.transport
+        or observed.request_key != expected.request_key
+        or observed.flow != expected.flow
     ):
         raise ValueError("DNS query, client, broker and transport could not be attributed.")
 

@@ -1228,3 +1228,15 @@ unqualified. Added isolated evidence checks with focused regressions.
 The existing isolation trial and production generation gate remain
 unchanged. No elevated execution, system configuration change or
 owner refresh took place.
+
+### Stage 9 native telemetry review outcome
+
+The DNS Client manifest showed query and client identity fields in
+encrypted-query events 8043 and 8044. Socket events 60101 and 60102
+showed socket tuples and a reference context. No verified mapping
+between those observations was established for shared encrypted
+resolver flows. The verifier now rejects missing request correlation
+or socket-level evidence. The native capture was not executed and
+live UDP or DNS isolation remains unverified. The native online
+investigation stops at this gate. See the Laboratory guide for the
+offline-only proposal requiring separate review.

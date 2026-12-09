@@ -39,14 +39,17 @@ def test_no_denial_or_ambiguous_denials_fail_closed(checker):
 
 
 def test_brokered_encrypted_dns_requires_proven_flow_link(checker):
-    checker.verify_dns_link("probe.example", 28, 40, "doh", "probe.example", 28, 40, "doh")
+    flow = checker.Flow(4, 6, "192.0.2.10", 42123, "198.51.100.6", 443)
+    expected = checker.DnsTransport("probe.example", 28, 40, "doh", "request-71", flow)
+    checker.verify_dns_link(expected, expected)
     for observed in (
-        ("probe.example", None, 40, "doh"),
-        ("probe.example", 28, 28, "doh"),
-        ("probe.example", 28, 40, "udp"),
+        checker.DnsTransport("probe.example", 28, 40, "doh", None, flow),
+        checker.DnsTransport("probe.example", 28, 40, "doh", "request-71", None),
+        checker.DnsTransport("probe.example", 28, 40, "doh", "request-72", flow),
+        checker.DnsTransport("probe.example", 28, 28, "doh", "request-71", flow),
     ):
         with pytest.raises(ValueError):
-            checker.verify_dns_link("probe.example", 28, 40, "doh", *observed)
+            checker.verify_dns_link(expected, observed)
 
 
 def test_dual_stack_controls_bracket_restricted_tests_and_configuration_is_stable(checker):

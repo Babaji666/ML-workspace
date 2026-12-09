@@ -34,7 +34,9 @@ $inventory = [ordered]@{
         '/get', '/subcategory:{0CCE9226-69AE-11D9-BED3-505054503030}', '/r'
     )
     wfp_fields = @(Get-Fields 'Microsoft-Windows-Security-Auditing' @(5157, 5152))
-    dns_fields = @(Get-Fields 'Microsoft-Windows-DNS-Client' @(3006, 3008, 3010, 3011, 3018, 3020))
+    dns_fields = @(Get-Fields 'Microsoft-Windows-DNS-Client' @(
+        3006, 3008, 3010, 3011, 3018, 3020, 8043, 8044, 60101, 60102
+    ))
 }
 
 try {
