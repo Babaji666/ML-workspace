@@ -303,3 +303,71 @@ Proposed offline-only delivery requires separate owner approval.
 No audit subcategory, packet capture, firewall policy or loopback
 exemption was changed. There is no emergency rollback for this review.
 Retain the existing trial rollback procedure for earlier trial artifacts.
+
+### Offline-only candidate qualification
+
+The disposable Stage 9 candidate adds explicit offline verification before
+generation. The server checks interface, default-route and resolver state at
+readiness, before launch and before submitting each prompt. It checks every
+250 ms during execution and stops its dedicated Windows Job Object on a
+change or a missing observation. Readiness expires after 60 seconds before
+start, is tied to the server session, and must be verified again after a run.
+A second tab cannot bypass shared admission. A request whose tree exit
+cannot be confirmed keeps its durable reservation and requires recovery.
+Experiments and comparisons remain accessible with the network connected.
+
+Monitoring cannot enforce outbound isolation or guarantee that data stays
+local during reconnection. Use synthetic, non-confidential prompts in the
+qualification. Keep the network disconnected until the run reports the
+runtime has stopped, except for the explicit synthetic reconnect case.
+Disconnect Wi-Fi, unplug Ethernet, and disconnect active VPNs or virtual
+network links manually. The harness does not change any network settings.
+
+The following commands use the preinstalled candidate wheel and the
+previously verified model folder. They create unique disposable workspaces
+and write no owner-dashboard data. Run them in a normal PowerShell session
+after review. Allow about a minute for the monitor measurement and keep its
+console output. If a command fails, retain the results directory for review.
+
+```powershell
+Set-Location 'C:\AI\Projects\PERSONAL\ml-workspace\work\stage-7'
+$mlwTrialPython = (Resolve-Path '.cache/stage9-offline-candidate/runtime/Scripts/python.exe').Path
+$mlwTrialModels = Join-Path $env:USERPROFILE '.ollama\models'
+$mlwTrialRoot = Join-Path (Resolve-Path '.cache').Path ('stage9-owner-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $mlwTrialRoot | Out-Null
+& $mlwTrialPython -I scripts/qualify_lab_candidate.py --measure |
+    Tee-Object -FilePath (Join-Path $mlwTrialRoot 'monitor-offline.json')
+if ($LASTEXITCODE -ne 0) { throw 'Offline monitor acceptance failed. Keep the log for review.' }
+& $mlwTrialPython -I scripts/qualify_lab_candidate.py --models-dir $mlwTrialModels --output-dir (Join-Path $mlwTrialRoot 'inference') --manual-ui |
+    Tee-Object -FilePath (Join-Path $mlwTrialRoot 'inference-console.log')
+if ($LASTEXITCODE -ne 0) { throw 'Offline inference qualification failed. Keep the results.' }
+& $mlwTrialPython -I scripts/qualify_lab_candidate.py --models-dir $mlwTrialModels --output-dir (Join-Path $mlwTrialRoot 'reconnect') --reconnect |
+    Tee-Object -FilePath (Join-Path $mlwTrialRoot 'reconnect-console.log')
+```
+
+Reconnect only when the last command prints its instruction after a real
+streamed fragment. The harness records the independent Windows interface
+notification, application detection and confirmed exit. These are observed
+timestamps and do not establish the start of every possible outbound
+communication. Missing or late notification evidence is inconclusive.
+The qualification records observed Job Object CPU and peak host commit at
+sample time. These counters do not measure GPU memory.
+
+For emergency recovery, press Ctrl+C and retain the trial folder. The
+following commands target only runtime operation IDs recorded by these two
+disposable trials. Keep the network disconnected until cleanup completes.
+If no operation list exists, the harness had not attempted to start a runtime.
+
+```powershell
+foreach ($mlwTrialCase in @('inference', 'reconnect')) {
+    $mlwTrialFolder = Join-Path $mlwTrialRoot $mlwTrialCase
+    if (Test-Path -LiteralPath (Join-Path $mlwTrialFolder 'operations.json')) {
+        & $mlwTrialPython -I scripts/qualify_lab_candidate.py --recover $mlwTrialFolder
+        if ($LASTEXITCODE -ne 0) { throw 'Owned runtime exit unconfirmed. Keep the network disconnected.' }
+    }
+}
+```
+
+Native online isolation is still deferred. The native allowlist remains
+empty. The candidate requires completed qualification and explicit owner
+approval before any refresh of port 8010.

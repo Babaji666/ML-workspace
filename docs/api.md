@@ -216,3 +216,16 @@ Studio ownership is committed with a server-only log event and configuration
 in the same schema-5 transaction as the run. Restart recovery only sweeps
 unfinished Studio-owned runs. Verified artifacts, metrics and completed
 status publish together. The fitted artifact is opaque during inspection.
+
+### Laboratory offline readiness
+
+A development runtime configured for offline qualification advertises
+`offline_verification_required` from `GET /api/v1/lab/models`.
+`POST /api/v1/lab/offline/verify` returns a short-lived readiness token.
+Send it as `X-MLW-Offline` on `POST /api/v1/lab/experiments`.
+HTTP 409 reports incomplete verification, active execution or a pending
+recovery. Readiness can be replaced by a later verification in another tab.
+In-flight network invalidation emits a bounded NDJSON state frame and,
+after confirmed runtime exit, publishes the verified experiment evidence
+with state `network_interrupted`. Saved experiment and history access
+remains independent of generation readiness.

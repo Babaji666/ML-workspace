@@ -1262,3 +1262,42 @@ transition timestamps and any uncertainty. Preserve the existing
 15 ms Registry absolute target, its recorded small-load misses,
 the four-query Explorer budget and zero per-row artifact reads.
 Compare unchanged controls using the existing harness if touched.
+
+### 2026-12-10 — Offline Laboratory candidate and activation hold
+
+The implementation at `d9a7965` adds explicit offline readiness, continuous
+checks during execution, dedicated runtime cleanup, durable admission and
+accessible status messaging. The installed-wheel candidate is `cfa4be4`.
+The native allowlist remains empty. All previous issues and failed native
+trial evidence are preserved.
+
+- The final Python suite passed 213 tests with the archived fixtures
+  configured. Chromium passed 90 tests, including keyboard readiness and
+  axe checks at mobile and desktop widths in both themes. Ruff, TypeScript,
+  Prettier, offline wheel build and offline dependency checks passed.
+- The installed candidate refused online readiness with HTTP 409 and
+  persisted no experiment. The locally installed executable, Qwen manifest
+  and every referenced blob matched the qualified digests before any
+  generation. Eleven served files matched the installed bytes on loopback.
+- The disposable wheel rehearsal served `9205ff2`, then `cfa4be4`, then
+  `9205ff2` again. Both synthetic datasets survived byte-for-byte and schema
+  remained 5. The owner endpoint still reports matched build `9205ff2`.
+- Monitoring passed the connected-host latency and private-memory controls.
+  The installed wheel recorded 108 checks in 30 seconds, 47 ms p95 and
+  667,648 bytes incremental peak private commit. CPU exceeded the frozen
+  2% ceiling at 4.54% of one core. An earlier connected-host run measured
+  3.32%. Keep the threshold and record the offline measurement separately.
+- Candidate real-model streaming, physical reconnection and its timing,
+  forced deadline, crash, monitor failure, shared admission, actual runtime
+  resource use and manual dashboard comparison await the owner-run
+  disposable harness. The controlled transition, monitor-failure and
+  unconfirmed-termination regressions passed. Existing offline model
+  qualification retains the Japanese reference mismatch and the conservative
+  context-boundary result. It did not qualify a full 4,096-token input.
+- The Registry 15 ms absolute target and recorded small-load misses remain
+  open. Explorer query counts and artifact-read controls passed their
+  regression checks. No network or firewall setting was changed.
+
+Stop before activation. Review the CPU miss and collect the disconnected
+monitor measurement before proceeding with synthetic qualification.
+[Owner commands and emergency recovery](llm-laboratory.md#offline-only-candidate-qualification).
