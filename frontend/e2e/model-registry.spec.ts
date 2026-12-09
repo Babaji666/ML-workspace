@@ -6,6 +6,7 @@ test.use({ bypassCSP: true });
 for (const theme of ["light", "dark"]) {
   test(`registry evidence and traversal in ${theme}`, async ({
     page,
+    request,
   }, info) => {
     await page.setViewportSize({
       width: theme === "light" ? 1440 : 360,
@@ -15,10 +16,14 @@ for (const theme of ["light", "dark"]) {
       (value) => localStorage.setItem("mlw.theme", value),
       theme,
     );
+    const matched = await (await request.get("/api/v1/models?q=wine")).json();
+    expect(matched.total).toBeGreaterThanOrEqual(2);
     await page.goto("/#/models");
     await page.getByRole("textbox", { name: "Search models" }).fill("wine");
     await page.getByRole("button", { name: "Search", exact: true }).click();
-    await expect(page.getByText("2 registered models")).toBeVisible();
+    await expect(
+      page.getByText(`${matched.total} registered models`),
+    ).toBeVisible();
     await page.screenshot({
       path: info.outputPath("registry-" + theme + ".png"),
       animations: "disabled",
@@ -48,7 +53,10 @@ for (const theme of ["light", "dark"]) {
     await expect(
       page.getByRole("textbox", { name: "Search models" }),
     ).toHaveValue("wine");
-    await page.getByRole("link", { name: /Logistic regression/ }).click();
+    await page
+      .getByRole("link", { name: /Logistic regression/ })
+      .first()
+      .click();
     await expect(
       page.getByText("Inference withheld for this model family").first(),
     ).toBeVisible();

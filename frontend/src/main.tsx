@@ -94,6 +94,12 @@ function Dashboard() {
       };
       const oldPair = comparisonPair(event.oldURL);
       if (oldPair && oldPair === comparisonPair(event.newURL)) return;
+      const oldModel = new URL(event.oldURL).hash.split("?")[0];
+      if (
+        oldModel.startsWith("#/models/") &&
+        oldModel === new URL(event.newURL).hash.split("?")[0]
+      )
+        return;
       const oldRun = artifactRun(event.oldURL);
       if (oldRun && oldRun === artifactRun(event.newURL)) return;
       setMobile(false);
