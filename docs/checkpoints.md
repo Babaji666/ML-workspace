@@ -888,3 +888,26 @@ e2efaf9. Viewport screenshots in both themes at 360 and 1440 pixels are in
 the ignored .cache/stage7-completion/live folder. Stage 6 evaluation, the
 named candidate deferrals, worker activation and wide-data qualification
 remain open. Stage 7.5 planning is the next task after owner review.
+
+
+## 2026-12-09 — Stage 7.5 Model Registry and Explainability
+
+The initial test failed because the registry API did not exist. Pre-edit
+controls used 200, 1,000 and 10,000 disposable registered runs. First-page
+bands were set at 6, 8 and 12 ms. Playground, Predictions, model detail and
+decision path bands were 9, 7, 14 and 14 ms, respectively. The first registry
+query exceeded the 10,000-entry band. Paging before projecting metadata
+brought the representative p95 observations to 3.15, 4.11 and 11.65 ms.
+
+The registry derives stable references from completed run, artifact name
+and registered binary digest. The list reads metadata with two SQL selects.
+Qualified tree explanations reuse verified validation features and the
+same traversal used for inference. Existing binary artifacts and stored
+source stay opaque during registry and explanation requests. The fitted
+tree path, held-out exclusion, shared admission and metadata-only listing
+have focused regression coverage.
+
+Training Studio depends on using ordinary tracked runs, declaring recipe and
+dataset version, and registering required fitted artifacts before completion.
+Profile worker activation retains its existing qualification gates. All
+26 issue records and open performance or evaluation criteria are retained.

@@ -202,9 +202,13 @@ export function Explorer({
     limit: String(limit),
   });
   if (status) filters.set("status", status);
+  const modelFilters = new URLSearchParams();
   for (const k of ["experiment_id", "dataset_version_id", "parent_run_id"]) {
     const value = params.get(k);
-    if (value) filters.set(k, value);
+    if (value) {
+      filters.set(k, value);
+      if (k !== "parent_run_id") modelFilters.set(k, value);
+    }
   }
   const { data, error } = useData<Page<Run>>("/runs?" + filters, revision);
   const latest = useData<Page<Dataset>>("/dataset-versions?limit=1", revision);
@@ -304,6 +308,9 @@ export function Explorer({
           ) && (
             <div className="scoped-filter">
               Showing linked runs <a href="#/runs">Clear filter ×</a>
+              {modelFilters.size > 0 && (
+                <a href={"#/models?" + modelFilters}>View fitted models</a>
+              )}
             </div>
           )}
           {error ? (

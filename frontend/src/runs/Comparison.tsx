@@ -98,6 +98,12 @@ function RunPicker({ side, value, other, choose, selected }: PickProps) {
               <a href={runHref(value)} className="rv-textlink">
                 View run ↗
               </a>
+              <a
+                href={"#/models?run_id=" + encodeURIComponent(value)}
+                className="rv-textlink"
+              >
+                Fitted models
+              </a>
               <a href={runTab(value, "predictions")} className="rv-textlink">
                 Prediction Explorer
               </a>

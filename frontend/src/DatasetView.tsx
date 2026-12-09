@@ -278,6 +278,12 @@ export function DatasetView({
               <Icon name="flask" size={16} />
               View linked runs
             </a>
+            <a
+              className="button"
+              href={"#/models?dataset_version_id=" + encodeURIComponent(id)}
+            >
+              View fitted models
+            </a>
             <a className="button" href={"/api/v1" + path + "/content"} download>
               <Icon name="data" size={16} />
               Download snapshot

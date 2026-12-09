@@ -3,6 +3,7 @@ import { wrapFocus } from "./focus";
 import "@fontsource-variable/dm-sans/wght.css";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { ModelRegistry } from "./ModelRegistry";
 import { Catalog } from "./Catalog";
 import { Explorer } from "./Explorer";
 import { Help } from "./Help";
@@ -22,6 +23,7 @@ const sections = [
   { id: "runs", label: "Run explorer", icon: "telescope" },
   { id: "experiments", label: "Experiments", icon: "layers" },
   { id: "datasets", label: "Datasets", icon: "data" },
+  { id: "models", label: "Model Registry", icon: "layers" },
   { id: "compare", label: "Compare runs", icon: "compare" },
   { id: "help", label: "Help center", icon: "book" },
   { id: "qa", label: "Workspace Q&A", icon: "chat" },
@@ -126,7 +128,9 @@ function Dashboard() {
     };
   }, [mobile]);
   const [path, qs = ""] = hash.replace(/^#\/?/, "").split("?"),
-    [section = "runs", encodedId] = path.split("/").filter(Boolean);
+    [section = "runs", encodedId, encodedModel] = path
+      .split("/")
+      .filter(Boolean);
   const params = new URLSearchParams(qs);
   let id = encodedId;
   try {
@@ -237,7 +241,7 @@ function Dashboard() {
           <div className="nav-group">Workspace</div>
           {sections.slice(0, 3).map(nav)}
           <div className="nav-group secondary-group">Model analysis</div>
-          {nav(sections[3])}
+          {sections.slice(3, 5).map(nav)}
           {selected && (
             <section className="selected-run-nav">
               <div className="nav-group">Selected run</div>
@@ -268,7 +272,7 @@ function Dashboard() {
             </section>
           )}
           <div className="nav-group secondary-group">Resources</div>
-          {sections.slice(4).map(nav)}
+          {sections.slice(5).map(nav)}
         </nav>
         <div className="sidebar-foot">
           <span className="local-icon">
@@ -408,6 +412,13 @@ function Dashboard() {
                 params={params}
               />
             )
+          ) : section === "models" ? (
+            <ModelRegistry
+              id={id}
+              name={encodedModel}
+              params={params}
+              revision={revision}
+            />
           ) : section === "compare" ? (
             <Comparison
               key={revision}

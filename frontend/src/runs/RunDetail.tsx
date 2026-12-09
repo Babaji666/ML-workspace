@@ -592,6 +592,12 @@ function LoadedRun({
           <Copy text={run.id} name="Copy run ID" />
           <a
             className="rv-button"
+            href={"#/models?run_id=" + encodeURIComponent(run.id)}
+          >
+            Fitted models
+          </a>
+          <a
+            className="rv-button"
             href={"#/qa?run=" + encodeURIComponent(run.id)}
           >
             Ask about this run
