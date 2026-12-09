@@ -143,8 +143,10 @@ implementation plan and owner approval. Extend Training Studio and the
 Model Registry with task-aware contracts that can support different
 model families and qualified training backends.
 
-- Qualify LoRA first with frozen base weights. Consider QLoRA after
-  hardware, quantization and runtime compatibility are verified.
+- Prefer QLoRA for memory-efficient fine-tuning after qualifying the
+  hardware, quantization and runtime together. Retain standard LoRA
+  with frozen base weights as the reference implementation and as the
+  fallback when QLoRA cannot be qualified.
 - Version instruction-training data and preserve split membership. Record
   the base model, tokenizer, recipe, environment and adapter identities.
 - Derive trainable parameter counts from the configured model. Record
@@ -160,6 +162,7 @@ model families and qualified training backends.
 
 The supplied interface and parameter examples are design references.
 This proposal authorizes documentation only.
+
 ## Time planning
 
 The earlier 100–150 hour estimate is an optimistic planning range for a tightly constrained release. Reserve an additional 30–50% for learning, packaging, debugging, and revision. The calendar depends on available weekly hours. Update the estimate after Stage 2 using actual time spent.
