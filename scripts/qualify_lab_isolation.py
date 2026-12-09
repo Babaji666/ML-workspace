@@ -95,22 +95,59 @@ def firewall(name, sid, *, create):
         )
 
 
-def verify_policy(name, sid):
+def normalized_ranges(values):
+    """Read explicit address intervals without accepting aliases or broadening coverage."""
+    if isinstance(values, dict):
+        if (
+            set(values) != {"value", "Count"}
+            or not isinstance(values["value"], list)
+            or type(values["Count"]) is not int
+            or values["Count"] != len(values["value"])
+        ):
+            raise ValueError("Unexpected Windows address array wrapper.")
+        values = values["value"]
+    if not isinstance(values, (list, tuple)) or not values:
+        raise ValueError("Expected an explicit Windows address array.")
+    ranges = set()
+    for value in values:
+        if not isinstance(value, str) or "%" in value:
+            raise ValueError("Expected an unscoped IP address, network or range.")
+        if "-" in value:
+            first, last = map(ipaddress.ip_address, value.split("-", 1))
+        elif "/" in value:
+            network = ipaddress.ip_network(value)
+            first, last = network.network_address, network.broadcast_address
+        else:
+            first = last = ipaddress.ip_address(value)
+        if first.version != last.version or int(first) > int(last):
+            raise ValueError("Invalid Windows address interval.")
+        ranges.add((first, last))
+    return ranges
+
+
+def verify_policy(name, sid, *, diagnostics=None):
     state = json.loads(
         ps(
             f"$r=Get-NetFirewallRule -PolicyStore ActiveStore -Name '{name}';"
             "$a=$r | Get-NetFirewallApplicationFilter; $n=$r | Get-NetFirewallAddressFilter;"
+            "if (@($r).Count -ne 1 -or @($a).Count -ne 1 -or @($n).Count -ne 1) "
+            "{throw 'Expected one trial rule and its associated filters.'};"
             "[pscustomobject]@{package=$a.Package;enabled=$r.Enabled.ToString();"
             "direction=$r.Direction.ToString();action=$r.Action.ToString();"
-            "remote=$n.RemoteAddress;"
+            "remote=@($n.RemoteAddress | ForEach-Object {[string]$_});"
+            "remote_provider=$n.RemoteAddress;"
             "disabled_profiles=@(Get-NetFirewallProfile -PolicyStore ActiveStore | "
             "Where-Object Enabled -ne True | Select-Object -ExpandProperty Name)} "
-            "| ConvertTo-Json -Compress"
+            "| ConvertTo-Json -Compress -Depth 6"
         )
     )
 
-    def ranges(values):
-        return {tuple(ipaddress.ip_address(part) for part in value.split("-")) for value in values}
+    if diagnostics is not None:
+        diagnostics["policy_observation"] = state
+    try:
+        remote = normalized_ranges(state["remote"])
+    except ValueError as error:
+        raise RuntimeError("The active rule returned an invalid address filter.") from error
 
     if (
         state["package"] != sid
@@ -118,7 +155,7 @@ def verify_policy(name, sid):
         or state["enabled"] != "True"
         or state["direction"] != "Outbound"
         or state["action"] != "Block"
-        or ranges(state["remote"]) != ranges(RANGES)
+        or remote != normalized_ranges(RANGES)
     ):
         raise RuntimeError("The package-scoped rule did not verify in the active policy.")
     return state
@@ -510,7 +547,9 @@ def run_trial(root, results):
             )
             env = environment(runtime, scratch, models)
             firewall(name, sid_string, create=True)
-            results.report["effective_policy"] = verify_policy(name, sid_string)
+            results.report["effective_policy"] = verify_policy(
+                name, sid_string, diagnostics=results.report
+            )
             exemption("-a", sid_string)
             with (results.folder / "loopback.log").open("wb") as log:
                 helper = subprocess.Popen(

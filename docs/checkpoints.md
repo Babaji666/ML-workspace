@@ -1164,3 +1164,27 @@ generation if the effective policy, required loopback traffic,
 IPv4/IPv6/DNS probes or descendant identity cannot be verified.
 The persistent owner workspace and existing Ollama service stay outside
 the sandbox. The live model allowlist remains empty.
+
+### Stage 9 address-filter serialization correction
+
+The elevated owner trial stopped before generation with
+`ValueError: 'value' does not appear to be an IPv4 or IPv6 address`.
+Windows PowerShell 5.1 reproduced the same traceback from a serialized
+address array wrapped in an object with `value` and `Count` keys.
+The failed run did not save the original policy object. A read-only
+Windows Firewall COM query supplied representative IPv4 dotted-netmask
+and IPv6 prefix and range strings. The exact trial rule was already
+removed when inspected.
+
+The verifier now projects explicit address strings and normalizes only
+valid address intervals. It records the policy observation before
+checking exact coverage, sandbox identity and filter settings. Wrapped
+arrays with invalid counts, named address aliases, mixed-family ranges
+and changed coverage still fail closed. Seven focused tests passed.
+
+Read-only cleanup checks found no matching rule in ActiveStore or
+PersistentStore, no SID in the loopback exemptions, no AppContainer
+profile or registry mapping, no scratch directory and no live trial
+Job Objects. No listener remained on 11439. The separately managed
+Ollama listener on 11434 remained PID 9652. No elevated rollback was
+required. The corrected elevated run is still pending.

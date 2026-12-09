@@ -58,3 +58,46 @@ def test_policy_check_rejects_shared_scope_and_rollback_rejects_foreign_identity
     record.write_text(json.dumps({"operation": "0" * 32, "name": "Unrelated"}), encoding="utf-8")
     with pytest.raises(ValueError, match="identity"):
         trial.rollback(record)
+
+
+def test_windows_powershell_wrapped_address_array_preserves_exact_scope(trial, monkeypatch):
+    raw = trial.ps(
+        "$remote=Write-Output -NoEnumerate ([string[]]@('0.0.0.0-127.0.0.0',"
+        "'127.0.0.2-255.255.255.255','::2-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff'));"
+        "[pscustomobject]@{package='sandbox';enabled='True';direction='Outbound';"
+        "action='Block';disabled_profiles=@();remote=$remote} | ConvertTo-Json -Compress -Depth 6"
+    )
+    payload = json.loads(raw)
+    assert payload["remote"] == {"value": list(trial.RANGES), "Count": 3}
+    monkeypatch.setattr(trial, "ps", lambda _: raw)
+    trial.verify_policy("trial", "sandbox")
+
+    payload["remote"]["Count"] = 2
+    monkeypatch.setattr(trial, "ps", lambda _: json.dumps(payload))
+    with pytest.raises(RuntimeError, match="invalid address filter"):
+        trial.verify_policy("trial", "sandbox")
+
+
+def test_windows_address_forms_keep_exact_bounds(trial):
+    actual_forms = ["127.0.0.0/255.0.0.0", "::/127", "::2-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"]
+    explicit = ["127.0.0.0-127.255.255.255", "::-::1", trial.RANGES[2]]
+    assert trial.normalized_ranges(actual_forms) == trial.normalized_ranges(explicit)
+    for invalid in ("Any", "LocalSubnet", "::1%7", "10.0.0.0-::1", "127.0.0.1-127.0.0.0"):
+        with pytest.raises(ValueError):
+            trial.normalized_ranges([invalid])
+
+
+def test_changed_coverage_is_rejected_and_recorded(trial, monkeypatch):
+    payload = {
+        "package": "sandbox",
+        "disabled_profiles": [],
+        "enabled": "True",
+        "direction": "Outbound",
+        "action": "Block",
+        "remote": [*trial.RANGES, "127.0.0.1"],
+    }
+    monkeypatch.setattr(trial, "ps", lambda _: json.dumps(payload))
+    diagnostics = {}
+    with pytest.raises(RuntimeError, match="did not verify"):
+        trial.verify_policy("trial", "sandbox", diagnostics=diagnostics)
+    assert diagnostics["policy_observation"] == payload
