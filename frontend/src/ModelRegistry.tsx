@@ -324,7 +324,15 @@ function Detail({
               <Fields
                 values={Object.fromEntries(
                   [
-                    ["Recorded predictions", model.capabilities.predictions],
+                    [
+                      "Recorded predictions",
+                      model.studio_evaluation
+                        ? {
+                            state: "Recorded in Studio evaluation",
+                            reason: null,
+                          }
+                        : model.capabilities.predictions,
+                    ],
                     ["Interactive inference", model.capabilities.inference],
                     ["Decision path", model.capabilities.decision_path],
                   ].map(([label, value]) => {

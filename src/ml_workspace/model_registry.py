@@ -5,6 +5,7 @@ from ml_workspace.errors import IntegrityFailure, InvalidInput, NotFound
 from ml_workspace.playground_models import inference_artifact_names, prepare_model
 from ml_workspace.prediction_explorer import load_predictions
 from ml_workspace.predictions import PREDICTIONS_ARTIFACT
+from ml_workspace.studio_recipes import EVIDENCE_NAME
 
 # The historical publication convention is data in this projection. Additional
 # reviewed registration formats can be recognized without adding an evaluator.
@@ -118,7 +119,9 @@ def inspect_model(service, run_id, name, row_index=None):
     item = model_entry(service, run_id, name)
     run = service.run(
         run_id,
-        artifact_names=tuple(dict.fromkeys((*inference_artifact_names(), PREDICTIONS_ARTIFACT))),
+        artifact_names=tuple(
+            dict.fromkeys((*inference_artifact_names(), PREDICTIONS_ARTIFACT, EVIDENCE_NAME))
+        ),
     )
     registered = {artifact["name"]: artifact for artifact in run["artifacts"]}
     try:
@@ -166,7 +169,8 @@ def inspect_model(service, run_id, name, row_index=None):
     return {
         **item,
         "metrics": run["metrics"],
-        "studio_evaluation": "studio.config.v1" in run["parameters"],
+        "studio_evaluation": EVIDENCE_NAME in registered
+        and "studio.config.v1" in run["parameters"],
         "capabilities": {
             "predictions": predictions,
             "inference": inference,
