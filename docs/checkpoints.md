@@ -1217,3 +1217,14 @@ bounded and retain missing report states and exit codes. The 15 focused
 tests passed. No elevated policy or generation was exercised in this
 correction. The earlier elevated run remains a failed isolation trial
 and live generation stays disabled.
+
+### Stage 9 native telemetry groundwork
+
+The read-only inventory confirmed the WFP 5157 and DNS Client event
+schemas. The current Windows token could not read Pktmon state or the
+connection audit setting. Effective encrypted DNS transport, event
+continuity, interface coverage and dual-stack UDP controls are still
+unqualified. Added isolated evidence checks with focused regressions.
+The existing isolation trial and production generation gate remain
+unchanged. No elevated execution, system configuration change or
+owner refresh took place.

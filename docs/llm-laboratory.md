@@ -203,3 +203,56 @@ rollback file was created, the script did not reach policy installation.
 Leave existing firewall settings in place. Send the results folder for
 review even on a failure. The script cannot activate live generation
 or refresh port 8010.
+
+### Observable UDP and DNS evidence preflight
+
+The read-only preflight inventories Pktmon state, the connection-level
+audit setting, and native WFP and DNS event schemas. It neither starts
+a capture nor changes audit policy. On Windows build 26300 the
+unelevated Pktmon status and filter queries returned Access Denied,
+and auditpol could not read the subcategory without privilege. The
+native event schemas were readable. WFP 5157 exposes process, addresses,
+ports and filter runtime ID. DNS Client event 3010 version 1 exposes
+the query name and client PID. That schema does not prove a query to
+encrypted transport link. The host has twelve DoH catalog entries
+with auto-upgrade off. That is inventory evidence only.
+
+For owner review, the read-only administrator preflight is:
+
+```powershell
+Set-Location 'C:\AI\Projects\PERSONAL\ml-workspace\work\stage-7'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\inspect_lab_telemetry.ps1
+```
+
+The evidence helpers are isolated from the production runtime and
+tested with fixtures. The existing isolation harness is unchanged.
+There is no command to start elevated telemetry in this checkpoint.
+A native collector must be separately qualified before its records
+can be fed to the evidence checks.
+
+Use connection-level failure auditing first. If authorized, bracket the
+restricted test with two sets of positive UDP controls to explicit
+IPv4 and IPv6 endpoints. Verify nonce-matched replies and expected NIC
+egress. Measure capture and event volume with controls before proceeding.
+Use exact test addresses and ports, and select only the verified egress
+components. A proposed initial budget is one 16 MiB ETL, 128-byte packet
+snapshots, and a 60-second active observation window. Invalidate a run
+on rollover, dropped events, missed control packets or changed interface,
+route or resolver settings. These are provisional containment limits,
+not measured performance claims.
+
+Brokered DNS requires synthetic query names, uncached controls and an
+attributable query-to-transport link. Match the DNS Client query and
+client PID, any resolver broker, and the relevant transport decision
+and interface view. Do not infer encrypted DNS absence from packet port
+alone or query status alone. If the necessary attribution is unavailable
+without a broad capture or additional infrastructure, leave the native
+gate closed and review offline-only execution separately.
+
+Record audit subcategory values, Pktmon status and named filters before
+an approved run. Refuse existing capture sessions. On failure or exit,
+stop only the trial capture, remove only the trial's named filters, and
+restore the exact changed audit subcategory values. Compare before and
+after inventory. Use the existing isolation trial rollback file only for
+resources created by that trial. If restoration cannot be verified,
+leave generation gated and report the specific residual setting.
