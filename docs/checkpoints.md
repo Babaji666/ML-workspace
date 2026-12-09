@@ -1301,3 +1301,23 @@ trial evidence are preserved.
 Stop before activation. Review the CPU miss and collect the disconnected
 monitor measurement before proceeding with synthetic qualification.
 [Owner commands and emergency recovery](llm-laboratory.md#offline-only-candidate-qualification).
+
+### 2026-12-10 — Bounded offline monitor correction
+
+Installed candidate a777872 retained the adapter capacity, serialized probes on
+one worker and isolated late replies. Default routes reject readiness early.
+Every potentially permitted sample still reads interfaces, resolver addresses
+and routes. The compact Laboratory distinguishes model qualification from
+readiness. Quantization comes from the prior digest-bound offline probe.
+
+Connected installed-wheel control only, 119 samples in 30.045 seconds after
+30 seconds at rest, 0.209% of one logical core, 94,208 bytes incremental
+sampled peak private commit and 1.852 ms p95. Build identity matched, schema
+5, native generation disabled, HTTP 409 on connected verification. 19 focused
+Python tests and three Chromium tests passed. Build, Ruff and offline dependency
+checks passed. The previous 4.54% failure remains recorded above.
+
+[Disconnected measurement and recovery](llm-laboratory.md#offline-only-candidate-qualification)
+are pending. Stop if the full offline path exceeds any frozen threshold.
+Real-model lifecycle, physical transition, consolidated regression and updated
+rollback rehearsal remain gated. No owner refresh.

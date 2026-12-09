@@ -331,13 +331,17 @@ console output. If a command fails, retain the results directory for review.
 
 ```powershell
 Set-Location 'C:\AI\Projects\PERSONAL\ml-workspace\work\stage-7'
-$mlwTrialPython = (Resolve-Path '.cache/stage9-offline-candidate/runtime/Scripts/python.exe').Path
+$mlwTrialPython = (Resolve-Path '.cache/stage9-monitor-review/runtime/Scripts/python.exe').Path
 $mlwTrialModels = Join-Path $env:USERPROFILE '.ollama\models'
 $mlwTrialRoot = Join-Path (Resolve-Path '.cache').Path ('stage9-owner-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $mlwTrialRoot | Out-Null
 & $mlwTrialPython -I scripts/qualify_lab_candidate.py --measure |
     Tee-Object -FilePath (Join-Path $mlwTrialRoot 'monitor-offline.json')
 if ($LASTEXITCODE -ne 0) { throw 'Offline monitor acceptance failed. Keep the log for review.' }
+$observed = Get-Content -Raw (Join-Path $mlwTrialRoot 'monitor-offline.json') | ConvertFrom-Json
+if ($observed.connected_states.Count -ne 1 -or $observed.connected_states[0] -ne $false -or $observed.seconds -lt 30) {
+    throw 'Disconnected monitor measurement is incomplete. Stop for review.'
+}
 & $mlwTrialPython -I scripts/qualify_lab_candidate.py --models-dir $mlwTrialModels --output-dir (Join-Path $mlwTrialRoot 'inference') --manual-ui |
     Tee-Object -FilePath (Join-Path $mlwTrialRoot 'inference-console.log')
 if ($LASTEXITCODE -ne 0) { throw 'Offline inference qualification failed. Keep the results.' }
