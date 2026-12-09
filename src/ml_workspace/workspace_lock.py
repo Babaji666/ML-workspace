@@ -10,9 +10,9 @@ from ml_workspace.errors import Conflict
 
 
 @contextmanager
-def serve_lock(root: Path) -> Iterator[None]:
+def serve_lock(root: Path, *, name: str = ".serve.lock") -> Iterator[None]:
     # Keep the file in place. Closing the handle releases the OS lock even on process exit.
-    with (root / ".serve.lock").open("a+b") as handle:
+    with (root / name).open("a+b") as handle:
         handle.seek(0)
         try:
             if os.name == "nt":

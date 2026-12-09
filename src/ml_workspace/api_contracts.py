@@ -523,6 +523,7 @@ class RegistryInference(ModelAvailable):
 
 
 class ModelDetail(ModelRegistration):
+    studio_evaluation: bool
     metrics: dict[str, float]
     capabilities: dict[str, RegistryCapability]
     prediction_artifact: Artifact | None
@@ -564,3 +565,79 @@ def registry_responses(model):
         responses[code] = {"model": PlaygroundError}
     responses[429]["headers"] = {"Retry-After": {"schema": {"type": "string"}}}
     return responses
+
+
+class StudioRule(TypedDict):
+    label: str
+    default: int
+    min: int
+    max: int
+
+
+class StudioRecipe(TypedDict):
+    label: str
+    preprocessing: str
+    history: bool
+    parameters: dict[str, StudioRule]
+
+
+class StudioRecipes(TypedDict):
+    enabled: bool
+    task: Literal["classification"]
+    recipes: dict[str, StudioRecipe]
+
+
+class StudioColumns(TypedDict):
+    columns: list[str]
+
+
+class StudioJob(TypedDict):
+    run_id: str
+    phase: Literal[
+        "running",
+        "validating",
+        "fitting",
+        "evaluating",
+        "epoch",
+        "cancelling",
+        "failed",
+        "cancelled",
+        "completed",
+    ]
+    detail: NotRequired[str]
+    elapsed_seconds: NotRequired[float]
+    counts: NotRequired[dict[str, int]]
+    epochs: NotRequired[list[dict[str, int | float]]]
+    epoch: NotRequired[int]
+    training_accuracy: NotRequired[float]
+    validation_accuracy: NotRequired[float]
+    training_loss: NotRequired[float]
+    validation_loss: NotRequired[float]
+
+
+class StudioPrediction(TypedDict):
+    index: int
+    observed: str
+    predicted: str
+    probabilities: list[float]
+
+
+class StudioEvaluation(TypedDict):
+    schema_version: Literal[1]
+    task: Literal["classification"]
+    recipe: str
+    recipe_revision: int
+    preprocessing: str
+    features: list[str]
+    target: str
+    seed: int
+    parameters: dict[str, int]
+    classes: list[str]
+    split: dict[str, list[int]]
+    metrics: dict[str, float]
+    predictions: list[StudioPrediction]
+    environment: dict[str, str]
+    run_id: str
+    dataset_digest: str
+    model_digest: str
+    history: NotRequired[dict[str, object]]

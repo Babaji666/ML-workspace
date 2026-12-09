@@ -227,7 +227,7 @@ def _private_bytes(process_handle=None) -> int:
 
 
 @contextmanager
-def _worker_job(process, memory: int):
+def _worker_job(process, memory: int, *, single_process: bool = False):
     """Windows owns the per-worker memory ceiling and reaps it on parent loss."""
     from ctypes import wintypes
 
@@ -274,6 +274,10 @@ def _worker_job(process, memory: int):
         limits = ExtendedLimits()
         limits.basic.flags = 0x2000 | 0x100  # Kill on job close and cap process memory.
         limits.process_memory = memory
+        if single_process:
+            limits.basic.flags |= 0x8 | 0x200  # Active-process and aggregate job commit limits.
+            limits.basic.active_processes = 1
+            limits.job_memory = memory
         if not (
             kernel.SetInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits))
             and kernel.AssignProcessToJobObject(job, process.sentinel)

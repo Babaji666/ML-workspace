@@ -53,11 +53,15 @@ def test_openapi_catalog_documents_all_success_shapes(tmp_path):
     blanks = set()
     for path, operations in app.openapi()["paths"].items():
         for method, operation in operations.items():
-            success = operation["responses"].get("200") or operation["responses"]["201"]
+            success = (
+                operation["responses"].get("200")
+                or operation["responses"].get("201")
+                or operation["responses"]["202"]
+            )
             content = success.get("content", {})
             if content.get("application/json", {}).get("schema") == {}:
                 blanks.add((method, path))
     assert not blanks
     assert (
-        sum(map(len, app.openapi()["paths"].values())) == 35
-    )  # The published catalog includes storage/check and three Model Registry operations.
+        sum(map(len, app.openapi()["paths"].values())) == 41
+    )  # The catalog includes storage, Model Registry and Training Studio operations.

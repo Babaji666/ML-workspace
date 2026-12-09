@@ -64,6 +64,7 @@ from ml_workspace.playground import Playground
 from ml_workspace.prediction_explorer import load_predictions
 from ml_workspace.service import WorkspaceService
 from ml_workspace.storage import MAX_UPLOAD_BYTES, Workspace
+from ml_workspace.studio import Studio, mount_studio
 
 logger = logging.getLogger(__name__)
 
@@ -163,7 +164,9 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     runner = LocalRunner(local_port)
     explorer = WorkspaceExplorer(service)
     playground = Playground(service)
+    studio = Studio(workspace, service, local_port)
     app = FastAPI(
+        lifespan=studio.lifespan,
         title="ML Workspace",
         version=installed_version,
         max_body_size=MAX_UPLOAD_BYTES + 1024 * 1024,
@@ -214,6 +217,8 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
         return JSONResponse(
             status_code=500, content={"detail": "Workspace storage operation failed."}
         )
+
+    mount_studio(app, studio)
 
     @app.get("/api/v1/build", responses=json_responses(BuildResponse, no_store=True))
     def build_information():

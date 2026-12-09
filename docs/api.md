@@ -192,3 +192,27 @@ The initial fitted-artifact recognition rule covers the historical
 verification. Training Studio can publish fitted artifacts through ordinary
 tracked runs and use the completed run's artifact registration for discovery.
 Future registered formats and numerical adapters use separate contracts.
+
+
+### Training Studio
+
+The installed Windows ML runtime admits one Studio job with no queue.
+`GET /api/v1/studio/recipes` declares recipe controls and runtime availability.
+`GET /api/v1/studio/datasets/{version_id}/columns` returns the ordered CSV header.
+`POST /api/v1/studio/jobs` accepts a UUID operation ID, dataset version,
+experiment, recipe, target, ordered features, seed and recipe parameters.
+Retry the same body and ID after losing a response. A conflicting operation
+or a saturated Studio receives 409.
+
+`GET /api/v1/studio/jobs/{operation}` reports observed phases and completed
+epochs. `POST /api/v1/studio/jobs/{operation}/cancel` is idempotent. If
+completion wins the race, the recorded result remains complete. After
+completion, `GET /api/v1/studio/jobs/{operation}/evaluation` serves the
+digest-bound Studio evidence with original class names, exact partitions and
+ordered validation predictions. Studio results use their versioned row view.
+Historical prediction and rerun contracts retain their established scope.
+
+Studio ownership is committed with a server-only log event and configuration
+in the same schema-5 transaction as the run. Restart recovery only sweeps
+unfinished Studio-owned runs. Verified artifacts, metrics and completed
+status publish together. The fitted artifact is opaque during inspection.

@@ -34,7 +34,12 @@ def entry(row) -> dict:
     name, digest, size = (item.pop(key) for key in ("name", "digest", "size_bytes"))
     recorded = json.loads(item.pop("recorded_model") or "null")
     item["label"] = (
-        {"tree": "Decision tree", "logistic": "Logistic regression"}.get(recorded, recorded)
+        {
+            "tree": "Decision tree",
+            "logistic": "Logistic regression",
+            "decision-tree": "Decision tree",
+            "sgd": "SGD classifier (log loss)",
+        }.get(recorded, recorded)
         if isinstance(recorded, str)
         else name
     )
@@ -161,6 +166,7 @@ def inspect_model(service, run_id, name, row_index=None):
     return {
         **item,
         "metrics": run["metrics"],
+        "studio_evaluation": "studio.config.v1" in run["parameters"],
         "capabilities": {
             "predictions": predictions,
             "inference": inference,

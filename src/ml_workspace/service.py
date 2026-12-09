@@ -9,6 +9,8 @@ from ml_workspace.database import Database
 from ml_workspace.errors import Conflict, InvalidInput, NotFound
 from ml_workspace.storage import BlobStore, DamagedBlob, MissingBlob, Workspace
 
+STUDIO_KEY = "studio.config.v1"
+
 
 def timestamp() -> str:
     return datetime.now(UTC).isoformat()
@@ -220,6 +222,8 @@ class WorkspaceService:
         return {"items": items, "total": total, "offset": offset, "limit": limit}
 
     def log_values(self, run_id: str, parameters: dict, metrics: dict) -> dict:
+        if any(name.startswith("studio.") for name in parameters):
+            raise InvalidInput("Studio parameters are reserved for Training Studio.")
         with self.database.connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             self._require_running(connection, run_id)
@@ -316,6 +320,11 @@ class WorkspaceService:
             raise NotFound("Run does not exist.")
         if row["status"] != "RUNNING":
             raise Conflict("Run has finished. Create a new run to record new results.")
+        if connection.execute(
+            "SELECT 1 FROM run_logs WHERE run_id=? AND event_id='studio.claim'",
+            (run_id,),
+        ).fetchone():
+            raise Conflict("Training Studio owns this run.")
 
     def save_artifact(self, run_id: str, name: str, source: BinaryIO) -> dict:
         with self.database.connect() as connection:
