@@ -3,6 +3,7 @@ from pydantic import ValidationError
 
 from ml_workspace.llm_contracts import (
     GenerateRequest,
+    encode,
     evaluate_answer,
     inspect_prompt,
     prompt_digest,
@@ -223,3 +224,30 @@ def test_ollama_refuses_occupied_port_without_connecting(monkeypatch):
             with runtime.start_server(uuid4().hex, threading.Event()):
                 pytest.fail("Conflicting listener was accepted.")
         assert other.getsockname()[1] > 0
+
+
+def test_ollama_checks_embedded_registry_manifest_identity(tmp_path):
+    import hashlib
+
+    from ml_workspace.llm_ollama import Ollama
+
+    root = tmp_path / "models"
+    manifest = root / "manifests/registry.ollama.ai/library/example/1"
+    manifest.parent.mkdir(parents=True)
+    (root / "blobs").mkdir()
+
+    def blob(content, media_type):
+        digest = hashlib.sha256(content).hexdigest()
+        (root / "blobs" / ("sha256-" + digest)).write_bytes(content)
+        return {"digest": "sha256:" + digest, "size": len(content), "mediaType": media_type}
+
+    config = blob(b"{}", "application/vnd.docker.container.image.v1+json")
+    weights = blob(b"weights", "application/vnd.ollama.image.model")
+    source = {"schemaVersion": 2, "config": config, "layers": [weights]}
+    origin = blob(encode(source), "application/vnd.docker.distribution.manifest.v2+json")
+    manifest.write_bytes(encode(source | {"layers": [weights, origin]}))
+    adapter = Ollama()
+    adapter.models_root = root
+    assert adapter.discover()[0]["digest"] == origin["digest"][7:]
+    manifest.write_bytes(encode(source | {"layers": [weights | {"mediaType": "other"}, origin]}))
+    assert adapter.discover() == []

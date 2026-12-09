@@ -88,7 +88,7 @@ class Ollama:
                     continue
                 if not all(self.has_local_blob(layer) for layer in [manifest["config"], *layers]):
                     continue
-                digest = sha256(path)
+                digest = self.manifest_identity(path, manifest)
                 result.append(
                     {
                         "name": path.parent.name + ":" + path.name,
@@ -99,6 +99,23 @@ class Ollama:
             except (OSError, ValueError, KeyError, TypeError):
                 continue
         return sorted(result, key=lambda model: model["name"])
+
+    def manifest_identity(self, path, manifest):
+        media = "application/vnd.docker.distribution.manifest.v2+json"
+        layers = manifest["layers"]
+        original = [layer for layer in layers if layer["mediaType"] == media]
+        if not original:
+            return sha256(path)
+        if len(original) != 1 or layers[-1] != original[0]:
+            raise ValueError("Ambiguous registry manifest identity.")
+        digest = original[0]["digest"][7:]
+        source_path = self.models_root / "blobs" / ("sha256-" + digest)
+        if original[0]["size"] > METADATA_LIMIT or sha256(source_path) != digest:
+            raise ValueError("Registry manifest digest failed verification.")
+        source = read_json(source_path)
+        if source != (manifest | {"layers": layers[:-1]}):
+            raise ValueError("Registry manifest and local descriptors disagree.")
+        return digest
 
     def has_local_blob(self, layer):
         digest, size = layer["digest"], layer["size"]
@@ -150,6 +167,10 @@ class Ollama:
                     "OLLAMA_MODELS": str(self.models_root),
                     "OLLAMA_NO_CLOUD": "1",
                     "OLLAMA_NOPRUNE": "1",
+                    "OLLAMA_LLM_LIBRARY": "cpu",
+                    "CUDA_VISIBLE_DEVICES": "-1",
+                    "ROCR_VISIBLE_DEVICES": "-1",
+                    "GGML_VK_VISIBLE_DEVICES": "-1",
                     "OLLAMA_HOST": f"127.0.0.1:{PORT}",
                     "OLLAMA_NUM_PARALLEL": "1",
                     "OLLAMA_MAX_LOADED_MODELS": "1",
@@ -251,6 +272,7 @@ class Session:
             raise ValueError("Prompt and reserved output exceed the qualified context.")
         effective = {
             "num_ctx": self.request.context,
+            "num_gpu": 0,
             "num_predict": self.request.output_tokens,
             "temperature": self.request.temperature,
         }

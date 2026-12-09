@@ -43,32 +43,42 @@ or downloads are part of the workflow.
 
 ## Network-isolated Windows qualification
 
-The preflight found Ollama 0.40.13 and three installed manifests in the configured
-model root. All three lacked their main model blob. Restore a complete existing
-DeepSeek Coder 6.7B model from an offline backup or point the test process to an
-existing complete offline copy using the Ollama model-directory setting. The
-script does not install models or write an activation profile.
+The owner-downloaded Qwen2.5 0.5B Q4_K_M is complete in
+`%USERPROFILE%\.ollama\models`. The configured `C:\AI\Ollama\models` store
+remains separate. The 397,807,936-byte weight blob and all referenced blobs
+passed SHA-256 verification. Ollama reports registry manifest digest
+`a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67`.
+Ollama 0.40.13 retains the original registry manifest as a verified layer
+inside a local wrapper. The wrapper has a distinct digest.
 
-From this checkout in an ordinary PowerShell, verify the dedicated executable,
-listener and process-tree exit without generating text.
+From this checkout in an ordinary PowerShell, verify model provenance,
+the dedicated executable, listener and process-tree exit without generation.
 
 ```powershell
-.\.stage7-venv\Scripts\python.exe -I scripts\qualify_lab_ollama.py
+$stage9Models = Join-Path $env:USERPROFILE '.ollama\models'
+.\.stage7-venv\Scripts\python.exe -I scripts\qualify_lab_ollama.py --models-dir $stage9Models
 ```
 
-For synthetic generation, use a disposable Windows session or disconnect its
-external network links manually. Keep the session isolated until the probe
-exits. Do not run it against ports 8000 or 8010. These commands inspect adapters
-and default routes without changing them.
+For offline inference, use an isolated Windows VM with its virtual NIC
+disconnected. Copy the wheel and already verified model files into the
+guest. Keep the dashboard and dedicated Ollama runtime together inside the
+guest using loopback. Leave the owner host's networking and existing Ollama
+service alone. Inspect the guest first and adjust the paths for the guest
+installation. The script rejects active physical network links and default
+routes before generation and checks them again afterward.
 
 ```powershell
-Get-NetAdapter -Physical | Select-Object Name, Status
+Get-NetAdapter | Select-Object Name, Status
 Get-NetRoute | Where-Object DestinationPrefix -in '0.0.0.0/0','::/0'
-.\.stage7-venv\Scripts\python.exe -I scripts\qualify_lab_ollama.py --offline
+.\.stage7-venv\Scripts\python.exe -I scripts\qualify_lab_ollama.py --models-dir $stage9Models --offline
 ```
 
-Retain the actual output and confirm model/runtime provenance, context boundaries
-including template and reserved output, deadlines, cancellation, crash recovery and
-resource usage before adding any model to the allowlist. The offline probe only
-establishes behavior in that isolated session. Production network isolation
-requires its own enforced boundary and evidence.
+The probe requests CPU-only inference using zero GPU layers, checks model
+identity and compares synthetic outcomes against reference text. Review
+CPU and host commit, GPU allocation, IPv4/IPv6/DNS isolation, near-boundary
+context and lifecycle behavior with a running model before adding any model
+to the allowlist. Synthetic observations do not establish numerical
+behavior for every possible input. The offline probe qualifies behavior in
+the isolated session only. Native owner-dashboard activation also needs
+enforced outbound isolation covering the dedicated runtime and its
+descendants while allowing loopback.
