@@ -159,3 +159,47 @@ production dependency without qualifying the narrower installed policy.
   history and comparison in disposable workspaces. Measure peak host
   commit and process cleanup. Preserve the Japanese reference mismatch.
   Complete the regression and rollback rehearsal before a live refresh.
+
+### Run the approved temporary isolation trial
+
+Open **PowerShell as administrator under the same Windows account** that
+installed Qwen. Keep normal network connectivity on. The script uses
+the existing checkout and verified local model, with no downloads.
+
+```powershell
+Set-Location 'C:\AI\Projects\PERSONAL\ml-workspace\work\stage-7'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\qualify_lab_isolation.ps1
+```
+
+The script creates a unique zero-capability AppContainer and applies
+one temporary outbound block scoped to its SID. The outbound block
+covers routable IPv4 and IPv6 destinations and preserves loopback.
+Trial-only loopback exemptions permit the host, Ollama and its local
+runner to communicate. The loopback allowance is not a production
+configuration. The trial uses a verified temporary copy of the Qwen
+model files and the installed Ollama executable. Port 11439 must be free.
+
+The unconfined host must first reach the IPv4 and IPv6 controls. The DNS
+controls use synthetic, cache-bypassed names and a direct UDP resolver
+probe. The script sends no prompts to those controls. An unreachable
+control, a timeout, or a DNS result other than explicit access denial
+fails the test before generation. A denied DNS API call is an observed
+result, not proof that every conceivable broker is blocked. If the
+trial reaches Qwen, the sole prompt is synthetic and results remain
+local. The existing Ollama listener is checked before and after.
+
+Keep the printed results folder, including `results.json`,
+`console.log`, `loopback.log` and any `ollama.log`. If interrupted,
+wait for the script to exit and run emergency rollback from the same
+administrator account with that run's exact rollback file.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\qualify_lab_isolation.ps1 -Rollback 'C:\full\path\to\the\printed\results\rollback.json'
+```
+
+The rollback validates the operation and derived SID, then removes only
+that run's jobs, rule, loopback exemption, profile and scratch. If no
+rollback file was created, the script did not reach policy installation.
+Leave existing firewall settings in place. Send the results folder for
+review even on a failure. The script cannot activate live generation
+or refresh port 8010.

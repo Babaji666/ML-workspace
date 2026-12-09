@@ -1149,3 +1149,18 @@ medium integrity and its Administrators SID is deny-only. The next
 trial needs an elevated execution surface to apply, test and remove only
 the dedicated identity's temporary policy. The runtime allowlist remains
 empty. Port 8010 continues serving the verified Stage 8 build.
+
+### Administrator-run Stage 9 isolation trial
+
+The trial runner is prepared for owner execution. It refuses a
+non-elevated context. The unelevated default-loopback control passed
+again. The focused wrapper, policy checks, Studio and Laboratory suite
+passed 18 tests. The elevated Windows policy, broker DNS behavior and
+restricted Qwen run have not been exercised in this session.
+
+The trial installs a temporary rule and loopback allowance only for a
+fresh sandbox SID, with a saved rollback record. It stops before
+generation if the effective policy, required loopback traffic,
+IPv4/IPv6/DNS probes or descendant identity cannot be verified.
+The persistent owner workspace and existing Ollama service stay outside
+the sandbox. The live model allowlist remains empty.

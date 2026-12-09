@@ -7,6 +7,7 @@ import shutil
 import socket
 import subprocess
 import sys
+from contextlib import contextmanager
 from ctypes import wintypes as wt
 from pathlib import Path
 from types import SimpleNamespace
@@ -102,7 +103,8 @@ def check_token(advapi, kernel, process, expected_sid):
         kernel.CloseHandle(token)
 
 
-def launch_probe(sid, kernel, advapi, exe, arguments):
+@contextmanager
+def suspended_job(sid, kernel, advapi, exe, arguments, *, env=None, job_name=None):
     length = ct.c_size_t()
     kernel.InitializeProcThreadAttributeList(None, 1, 0, ct.byref(length))
     if not 1 <= length.value <= 16384:
@@ -129,6 +131,13 @@ def launch_probe(sid, kernel, advapi, exe, arguments):
         system = Path(os.environ["SystemRoot"]) / "System32"
 
         command = ct.create_unicode_buffer(subprocess.list2cmdline([str(exe), *arguments]))
+        environment = (
+            ct.create_unicode_buffer(
+                "\0".join(f"{key}={value}" for key, value in sorted(env.items())) + "\0\0"
+            )
+            if env is not None
+            else None
+        )
         checked(
             kernel.CreateProcessW(
                 str(exe),
@@ -136,8 +145,8 @@ def launch_probe(sid, kernel, advapi, exe, arguments):
                 None,
                 None,
                 False,
-                CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW,
-                None,
+                CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW | 0x400,
+                environment,
                 str(system),
                 ct.byref(startup),
                 ct.byref(child),
@@ -146,14 +155,13 @@ def launch_probe(sid, kernel, advapi, exe, arguments):
         try:
             check_token(advapi, kernel, child.process, sid)
             with _worker_job(
-                SimpleNamespace(sentinel=child.process), 256 * 1024**2, single_process=True
-            ):
+                SimpleNamespace(sentinel=child.process),
+                (12 * 1024**3 if job_name else 256 * 1024**2),
+                max_processes=8 if job_name else 1,
+                name=job_name,
+            ) as job:
                 checked(kernel.ResumeThread(child.thread) != 0xFFFFFFFF)
-                if kernel.WaitForSingleObject(child.process, 8000) != 0:
-                    raise RuntimeError("Restricted process did not exit before its deadline.")
-                result = wt.DWORD()
-                checked(kernel.GetExitCodeProcess(child.process, ct.byref(result)))
-                return result.value
+                yield child, job
         finally:
             if kernel.WaitForSingleObject(child.process, 0) != 0:
                 checked(kernel.TerminateProcess(child.process, 1))
@@ -163,6 +171,15 @@ def launch_probe(sid, kernel, advapi, exe, arguments):
             kernel.CloseHandle(child.process)
     finally:
         kernel.DeleteProcThreadAttributeList(attributes)
+
+
+def launch_probe(sid, kernel, advapi, exe, arguments):
+    with suspended_job(sid, kernel, advapi, exe, arguments) as (child, _):
+        if kernel.WaitForSingleObject(child.process, 8000) != 0:
+            raise RuntimeError("Restricted process did not exit before its deadline.")
+        result = wt.DWORD()
+        checked(kernel.GetExitCodeProcess(child.process, ct.byref(result)))
+        return result.value
 
 
 def check_default_loopback(sid, kernel, advapi):
@@ -199,14 +216,7 @@ def check_default_loopback(sid, kernel, advapi):
             raise RuntimeError("Unconfigured sandbox reached the loopback listener.")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    options = parser.add_mutually_exclusive_group()
-    options.add_argument("--installed-ollama", action="store_true")
-    options.add_argument("--verify-default-loopback", action="store_true")
-    args = parser.parse_args()
-    if sys.platform != "win32":
-        raise SystemExit("The AppContainer launch check requires Windows.")
+def native_apis():
     pointer = ct.c_void_p
     handle = wt.HANDLE
     dword = wt.DWORD
@@ -269,6 +279,19 @@ def main():
             ("EqualSid", boolean, [pointer, pointer]),
         ],
     )
+    return userenv, kernel, advapi
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--installed-ollama", action="store_true")
+    options.add_argument("--verify-default-loopback", action="store_true")
+    args = parser.parse_args()
+    if sys.platform != "win32":
+        raise SystemExit("The AppContainer launch check requires Windows.")
+    userenv, kernel, advapi = native_apis()
+    pointer = ct.c_void_p
     name = "MLWorkspace.Trial." + uuid4().hex
     sid = pointer()
     hresult(
