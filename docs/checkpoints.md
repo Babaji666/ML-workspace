@@ -956,3 +956,31 @@ was 50 ms for polling and 250 ms for start/cancel. The initial route tests
 failed with HTTP 404. An early Windows cancellation test found a stuck
 duplex transfer. Bounded shared input and sentinel-aware output waits
 replaced that transport. The profile worker remains inactive.
+
+Qualification passed 177 Python and 87 Playwright tests. The final Registry
+evidence wording also passed 12 focused Python and three browser tests.
+Offline lock, npm audit, style, production build, base and ML wheel installs
+and the 36-case existing wire comparison passed. The latest 10,000-run
+Explorer and Registry p95 were 7.70 ms and 11.37 ms. Explorer still uses four
+queries. Registry listing reads zero blobs.
+
+The disposable installed wheel trained the 1,200-row binary sensor dataset
+with the tree and 30-epoch SGD. Both scored 100% validation accuracy and
+1.000 macro-F1. Repeating the tree preserved exact partitions and row
+predictions. Batch logistic trained a separate 180-row, three-class kiln
+dataset and scored 100% accuracy and 1.000 macro-F1. In the largest tested
+case, the depth-five tree graded 2,000 validation rows at 75% accuracy and
+0.666667 macro-F1. The 7,120,253-byte fixture had 10,000 rows, 64 selected
+features and eight labels and completed in 3.61 seconds. The first capacity
+harness incorrectly expected perfect accuracy. Independent row counting
+confirmed the actual value. Polling p95 stayed below 5 ms and the installed
+cancellation request took 3.31 ms.
+
+The owner refresh serves 9205ff2 on 8010 with 12 matching assets, schema 5
+and ten healthy blobs. Disposable training fixtures stayed outside the
+owner workspace. Build 8cc573f is the verified rollback. The main and RC6
+references remain e2efaf9 and port 8000 was untouched. Screenshots of real
+disposable runs are in the ignored .cache/stage8-candidate/screenshots
+folder. Studio evidence has its own validation view. Existing paired
+comparison, verified rerun, inference and explanation qualifications keep
+their established recipe scope. Stage 8 awaits owner review.
