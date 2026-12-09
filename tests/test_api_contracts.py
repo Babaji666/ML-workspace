@@ -62,6 +62,19 @@ def test_openapi_catalog_documents_all_success_shapes(tmp_path):
             if content.get("application/json", {}).get("schema") == {}:
                 blanks.add((method, path))
     assert not blanks
-    assert (
-        sum(map(len, app.openapi()["paths"].values())) == 41
-    )  # The catalog includes storage, Model Registry and Training Studio operations.
+    paths = app.openapi()["paths"]
+    assert sum(len(ops) for path, ops in paths.items() if not path.startswith("/api/v1/lab/")) == 41
+    assert {
+        (path.removeprefix("/api/v1/lab"), method)
+        for path, ops in paths.items()
+        if path.startswith("/api/v1/lab/")
+        for method in ops
+    } == {
+        ("/models", "get"),
+        ("/inspect", "post"),
+        ("/experiments", "get"),
+        ("/experiments", "post"),
+        ("/experiments/{operation}", "get"),
+        ("/experiments/{operation}/cancel", "post"),
+        ("/experiments/{operation}/stream", "get"),
+    }

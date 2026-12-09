@@ -7,6 +7,7 @@ import math
 from uuid import uuid4
 
 from ml_workspace.errors import Conflict, InvalidInput, NotFound
+from ml_workspace.llm_records import pending as language_execution_pending
 from ml_workspace.prediction_explorer import class_statistics
 from ml_workspace.service import STUDIO_KEY, timestamp
 from ml_workspace.studio_recipes import EVIDENCE_NAME, MAX_EVIDENCE, RECIPES, partition, read_inputs
@@ -41,6 +42,8 @@ def claim(service, operation, config):
             raise Conflict("Operation ID already identifies a run.")
         if db.execute(_CLAIM + " WHERE r.status = 'RUNNING' LIMIT 1", (STUDIO_KEY,)).fetchone():
             raise Conflict("Training Studio is busy. Retry after the active job exits.")
+        if language_execution_pending(db):
+            raise Conflict("Language generation is active or its termination is unconfirmed.")
         experiment = config["experiment"]
         db.execute("INSERT OR IGNORE INTO experiments VALUES (?, ?)", (uuid4().hex, experiment))
         entry = db.execute("SELECT id FROM experiments WHERE name = ?", (experiment,)).fetchone()

@@ -227,7 +227,9 @@ def _private_bytes(process_handle=None) -> int:
 
 
 @contextmanager
-def _worker_job(process, memory: int, *, single_process: bool = False):
+def _worker_job(
+    process, memory: int, *, single_process: bool = False, max_processes=None, name=None
+):
     """Windows owns the per-worker memory ceiling and reaps it on parent loss."""
     from ctypes import wintypes
 
@@ -265,18 +267,20 @@ def _worker_job(process, memory: int, *, single_process: bool = False):
     )
     kernel.AssignProcessToJobObject.argtypes = (wintypes.HANDLE, wintypes.HANDLE)
     kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
-    job = kernel.CreateJobObjectW(None, None)
+    job = kernel.CreateJobObjectW(None, name)
     if not job:
         raise WorkerResourceError(
             "Could not create the profile worker's Windows resource boundary."
         )
     try:
+        if name is not None and ctypes.get_last_error() == 183:
+            raise WorkerResourceError("The named Windows job already exists.")
         limits = ExtendedLimits()
         limits.basic.flags = 0x2000 | 0x100  # Kill on job close and cap process memory.
         limits.process_memory = memory
-        if single_process:
+        if single_process or max_processes is not None:
             limits.basic.flags |= 0x8 | 0x200  # Active-process and aggregate job commit limits.
-            limits.basic.active_processes = 1
+            limits.basic.active_processes = 1 if single_process else max_processes
             limits.job_memory = memory
         if not (
             kernel.SetInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits))
@@ -285,7 +289,7 @@ def _worker_job(process, memory: int, *, single_process: bool = False):
             raise WorkerResourceError(
                 "Could not assign the profile worker to a bounded Windows job."
             ) from ctypes.WinError(ctypes.get_last_error())
-        yield
+        yield job
     finally:
         kernel.CloseHandle(job)
 

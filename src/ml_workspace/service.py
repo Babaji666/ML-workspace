@@ -325,6 +325,11 @@ class WorkspaceService:
             (run_id,),
         ).fetchone():
             raise Conflict("Training Studio owns this run.")
+        if connection.execute(
+            "SELECT 1 FROM run_logs WHERE run_id=? AND event_id='llm.claim'",
+            (run_id,),
+        ).fetchone():
+            raise Conflict("LLM Laboratory owns this run.")
 
     def save_artifact(self, run_id: str, name: str, source: BinaryIO) -> dict:
         with self.database.connect() as connection:

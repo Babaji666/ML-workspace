@@ -1,9 +1,11 @@
 """Versioned HTTP interface. Storage writes stay in the local API process."""
 
+import asyncio
 import hashlib
 import logging
 import math
 import sqlite3
+from contextlib import asynccontextmanager, nullcontext
 from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -57,6 +59,7 @@ from ml_workspace.database import Database
 from ml_workspace.disagreements import LabelMatch, Outcome, paired_predictions
 from ml_workspace.discovery import ReproductionReport, WorkspaceExplorer
 from ml_workspace.errors import NotFound, WorkspaceError
+from ml_workspace.llm_lab import Laboratory, mount_lab
 from ml_workspace.local_access import allowed_origin, local_authority, reject
 from ml_workspace.local_runner import LocalRunner
 from ml_workspace.model_registry import inspect_model, model_page
@@ -65,6 +68,7 @@ from ml_workspace.prediction_explorer import load_predictions
 from ml_workspace.service import WorkspaceService
 from ml_workspace.storage import MAX_UPLOAD_BYTES, Workspace
 from ml_workspace.studio import Studio, mount_studio
+from ml_workspace.workspace_lock import serve_lock
 
 logger = logging.getLogger(__name__)
 
@@ -165,8 +169,22 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     explorer = WorkspaceExplorer(service)
     playground = Playground(service)
     studio = Studio(workspace, service, local_port)
+    lab = Laboratory(service, local_port)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        ownership = serve_lock(workspace.root, name=".lab.lock") if local_port else nullcontext()
+        with ownership:
+            async with studio.lifespan(app):
+                if local_port is not None:
+                    await asyncio.to_thread(lab.recover)
+                try:
+                    yield
+                finally:
+                    await asyncio.to_thread(lab.shutdown)
+
     app = FastAPI(
-        lifespan=studio.lifespan,
+        lifespan=lifespan,
         title="ML Workspace",
         version=installed_version,
         max_body_size=MAX_UPLOAD_BYTES + 1024 * 1024,
@@ -219,6 +237,7 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
         )
 
     mount_studio(app, studio)
+    mount_lab(app, lab)
 
     @app.get("/api/v1/build", responses=json_responses(BuildResponse, no_store=True))
     def build_information():

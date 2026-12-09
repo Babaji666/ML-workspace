@@ -1016,3 +1016,16 @@ Ollama 0.40.13 and three local model manifests were detected. The host
 has active default network routes. There was no verified isolated
 Windows environment for an offline Ollama generation. Cloud-disabled
 startup logs alone do not qualify that check. No prompts were submitted.
+
+### Stage 9 matched baseline
+
+Frozen before production edits at `97c6c60`. Two matched harness runs
+gave 17.005 and 19.321 ms p95 for the 10,000-run Registry. Keep the
+absolute 15 ms target open. The candidate must preserve zero Registry
+listing blob reads and the four-query Explorer budget. Reuse the same
+Windows interpreter, seeded dataset and warmup. Alternate baseline and
+candidate process order across three pairs. For the 10,000-run Registry,
+require the median paired p95 increase to stay within both 4 ms and 25%
+of baseline. Investigate a miss before qualification and retain raw
+observations. Other route bands remain recorded above. No Registry
+optimization is included.
