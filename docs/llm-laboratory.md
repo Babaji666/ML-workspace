@@ -82,3 +82,38 @@ behavior for every possible input. The offline probe qualifies behavior in
 the isolated session only. Native owner-dashboard activation also needs
 enforced outbound isolation covering the dedicated runtime and its
 descendants while allowing loopback.
+
+### Manual offline host qualification
+
+The owner can run the same qualification on this Windows laptop after
+manually disconnecting external network links. Save open work first.
+Turn off Wi-Fi, unplug Ethernet and disconnect VPNs. If the script lists
+a connected virtual or host-only adapter, close its workload and
+disconnect that adapter manually before retrying. The isolation check is
+deliberately conservative. It refuses connected non-loopback interfaces,
+active physical adapters and default routes. It checks again before
+every prompt and monitors isolation while the dedicated Job Object runs.
+Keep the host disconnected until the script exits.
+
+From any PowerShell window, run the following from the checkout. This
+uses the existing development Python environment and installed Qwen
+files. No packages or models are downloaded. The temporary execution
+policy is scoped to the launched PowerShell process.
+
+```powershell
+Set-Location 'C:\AI\Projects\PERSONAL\ml-workspace\work\stage-7'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\qualify_lab_offline.ps1
+```
+
+Keep the printed `.cache\stage9-offline-*` directory. It contains
+`results.json`, `console.log` and, once Ollama starts, `ollama.log`.
+The harness verifies the exact downloaded digest and records synthetic
+outputs, streaming frames, first-text latency, reported tokens,
+reference comparisons, a conservative boundary and one-byte overflow,
+cancellation after text, and recovery. Windows Job Object accounting
+records CPU time and peak host commit for the tree. GPU memory is marked
+unmeasured. CPU-only options are recorded for review against the runtime
+logs. The script does not change adapters, firewall rules, model files,
+the owner workspace or the external Ollama server. A successful run is
+offline-session evidence only. Native activation still requires an
+enforced outbound boundary and loaded-runtime review.

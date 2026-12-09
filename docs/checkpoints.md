@@ -1106,3 +1106,16 @@ and refused generation before creating a run.
 The 29 issue records, the 15 ms Registry target and the outstanding
 small-load performance findings remain recorded. Owner port 8010
 continues to serve `9205ff2`. Main and RC6 remain at `e2efaf9`.
+
+### Stage 9 owner-run offline harness
+
+The PowerShell entry point and bundled Python probe prepare a local,
+bounded qualification run with the installed Qwen model. An online
+invocation correctly returned exit 1 and saved the blocking Wi-Fi and WSL
+interfaces before any runtime generation. A separate metadata-only
+startup verified diagnostic capture, aggregate Windows Job Object CPU and
+peak commit accounting, and cleanup of the dedicated tree. Its startup
+observations are not measurements under an inference workload. The 14
+focused Laboratory and Windows Studio tests passed. The model allowlist,
+owner build and pending loaded-runtime and persistent isolation gates
+remain unchanged.

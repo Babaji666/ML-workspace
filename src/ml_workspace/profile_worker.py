@@ -226,11 +226,7 @@ def _private_bytes(process_handle=None) -> int:
     return counters.private
 
 
-@contextmanager
-def _worker_job(
-    process, memory: int, *, single_process: bool = False, max_processes=None, name=None
-):
-    """Windows owns the per-worker memory ceiling and reaps it on parent loss."""
+def job_limits_type():
     from ctypes import wintypes
 
     class BasicLimits(ctypes.Structure):
@@ -255,6 +251,18 @@ def _worker_job(
             ("peak_process_memory", ctypes.c_size_t),
             ("peak_job_memory", ctypes.c_size_t),
         ]
+
+    return ExtendedLimits
+
+
+@contextmanager
+def _worker_job(
+    process, memory: int, *, single_process: bool = False, max_processes=None, name=None
+):
+    """Windows owns the per-worker memory ceiling and reaps it on parent loss."""
+    from ctypes import wintypes
+
+    ExtendedLimits = job_limits_type()
 
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateJobObjectW.restype = wintypes.HANDLE

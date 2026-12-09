@@ -129,7 +129,7 @@ class Ollama:
         return exited(operation)
 
     @contextmanager
-    def open(self, operation, request, cancelled):
+    def open(self, operation, request, cancelled, *, log=None):
         if not self.available or sha256(self.executable) != self.profile.get("executable_sha256"):
             raise RuntimeError("A matching offline runtime qualification is required.")
         qualified = self.profile.get("models", {}).get(request.digest)
@@ -139,13 +139,13 @@ class Ollama:
             m["name"] == request.model and m["digest"] == request.digest for m in self.discover()
         ):
             raise RuntimeError("Selected model identity is no longer installed.")
-        with self.start_server(operation, cancelled) as client:
+        with self.start_server(operation, cancelled, log=log) as client:
             session = Session(client, request, qualified)
             session.identity()
             yield session
 
     @contextmanager
-    def start_server(self, operation, cancelled):
+    def start_server(self, operation, cancelled, *, log=None):
         if self.executable is None:
             raise RuntimeError("Ollama executable is unavailable.")
         with socket.socket() as probe:
@@ -182,7 +182,7 @@ class Ollama:
             with process_tree(self.executable, environment, operation) as (process, handle):
                 ready = threading.Event()
                 drain = threading.Thread(
-                    target=drain_logs, args=(process.stdout, ready), daemon=True
+                    target=drain_logs, args=(process.stdout, ready, log), daemon=True
                 )
                 drain.start()
                 deadline = time.monotonic() + 15
@@ -213,8 +213,10 @@ def valid_digest(value):
     )
 
 
-def drain_logs(source, ready):
+def drain_logs(source, ready, log=None):
     while line := source.readline(8192):
+        if log is not None:
+            log(line)
         if b"Ollama cloud disabled: true" in line:
             ready.set()
 
@@ -290,7 +292,7 @@ class Session:
         }
         with self.client.stream("POST", "/api/generate", json=body) as response:
             response.raise_for_status()
-            metrics = read_generation(response.iter_bytes(chunk_size=4096), emit)
+            metrics = read_generation(response.iter_bytes(), emit)
         if (
             metrics.get("input_tokens", 0) > bound
             or metrics.get("output_tokens", 0) > self.request.output_tokens

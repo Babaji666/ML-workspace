@@ -11,7 +11,7 @@ from ctypes import wintypes
 from pathlib import Path
 from types import SimpleNamespace
 
-from ml_workspace.profile_worker import _worker_job
+from ml_workspace.profile_worker import _worker_job, job_limits_type
 
 MEMORY = 12 * 1024**3
 PROCESSES = 8
@@ -167,3 +167,27 @@ def stop(operation):
                 kernel.TerminateJobObject(handle, 1)
         finally:
             kernel.CloseHandle(handle)
+
+
+def job_metrics(operation):
+    kernel = api()
+    handle = kernel.OpenJobObjectW(4, False, name_for(operation))
+    if not handle:
+        raise OSError("Cannot read accounting for the dedicated runtime.")
+    try:
+        accounting = Accounting()
+        limits = job_limits_type()()
+        for kind, value in ((1, accounting), (9, limits)):
+            if not kernel.QueryInformationJobObject(
+                handle, kind, ctypes.byref(value), ctypes.sizeof(value), None
+            ):
+                raise OSError("Cannot read dedicated runtime resource observations.")
+        return {
+            "user_cpu_seconds": accounting.times[0] / 10_000_000,
+            "kernel_cpu_seconds": accounting.times[1] / 10_000_000,
+            "peak_job_commit_bytes": limits.peak_job_memory,
+            "processes_started": accounting.total,
+            "active_processes": accounting.active,
+        }
+    finally:
+        kernel.CloseHandle(handle)
