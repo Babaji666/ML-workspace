@@ -911,3 +911,19 @@ Training Studio depends on using ordinary tracked runs, declaring recipe and
 dataset version, and registering required fitted artifacts before completion.
 Profile worker activation retains its existing qualification gates. All
 26 issue records and open performance or evaluation criteria are retained.
+
+Final qualification passed 171 Python tests with rc6 and pre-7.4 archives
+and 86 Playwright tests. The new browser fixture assertions account for
+completed reruns created earlier in the suite. Both Registry journeys
+passed axe. Ruff, Prettier, TypeScript/Vite, offline dependency checks and
+base and ML wheel checks passed. All 36 existing wire cases matched.
+The four-query Explorer budget and zero per-row artifact reads held.
+An actual held-out row returned 404 on the disposable installed runtime.
+
+Installed loopback p95 maxima were 7.62 ms for model detail and 6.73 ms for
+decision path, both below 14 ms. Playground measured 7.08 ms against 9 ms
+and Predictions 4.16 ms against 7 ms. The local 8010 refresh serves
+8cc573f with 12 verified assets and ten healthy blobs on schema 5.
+The managed switch preserved workspace identity and retained fd15dc0 for
+rollback. Main and v0.2.0rc6 remain at e2efaf9. Viewport captures are in
+`.cache/stage75-final/live`. Stage 7.5 is ready for owner review.
