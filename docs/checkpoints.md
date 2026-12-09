@@ -984,3 +984,35 @@ disposable runs are in the ignored .cache/stage8-candidate/screenshots
 folder. Studio evidence has its own validation view. Existing paired
 comparison, verified rerun, inference and explanation qualifications keep
 their established recipe scope. Stage 8 awaits owner review.
+
+## Stage 9 pre-edit checks
+
+At accepted checkpoint `1a50cd9`, two runs of the existing discovery and
+analysis harness returned the following p95 measurements in milliseconds.
+
+| Check | Prior band | First | Second |
+| --- | ---: | ---: | ---: |
+| Explorer at 200 runs | 7 | 4.014 | 4.094 |
+| Explorer at 1,000 runs | 7 | 4.405 | 6.213 |
+| Explorer at 10,000 runs | 12 | 11.979 | 8.382 |
+| Registry at 200 runs | 6 | 4.397 | 4.516 |
+| Registry at 1,000 runs | 8 | 4.778 | 5.529 |
+| Registry at 10,000 runs | 15 | 19.122 | 22.342 |
+| Playground | 9 | 8.583 | 8.127 |
+| Predictions | 7 | 5.863 | 5.319 |
+
+The Registry miss predates Stage 9 production edits. Its 15 ms target
+remains open. The query and blob-read budgets remain unchanged.
+
+The new Windows probes initially saw two harness failures because the
+Windows virtual-environment Python launcher tried to start another
+process inside the one-process Job Object. The supervised probes now run
+the base Python executable directly. The deadline probe passed before
+and after that correction. All nine Studio tests then passed, including
+the three enforcement probes. Deadline expiry uses an injected 1.5-second
+deadline through the same supervisor path as the 120-second default.
+
+Ollama 0.40.13 and three local model manifests were detected. The host
+has active default network routes. There was no verified isolated
+Windows environment for an offline Ollama generation. Cloud-disabled
+startup logs alone do not qualify that check. No prompts were submitted.

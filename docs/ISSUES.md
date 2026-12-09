@@ -61,3 +61,11 @@ acceptance band before production edits. This candidate fixes its bands
 in the pre-edit record. Profile worker safety gates remain mandatory
 before activation. Wide-profile restrictions and CSV throughput targets
 remain open for their affected workflows.
+
+## Stage 8 follow-up
+
+| ID | Finding | Acceptance and status |
+| --- | --- | --- |
+| S8-001 | Studio-trained models have versioned evaluation evidence, but paired comparison, verified reruns, Playground and explanations retain their previous qualification scope. | Open. Adapt the Studio evaluation contract to each analysis surface and qualify recipes independently. Preserve held-out exclusion and keep logistic Playground inference withheld. |
+| S8-002 | Studio configuration, monitor hierarchy, learning curves, verified counts and analysis navigation have outstanding presentation improvements. | Open. Verify configuration grouping, observed resource and metric labels, and accessible journeys from successful training into analysis on desktop and mobile. |
+| S8-003 | Stage 8 lacked direct Windows probes for memory exhaustion, deadline expiry and orphan prevention. | Targeted Windows probes verify refusal of a 512 MiB allocation under the Studio cap, supervisor expiry and new-job admission with an injected 1.5-second deadline, and actual worker exit when the owner process exits abruptly. The production deadline remains 120 seconds. Dedicated Ollama process-tree and shared admission qualification remain separate. |
