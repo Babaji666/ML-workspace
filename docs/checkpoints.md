@@ -1029,3 +1029,44 @@ require the median paired p95 increase to stay within both 4 ms and 25%
 of baseline. Investigate a miss before qualification and retain raw
 observations. Other route bands remain recorded above. No Registry
 optimization is included.
+
+### Stage 9 gated candidate
+
+Backend `7faaebb` and dashboard `72c1f7d` implement the controlled
+language-generation workflow, advisory pattern inspection, history,
+comparison and exact/normalized reference results. The controlled runtime
+recorded two chunks forming an exact output of `" OK "` and reported two
+output tokens. Against `"ok"`, evaluation recorded zero exact and one
+normalized match out of one evaluated reference. These are fixture data.
+
+Python reported 188 passed and two skipped. The archived RC6 rehearsal
+ran with the installed RC6 interpreter on a disposable copy. The pre-7.4
+archive input and the optional production SQLite plan input were not
+configured. A focused rerun after the model-blob screening change
+reported 20 passed. Playwright reported 89 passed, including light/dark
+mobile axe checks and desktop/mobile viewport captures. Ruff, Prettier,
+TypeScript/Vite, offline lock and dependency checks, and the installed
+base and ML wheel smoke passed. Build `72c1f7d` verified matched with
+schema 5. The original 41 OpenAPI routes and seven additive Laboratory
+operations passed the exact inventory test. An initial regression run
+caught missing Laboratory schemas and the old inventory expectation.
+The final check retains exact coverage of both groups.
+
+Paired Registry p95 at 10,000 runs was 14.617→18.468, 15.669→14.486 and
+17.698→16.521 ms. The median paired change was −1.177 ms and passed the
+non-regression band. The original 15 ms absolute target remains open.
+The small-load controls varied and exceeded the inherited absolute bands
+in some baseline and candidate cells. The candidate's 200-run Explorer
+measurements were 7.916, 6.460 and 7.414 ms against 7 ms. No discovery
+query or Registry listing path changed. The existing Explorer
+constant-query regression passed.
+
+The installed Ollama executable reported 0.40.13. The disposable
+dedicated instance passed loopback listener/executable ownership, whole
+Job Object termination and port-conflict checks. No model was loaded.
+DeepSeek Coder 6.7B, Gemma 4 12B and Qwen3 8B manifests were present with
+missing main weight blobs. The offline probe also correctly refused the
+host's active network routes. No real generation, context-boundary
+qualification with an installed model or active-model resource
+measurements were available. See [the qualification procedure](llm-laboratory.md).
+Live generation remains gated. Port 8010 still serves `9205ff2`.
