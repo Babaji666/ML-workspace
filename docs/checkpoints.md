@@ -1131,3 +1131,21 @@ The wrapper and Laboratory focused suite passed 13 tests. The current
 Windows session is unelevated. No system filtering, loopback exemption,
 production generation or owner refresh was applied. The dedicated
 identity trial requires explicit approval and an elevated session.
+
+### Native isolation trial preflight
+
+Owner approval covers a temporary trial for the dedicated identity only.
+The unelevated Windows preflight verified that a newly created,
+zero-capability AppContainer token could run a Windows control process
+and the installed Ollama executable's version check. Each process was
+assigned to a Job Object before resuming, exited, and had its disposable
+profile removed. A normal client reached a disposable loopback listener,
+while the zero-capability AppContainer client was blocked. That result
+identifies a required loopback policy step. It does not qualify external
+IPv4, IPv6, DNS, descendant behavior or Ollama inference with that policy.
+
+No firewall rules or exemptions were applied. The process token has
+medium integrity and its Administrators SID is deny-only. The next
+trial needs an elevated execution surface to apply, test and remove only
+the dedicated identity's temporary policy. The runtime allowlist remains
+empty. Port 8010 continues serving the verified Stage 8 build.
