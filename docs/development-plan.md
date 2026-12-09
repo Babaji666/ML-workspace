@@ -170,3 +170,5 @@ The earlier 100–150 hour estimate is an optimistic planning range for a tightl
 ## Stage review
 
 At the end of each stage, use the [contributor checklist](../CONTRIBUTING.md#closing-a-checkpoint) and update the [checkpoint log](checkpoints.md).
+
+Apply the [standing engineering and optimization policy](../CONTRIBUTING.md#standing-engineering-and-optimization-policy) throughout the roadmap. Reproduce defects and write focused failing regressions before fixes. Freeze relevant benchmark acceptance criteria before implementation, then measure and attribute bottlenecks before optimizing. Preserve existing safety, scientific, compatibility and resource budgets. A significant checkpoint advances only after documented verification and resolution of mandatory failures.

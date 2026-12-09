@@ -49,6 +49,13 @@ Playwright starts an isolated local workspace on port 18546, trains two Wine bas
 
 Keep workspaces, virtual environments, temporary build directories, test artifacts and private data outside source history. The distributed dashboard bundle is versioned. See the project's [Git ignore rules](.gitignore).
 
+## Standing engineering and optimization policy
+
+- Write focused failing regressions for confirmed defects before changing behavior. Reproduce the failure and preserve diagnostics. Use disposable workspaces for destructive, security and stress checks.
+- Freeze the relevant benchmark baseline, comparison method and acceptance thresholds before production edits. Reuse fixtures and control workload and environment. Attribute a measured bottleneck before choosing an optimization. Preserve raw results, existing thresholds and unresolved findings.
+- Optimize within the approved scope. Preserve scientific results, exact evidence, security boundaries, API and historical compatibility, and structural budgets such as Explorer query count. Report unexplained variation and any failed or unavailable check.
+- At significant checkpoints, complete safety, regression and compatibility verification and document acceptance. Apply one consolidated qualification when appropriate. An unresolved mandatory failure blocks activation, publication or advancement. Confirm the tested runtime matches the candidate and rehearse rollback before refreshing an owner service.
+
 ### Browser worker identity
 
 For a development environment outside the default `.venv`, set `$env:MLW_TEST_PYTHON = (Resolve-Path .stage7-venv/Scripts/python.exe).Path` at the checkout root before entering `frontend`. The fixture starts in isolated mode, the same mode used by the rerun subprocess. It checks the package version and the resolved local runner and recipe sources against this checkout before seeding a disposable workspace. An archived rc6 wheel shares the version number and has different source identity.
