@@ -332,3 +332,58 @@ def test_rehashed_inaccurate_tree_and_training_ranges_are_rejected(trained, tmp_
         }
         with pytest.raises(InvalidInput, match="parity|training ranges disagree"):
             load_model(service, replacement)
+
+
+def test_registry_model_and_validation_path(trained):
+    client, runs, fitted, _ = trained
+    page = client.http.get("/api/v1/models", params={"limit": 1}).json()
+    assert page["total"] == 2
+    assert len(page["items"]) == 1
+    tree = runs["tree"]
+    target = f"/api/v1/models/{tree['id']}/model.pkl"
+    detail = client.http.get(target).json()
+    assert detail["capabilities"]["decision_path"]["state"] == "available"
+    assert detail["artifact"]["digest"] != detail["inference"]["model_digest"]
+    row = client.http.get(f"/api/v1/runs/{tree['id']}/predictions").json()["items"][0]
+    path = client.http.get(f"{target}/decision-path/{row['row_index']}").json()
+    assert path["recorded"]["predicted"] == row["predicted"]
+    assert path["computed"]["predicted_class"] == row["predicted"]
+    assert path["recorded"]["reference"] == row["reference"]
+    import numpy as np
+
+    estimator = fitted[1][0][-1]
+    values = np.array([float(value) for value in path["features"].values()]).reshape(1, -1)
+    assert [step["node"] for step in path["steps"]] + [path["leaf"]] == list(
+        estimator.decision_path(values).indices
+    )
+    assert client.http.get(f"{target}/decision-path/1000").status_code == 404
+
+
+def test_model_list_uses_registered_metadata_only(trained, monkeypatch):
+    from ml_workspace.database import Database
+    from ml_workspace.storage import BlobStore
+
+    client, runs, _, _ = trained
+    connect = Database.connect
+    selects = []
+
+    from contextlib import contextmanager
+
+    @contextmanager
+    def instrument(database, **kwargs):
+        with connect(database, **kwargs) as db:
+            db.set_trace_callback(
+                lambda query: (
+                    selects.append(query) if query.lstrip().startswith(("SELECT", "WITH")) else None
+                )
+            )
+            yield db
+
+    monkeypatch.setattr(Database, "connect", instrument)
+    monkeypatch.setattr(BlobStore, "verify", lambda *_: pytest.fail("Unexpected blob read"))
+    monkeypatch.setattr(BlobStore, "path", lambda *_: pytest.fail("Unexpected blob access"))
+    result = client.http.get("/api/v1/models", params={"run_id": runs["tree"]["id"]})
+    assert result.status_code == 200
+    assert result.json()["total"] == 1
+    assert len(selects) == 2
+    assert client.http.get("/api/v1/models?limit=51").status_code == 422

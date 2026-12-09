@@ -271,6 +271,9 @@ def test_loopback_admission_tracks_actual_disconnected_workers(tmp_path, monkeyp
                 first.close()
                 response = http.get(f"{PATH}/three/playground")
                 assert response.status_code == 429 and response.headers["retry-after"] == "1"
+                explanation = http.get("/api/v1/models/three/model.pkl/decision-path/0")
+                assert explanation.status_code == 429
+                assert explanation.headers["retry-after"] == "1"
                 assert calls == ["one", "two"] or calls == ["two", "one"]
                 release.set()
                 assert b" 500 " in second.recv(4096)

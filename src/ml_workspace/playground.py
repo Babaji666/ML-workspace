@@ -168,8 +168,10 @@ class Playground:
         self.service = service
         self.slots = threading.BoundedSemaphore(2)
 
-    def _work(self, run_id: str, payload: dict | None) -> JSONResponse:
+    def _work(self, run_id: str, payload: dict | None, inspection=None) -> JSONResponse:
         try:
+            if inspection is not None:
+                return _respond(inspection())
             run = self.service.run(run_id, artifact_names=inference_artifact_names())
             model = prepare_model(self.service, run)
             if isinstance(model, str):
@@ -183,7 +185,9 @@ class Playground:
             )
         except PlaygroundError as error:
             return _respond(error.payload, error.status)
-        except NotFound:
+        except NotFound as error:
+            if inspection is not None:
+                return _respond({"code": "evidence_not_found", "detail": str(error)}, 404)
             return _respond({"code": "run_not_found", "detail": "Run not found."}, 404)
         except (IntegrityFailure, InvalidInput, UnicodeError):
             return _respond(
@@ -197,7 +201,9 @@ class Playground:
         finally:
             self.slots.release()
 
-    async def request(self, request: Request, run_id: str, local_port: int | None) -> JSONResponse:
+    async def request(
+        self, request: Request, run_id: str, local_port: int | None, *, inspection=None
+    ) -> JSONResponse:
         if not local_authority(request, local_port) or not allowed_origin(
             request, check_referer=request.method == "POST"
         ):
@@ -211,7 +217,9 @@ class Playground:
         handed_off = False
         try:
             payload = await _read_prediction(request) if request.method == "POST" else None
-            future = asyncio.get_running_loop().run_in_executor(None, self._work, run_id, payload)
+            future = asyncio.get_running_loop().run_in_executor(
+                None, self._work, run_id, payload, inspection
+            )
             # The worker owns admission from here, including if the caller stops waiting.
             handed_off = True
             return await asyncio.shield(future)

@@ -167,3 +167,28 @@ verified attachment bytes and range responses.
 Run Detail documents both full and compact responses. Paired prediction pages
 and row inspections document available, incompatible and unavailable responses.
 The OpenAPI declarations do not validate or reserialize runtime responses.
+
+
+### Model Registry
+
+- `GET /api/v1/models` accepts `q`, `run_id`, `experiment_id`,
+  `dataset_version_id`, `limit` (default 25, maximum 50) and `offset`.
+  The result counts completed-run fitted registrations. It reads SQL metadata
+  only. Registry entries with the same digest on different runs retain
+  distinct provenance.
+- `GET /api/v1/models/{run_id}/{name}` reports the registered binary,
+  its provenance and independently assessed prediction, inference and
+  explanation capabilities. The supported numerical export is a separate
+  artifact with its own digest and evaluator revision.
+- `GET /api/v1/models/{run_id}/{name}/decision-path/{row_index}` exposes the
+  qualified adapter's ordered traversal for a verified validation row.
+  It reports the source value and effective binary32 comparison value,
+  binary64 threshold, selected child, leaf and class-associated probabilities.
+  The two inspection routes share Playground admission and its HTTP 429
+  retry behavior.
+
+The initial fitted-artifact recognition rule covers the historical
+`model.pkl` registration. Recognition is independent of adapters and
+verification. Training Studio can publish fitted artifacts through ordinary
+tracked runs and use the completed run's artifact registration for discovery.
+Future registered formats and numerical adapters use separate contracts.

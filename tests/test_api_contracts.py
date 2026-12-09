@@ -59,5 +59,5 @@ def test_openapi_catalog_documents_all_success_shapes(tmp_path):
                 blanks.add((method, path))
     assert not blanks
     assert (
-        sum(map(len, app.openapi()["paths"].values())) == 32
-    )  # The published catalog also includes storage/check.
+        sum(map(len, app.openapi()["paths"].values())) == 35
+    )  # The published catalog includes storage/check and three Model Registry operations.

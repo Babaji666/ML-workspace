@@ -67,6 +67,8 @@ class PreparedModel:
     classes: tuple[ClassIdentity, ...]
     capabilities: Capabilities
     predict: Callable[[list[float]], ClassificationOutput]
+    fitted_artifact_name: str | None = None
+    decision_path: Callable[[int], dict] | None = None
 
     def metadata(self, run_id: str) -> dict:
         return {
@@ -135,6 +137,8 @@ class WineTreeAdapter:
             classes=tuple(record.labels),
             capabilities=Capabilities("classification", validation_samples=True),
             predict=predict,
+            fitted_artifact_name="model.pkl",
+            decision_path=model.decision_path,
         )
 
     def absence(self, service: WorkspaceService, run: dict) -> Unavailable | None:

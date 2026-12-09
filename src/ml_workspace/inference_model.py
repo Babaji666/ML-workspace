@@ -3,7 +3,7 @@
 import json
 import math
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cache
 from typing import Annotated, Literal
 
@@ -11,8 +11,8 @@ from pydantic import Field, ValidationError
 
 from ml_workspace.bounded_json import check_depth, unique_fields
 from ml_workspace.comparison import Record, read_manifest, read_split, source_for_evaluation
-from ml_workspace.errors import InvalidInput
-from ml_workspace.prediction_explorer import MIB, _verified_bytes
+from ml_workspace.errors import InvalidInput, NotFound
+from ml_workspace.prediction_explorer import MIB, PredictionEvidence, _verified_bytes
 from ml_workspace.predictions import (
     PREDICTIONS_ARTIFACT,
     Digest,
@@ -186,14 +186,31 @@ class NumericalPrediction:
     probabilities: tuple[float, ...]
 
 
-def evaluate(model: TreeExport, values: list[float]) -> NumericalPrediction:
+def evaluate(
+    model: TreeExport, values: list[float], *, steps: list[dict] | None = None
+) -> NumericalPrediction:
     """Evaluate a previously validated export in its declared feature order."""
     if len(values) != len(FEATURES):
         raise InvalidInput("The Wine tree requires exactly 13 features.")
     features = [_tree_input(value) for value in values]
-    node = model.nodes[0]
+    index = 0
+    node = model.nodes[index]
     while isinstance(node, Branch):
-        index = node.left if features[node.feature] <= node.threshold else node.right
+        effective = features[node.feature]
+        left = effective <= node.threshold
+        child = node.left if left else node.right
+        if steps is not None:
+            steps.append(
+                {
+                    "node": index,
+                    "feature": model.features[node.feature],
+                    "effective_input": effective,
+                    "threshold": node.threshold,
+                    "branch": "left" if left else "right",
+                    "child": child,
+                }
+            )
+        index = child
         node = model.nodes[index]
     winner = max(range(len(model.labels)), key=node.probabilities.__getitem__)
     return NumericalPrediction(model.labels[winner], tuple(node.probabilities))
@@ -226,6 +243,30 @@ def bound_digests(run: dict) -> dict[str, str]:
 class VerifiedModel:
     record: TreeExport
     digest: str
+    evidence: PredictionEvidence | None = None
+    validation_inputs: dict[int, dict[str, str]] = field(default_factory=dict)
+
+    def decision_path(self, index: int) -> dict:
+        values = self.validation_inputs.get(index)
+        if values is None or self.evidence is None:
+            raise NotFound("Row is outside the recorded validation evidence.")
+        row = next(row for row in self.evidence.record.rows if row.row_index == index)
+        steps: list[dict] = []
+        computed = evaluate(self.record, [float(value) for value in values.values()], steps=steps)
+        return {
+            "recorded": self.evidence.item(row),
+            "features": values,
+            "steps": steps,
+            "leaf": steps[-1]["child"] if steps else 0,
+            "computed": {
+                "output_kind": "classification",
+                "predicted_class": computed.predicted_class,
+                "probabilities": [
+                    {"class": label, "value": value}
+                    for label, value in zip(self.record.labels, computed.probabilities, strict=True)
+                ],
+            },
+        }
 
     @property
     def reference(self) -> str:
@@ -275,6 +316,8 @@ def load_model(service: WorkspaceService, run: dict) -> VerifiedModel | None:
     data = _verified_bytes(service, run["dataset_version"], 8 * MIB)
     selected = set(split.train) | set(split.validation)
     vectors = {}
+    validation_indices = set(split.validation)
+    validation_inputs = {}
 
     def observe(index: int, row: list[str]) -> None:
         if index in selected:
@@ -282,6 +325,8 @@ def load_model(service: WorkspaceService, run: dict) -> VerifiedModel | None:
             if not all(math.isfinite(value) for value in vector):
                 raise InvalidInput("Invalid numeric features in the Wine snapshot.")
             vectors[index] = vector
+            if index in validation_indices:
+                validation_inputs[index] = dict(zip(record.features, row[:-1], strict=True))
 
     predictions = read_validation_predictions(
         run, read, data, max_classes=3, definition=(manifest, split), observe=observe
@@ -298,7 +343,12 @@ def load_model(service: WorkspaceService, run: dict) -> VerifiedModel | None:
         or manifest.packages != _QUALIFIED_PACKAGES
     ):
         raise UnqualifiedTreeProfile("Wine tree training profile is outside qualification.")
-    return VerifiedModel(record, entry["digest"])
+    return VerifiedModel(
+        record,
+        entry["digest"],
+        PredictionEvidence(predictions, data, entries[PREDICTIONS_ARTIFACT]["digest"]),
+        validation_inputs,
+    )
 
 
 def verify_snapshot_predictions(record, vectors, training_indices, predictions) -> None:

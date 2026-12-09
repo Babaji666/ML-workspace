@@ -497,3 +497,70 @@ class PairedRow(PairIdentity, PairedObservation):
     state: Literal["available"]
     features: dict[str, str]
     probabilities: list[PairedProbability]
+
+
+class ModelRegistration(TypedDict):
+    run_id: str
+    experiment_id: str
+    experiment: str
+    dataset_version_id: str
+    dataset: str
+    parent_run_id: str | None
+    started_at: str
+    reference: str
+    label: str
+    format: str
+    artifact: Artifact
+
+
+class RegistryCapability(TypedDict):
+    state: Literal["available", "verified", "unavailable", "invalid"]
+    reason: str | None
+
+
+class RegistryInference(ModelAvailable):
+    adapter: str
+
+
+class ModelDetail(ModelRegistration):
+    metrics: dict[str, float]
+    capabilities: dict[str, RegistryCapability]
+    prediction_artifact: Artifact | None
+    inference: RegistryInference | None
+
+
+class DecisionStep(TypedDict):
+    node: int
+    feature: str
+    effective_input: float
+    threshold: float
+    branch: Literal["left", "right"]
+    child: int
+
+
+class TreeOutput(TypedDict):
+    output_kind: Literal["classification"]
+    predicted_class: int | str
+    probabilities: list[ClassProbability]
+
+
+class DecisionPath(TypedDict):
+    recorded: PredictionItem
+    features: dict[str, str]
+    steps: list[DecisionStep]
+    leaf: int
+    computed: TreeOutput
+    model_reference: str
+    export_reference: str
+    export_digest: str
+    evaluator_revision: str
+
+
+def registry_responses(model):
+    responses = json_responses(
+        model, errors=(422,), additional_forbidden=PlaygroundLocalRequest, no_store=True
+    )
+    for code in (404, 409, 429, 500):
+        responses[code] = {"model": PlaygroundError}
+    responses[429]["headers"] = {"Retry-After": {"schema": {"type": "string"}}}
+    return responses

@@ -24,6 +24,7 @@ from ml_workspace.api_contracts import (
     DatasetProfile,
     DatasetSummary,
     DatasetVersion,
+    DecisionPath,
     DetailError,
     Experiment,
     FullRunDetail,
@@ -33,6 +34,8 @@ from ml_workspace.api_contracts import (
     LogEvent,
     LogPage,
     MetricKey,
+    ModelDetail,
+    ModelRegistration,
     OverviewResponse,
     Page,
     PairedPage,
@@ -47,6 +50,7 @@ from ml_workspace.api_contracts import (
     binary_responses,
     json_responses,
     playground_responses,
+    registry_responses,
 )
 from ml_workspace.build_identity import verify_build
 from ml_workspace.database import Database
@@ -55,6 +59,7 @@ from ml_workspace.discovery import ReproductionReport, WorkspaceExplorer
 from ml_workspace.errors import NotFound, WorkspaceError
 from ml_workspace.local_access import allowed_origin, local_authority, reject
 from ml_workspace.local_runner import LocalRunner
+from ml_workspace.model_registry import inspect_model, model_page
 from ml_workspace.playground import Playground
 from ml_workspace.prediction_explorer import load_predictions
 from ml_workspace.service import WorkspaceService
@@ -353,6 +358,48 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
         if evidence is None:
             raise NotFound("Recorded validation predictions are unavailable.")
         return evidence.detail(row_index)
+
+    @app.get("/api/v1/models", responses=json_responses(Page[ModelRegistration], errors=(422,)))
+    def models(
+        q: Search | None = None,
+        run_id: str | None = None,
+        experiment_id: str | None = None,
+        dataset_version_id: str | None = None,
+        limit: Annotated[int, Query(ge=1, le=50)] = 25,
+        offset: PageOffset = 0,
+    ):
+        return model_page(
+            service,
+            q=q,
+            run_id=run_id,
+            experiment_id=experiment_id,
+            dataset_version_id=dataset_version_id,
+            limit=limit,
+            offset=offset,
+        )
+
+    @app.get("/api/v1/models/{run_id}/{name}", responses=registry_responses(ModelDetail))
+    async def model_detail(request: Request, run_id: str, name: str):
+        return await playground.request(
+            request, run_id, local_port, inspection=lambda: inspect_model(service, run_id, name)
+        )
+
+    @app.get(
+        "/api/v1/models/{run_id}/{name}/decision-path/{row_index}",
+        responses=registry_responses(DecisionPath),
+    )
+    async def decision_path(
+        request: Request,
+        run_id: str,
+        name: str,
+        row_index: Annotated[int, Field(ge=0, le=2**63 - 1)],
+    ):
+        return await playground.request(
+            request,
+            run_id,
+            local_port,
+            inspection=lambda: inspect_model(service, run_id, name, row_index),
+        )
 
     @app.get("/api/v1/runs/{run_id}/playground", responses=playground_responses())
     @app.post(
