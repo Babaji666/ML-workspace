@@ -29,6 +29,7 @@ OFFLINE_PROFILE = {
     "models": {
         "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67": {
             "template_token_upper_bound": 1024,
+            "quantization": "Q4_K_M",
         },
     },
 }
@@ -105,6 +106,11 @@ class Ollama:
                     {
                         "name": path.parent.name + ":" + path.name,
                         "digest": digest,
+                        **(
+                            {"quantization": OFFLINE_PROFILE["models"][digest]["quantization"]}
+                            if self.offline_enabled and digest in OFFLINE_PROFILE["models"]
+                            else {}
+                        ),
                         "qualified": (
                             self.offline_enabled
                             and digest in OFFLINE_PROFILE["models"]

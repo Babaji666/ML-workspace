@@ -77,6 +77,7 @@ test("offline readiness is explicit and unavailable online", async ({
   const run = page.getByRole("button", { name: "Run inference" });
   const verify = page.getByRole("button", { name: "Verify offline session" });
   await page.getByLabel("Installed model").selectOption("fixture:1");
+  await expect(page.getByText("Model identity and digest")).toBeVisible();
   await expect(run).toBeDisabled();
   await verify.click();
   await expect(page.getByText("Online. Generation unavailable.")).toBeVisible();

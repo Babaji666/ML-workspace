@@ -2,6 +2,7 @@
 
 import ctypes as ct
 import ipaddress
+import queue
 import secrets
 import sys
 import threading
@@ -29,25 +30,49 @@ class OfflineGuard:
         self.worker_slot = threading.Lock()
         self.lease = None
 
-    def sample(self):
-        if not self.worker_slot.acquire(blocking=False):
-            raise RuntimeError("Network verification is inconclusive.")
-        finished = threading.Event()
-        result = []
+        self.requests = queue.Queue(maxsize=1)
+        self.worker = None
+        self.closed = threading.Event()
 
-        def run():
+    def _run(self):
+        while True:
+            reply = self.requests.get()
+            if reply is None:
+                return
             try:
-                result.append(self.probe())
+                value = self.probe()
             except Exception:
-                pass
-            finally:
-                self.worker_slot.release()
-                finished.set()
+                value = None
+            self.worker_slot.release()
+            reply.put(value)
+            if self.closed.is_set():
+                return
 
-        threading.Thread(target=run, daemon=True).start()
-        if not finished.wait(self.timeout) or not result or not isinstance(result[0], Snapshot):
+    def close(self):
+        self.closed.set()
+        if self.worker:
+            try:
+                self.requests.put_nowait(None)
+            except queue.Full:
+                pass
+            self.worker.join(self.timeout)
+
+    def sample(self):
+        deadline = time.perf_counter() + self.timeout
+        if self.closed.is_set() or not self.worker_slot.acquire(blocking=False):
             raise RuntimeError("Network verification is inconclusive.")
-        return result[0]
+        reply = queue.Queue(maxsize=1)
+        if self.worker is None:
+            self.worker = threading.Thread(target=self._run, daemon=True)
+            self.worker.start()
+        try:
+            self.requests.put_nowait(reply)
+            result = reply.get(timeout=max(0, deadline - time.perf_counter()))
+        except (queue.Empty, queue.Full):
+            result = None
+        if time.perf_counter() >= deadline or not isinstance(result, Snapshot):
+            raise RuntimeError("Network verification is inconclusive.")
+        return result
 
     def arm(self):
         with self.lock:
@@ -161,6 +186,24 @@ def socket_address(address, buffer):
     raise OSError("Unknown resolver address family.")
 
 
+_local = threading.local()
+
+
+def adapter_buffer(enumerate_addresses, capacity):
+    size = ct.c_uint32(capacity)
+    for _ in range(3):
+        if not 0 < size.value <= 1024 * 1024:
+            raise OSError("Network adapter snapshot exceeded its budget.")
+        buffer = ct.create_string_buffer(size.value)
+        code = enumerate_addresses(0, 0x107, None, buffer, ct.byref(size))
+        if code == 0:
+            return buffer
+        if code != 111:
+            raise OSError(f"Network adapter snapshot failed ({code}).")
+    else:
+        raise OSError("Network adapter snapshot did not stabilize.")
+
+
 def windows_snapshot():
     if sys.platform != "win32":
         raise OSError("Offline verification requires Windows.")
@@ -172,18 +215,12 @@ def windows_snapshot():
         ct.c_void_p,
         ct.POINTER(ct.c_uint32),
     )
-    size = ct.c_uint32(16384)
-    for _ in range(3):
-        if not 0 < size.value <= 1024 * 1024:
-            raise OSError("Network adapter snapshot exceeded its budget.")
-        buffer = ct.create_string_buffer(size.value)
-        code = ip_helper.GetAdaptersAddresses(0, 0x107, None, buffer, ct.byref(size))
-        if code == 0:
-            break
-        if code != 111:
-            raise OSError(f"Network adapter snapshot failed ({code}).")
-    else:
-        raise OSError("Network adapter snapshot did not stabilize.")
+    # A default route alone forbids generation. Only a full snapshot can allow it.
+    routes = default_routes(ip_helper)
+    if routes:
+        return Snapshot(True, routes, ())
+    buffer = adapter_buffer(ip_helper.GetAdaptersAddresses, getattr(_local, "capacity", 65536))
+    _local.capacity = len(buffer)
     adapters = list(linked(ct.addressof(buffer), Adapter, buffer))
     if not any(adapter.kind == 24 and adapter.status == 1 for adapter in adapters):
         raise OSError("Loopback interface could not be verified.")

@@ -108,6 +108,7 @@ class InspectionRequest(BaseModel):
 
 
 class RuntimeModel(BaseModel):
+    quantization: str | None = None
     name: str
     digest: str
     qualified: bool

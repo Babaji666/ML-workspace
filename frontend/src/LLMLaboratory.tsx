@@ -1,6 +1,11 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 
-type Model = { name: string; digest: string; qualified: boolean };
+type Model = {
+  quantization?: string;
+  name: string;
+  digest: string;
+  qualified: boolean;
+};
 type Models = {
   enabled: boolean;
   models: Model[];
@@ -185,7 +190,16 @@ export function LLMLaboratory() {
   const model = models?.models.find((entry) => entry.name === selection);
 
   const offline = models?.offline_verification_required;
-  const canGenerate = model?.qualified && !busy && (!offline || offlineToken);
+  const canGenerate =
+    model?.qualified && !busy && !verifying && (!offline || offlineToken);
+  useEffect(() => {
+    if (!offlineToken) return;
+    const timer = window.setTimeout(() => {
+      setOfflineToken(undefined);
+      setOfflineState("Offline verification required");
+    }, 60000);
+    return () => window.clearTimeout(timer);
+  }, [offlineToken]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -260,7 +274,9 @@ export function LLMLaboratory() {
           } else if (saved.evidence?.state === "network_interrupted") {
             setOfflineState("Network state changed. The runtime has stopped.");
           } else {
-            setOfflineState("Offline verification required");
+            setOfflineState(
+              "Runtime stopped. Verify offline before another run.",
+            );
           }
           refresh((value) => value + 1);
         }
@@ -399,52 +415,65 @@ export function LLMLaboratory() {
         Run and compare local language model experiments.
       </p>
       {error && <p role="alert">{error}</p>}
-      <form className="lab-layout" onSubmit={start}>
-        <section className="rv-card lab-panel" aria-labelledby="lab-config">
-          <h2 id="lab-config">Inference configuration</h2>
-          <div className="lab-status" role="status">
-            <strong>
-              {offline
-                ? offlineState
-                : !models
-                  ? "Checking runtime readiness…"
-                  : models.enabled
-                    ? "Dedicated Ollama runtime ready"
-                    : "Generation disabled"}
-            </strong>
-            {models && !models.enabled && !offline && (
-              <p className="rv-sub">
-                {models.models.length
-                  ? "A local model is available. Model and network isolation qualification are required before generation."
-                  : "No complete local model was found in the configured model directory."}
-              </p>
-            )}
-          </div>
-          {offline && (
-            <>
+      <section className="lab-status" aria-label="Generation readiness">
+        <div role="status">
+          <strong>
+            {offline
+              ? offlineState
+              : !models
+                ? "Checking runtime readiness…"
+                : models.enabled
+                  ? "Dedicated Ollama runtime ready"
+                  : "Generation disabled"}
+          </strong>
+          {models && !models.enabled && !offline && (
+            <p className="rv-sub">
+              {models.models.length
+                ? "A local model is available. Model and network isolation qualification are required before generation."
+                : "No complete local model was found in the configured model directory."}
+            </p>
+          )}
+        </div>
+        {offline && (
+          <>
+            <details>
+              <summary>Offline setup instructions</summary>
               <p className="rv-sub">
                 Disconnect Wi-Fi, Ethernet and VPN connections, then verify
                 before each generation. If verification still fails, disconnect
-                active virtual network connections too. Reconnect only after the
-                Laboratory confirms the runtime has stopped.
+                active virtual network connections too.{" "}
               </p>
-              <p className="rv-sub">
-                Monitoring cannot enforce network isolation or guarantee that
-                data stays local after reconnection. Use non-confidential
-                prompts.
+            </details>
+            <p>
+              Reconnect only after the Laboratory confirms the runtime has
+              stopped.
+            </p>
+            <p className="rv-sub">
+              Monitoring cannot guarantee isolation after reconnection. Use
+              non-confidential prompts.
+            </p>
+            {offlineState === "Recovery required" && (
+              <p>
+                Stay disconnected. Restart the disposable server and confirm the
+                runtime has exited before verifying again.
               </p>
-              <button
-                type="button"
-                className="rv-button"
-                disabled={busy || verifying}
-                onClick={() => void verifyOffline()}
-              >
-                {verifying
-                  ? "Verifying offline state…"
-                  : "Verify offline session"}
-              </button>
-            </>
-          )}
+            )}
+            <button
+              type="button"
+              className="rv-button"
+              disabled={busy || verifying}
+              onClick={() => void verifyOffline()}
+            >
+              {verifying
+                ? "Verifying offline state…"
+                : "Verify offline session"}
+            </button>
+          </>
+        )}
+      </section>
+      <form className="lab-layout" onSubmit={start}>
+        <section className="rv-card lab-panel" aria-labelledby="lab-config">
+          <h2 id="lab-config">Inference configuration</h2>
           <label>
             Installed model
             <select
@@ -461,54 +490,69 @@ export function LLMLaboratory() {
               ))}
             </select>
           </label>
-          <label>
-            Temperature
-            <input
-              type="number"
-              value={temperature}
-              min="0"
-              max="2"
-              step="0.01"
-              onChange={(event) => setTemperature(event.target.value)}
-              disabled={busy}
-              required
-            />
-          </label>
-          <label>
-            Output token limit
-            <input
-              type="number"
-              min="1"
-              max="1024"
-              value={tokens}
-              onChange={(event) => setTokens(event.target.value)}
-              disabled={busy}
-              required
-            />
-          </label>
-          <label>
-            Context window
-            <input
-              type="number"
-              min="512"
-              max="4096"
-              value={context}
-              onChange={(event) => setContext(event.target.value)}
-              disabled={busy}
-              required
-            />
-          </label>
-          <label>
-            Seed (optional)
-            <input
-              type="number"
-              min="0"
-              max="2147483647"
-              value={seed}
-              onChange={(event) => setSeed(event.target.value)}
-              disabled={busy}
-            />
-          </label>
+          {model && (
+            <div className="lab-model">
+              <p>
+                {model.quantization ?? "Quantization unavailable"} ·{" "}
+                {model.qualified ? "Offline probe qualified" : "Unqualified"}
+              </p>
+              <details>
+                <summary>Model identity and digest</summary>
+                <p>{model.name}</p>
+                <code className="lab-code">SHA-256 {model.digest}</code>
+              </details>
+            </div>
+          )}
+          <div className="lab-settings">
+            <label>
+              Temperature
+              <input
+                type="number"
+                value={temperature}
+                min="0"
+                max="2"
+                step="0.01"
+                onChange={(event) => setTemperature(event.target.value)}
+                disabled={busy}
+                required
+              />
+            </label>
+            <label>
+              Output token limit
+              <input
+                type="number"
+                min="1"
+                max="1024"
+                value={tokens}
+                onChange={(event) => setTokens(event.target.value)}
+                disabled={busy}
+                required
+              />
+            </label>
+            <label>
+              Context window
+              <input
+                type="number"
+                min="512"
+                max="4096"
+                value={context}
+                onChange={(event) => setContext(event.target.value)}
+                disabled={busy}
+                required
+              />
+            </label>
+            <label>
+              Seed (optional)
+              <input
+                type="number"
+                min="0"
+                max="2147483647"
+                value={seed}
+                onChange={(event) => setSeed(event.target.value)}
+                disabled={busy}
+              />
+            </label>
+          </div>
           <p className="rv-sub">
             A seed records configuration for replay. Output may vary.
           </p>

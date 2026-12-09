@@ -1164,7 +1164,7 @@ input[type="checkbox"]:checked {
 .lab-panel label {
   display: grid;
   gap: 0.45rem;
-  margin-block: 1rem;
+  margin-block: 0;
 }
 .lab-panel textarea,
 .lab-panel input,
@@ -1220,4 +1220,32 @@ input[type="checkbox"]:checked {
 }
 .lab-findings ul {
   margin-block: 0.5rem 0;
+}
+
+.lab-layout .lab-panel {
+  align-content: start;
+  gap: 0.85rem;
+}
+.lab-status,
+.lab-model {
+  display: grid;
+  gap: 0.45rem;
+  overflow-wrap: anywhere;
+}
+.lab-status .rv-button {
+  justify-self: start;
+}
+.lab-status summary,
+.lab-model summary {
+  color: var(--ink);
+  cursor: pointer;
+  padding-block: 0.25rem;
+}
+.lab-settings {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+.lab-settings label {
+  min-width: 0;
 }

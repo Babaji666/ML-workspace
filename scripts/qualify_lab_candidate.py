@@ -430,10 +430,11 @@ def measure():
         peak = private_bytes()
         states = set()
         while time.monotonic() - start < 30:
-            began = time.monotonic()
+            began = time.perf_counter()
             if sample:
-                states.add(sample().connected)
-                latencies.append((time.monotonic() - began) * 1000)
+                snapshot = sample()
+                states.add(snapshot.connected or bool(snapshot.routes))
+                latencies.append((time.perf_counter() - began) * 1000)
             peak = max(peak, private_bytes())
             time.sleep(0.25)
         return (
@@ -444,9 +445,18 @@ def measure():
         )
 
     idle_cpu, idle_peak, _, _ = period(None)
-    cpu, peak, latencies, states = period(OfflineGuard(windows_snapshot).sample)
+    monitor_start = time.perf_counter()
+    monitor_cpu = time.process_time()
+    guard = OfflineGuard(windows_snapshot)
+    try:
+        _, peak, latencies, states = period(guard.sample)
+    finally:
+        guard.close()
+    elapsed = time.perf_counter() - monitor_start
+    cpu = (time.process_time() - monitor_cpu) * 100 / elapsed
     p95 = statistics.quantiles(latencies, n=100)[94]
     result = {
+        "seconds": elapsed,
         "samples": len(latencies),
         "p95_ms": p95,
         "max_ms": max(latencies),
@@ -455,7 +465,9 @@ def measure():
         "connected_states": states,
     }
     print(json.dumps(result, indent=2), flush=True)
-    return int(p95 > 100 or cpu - idle_cpu > 2 or peak - idle_peak > 16 * 1024**2)
+    return int(
+        len(states) != 1 or p95 > 100 or cpu - idle_cpu > 2 or peak - idle_peak > 16 * 1024**2
+    )
 
 
 def accounting(operation):

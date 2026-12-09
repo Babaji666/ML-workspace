@@ -150,3 +150,41 @@ def test_offline_api_admission_stream_and_recovery(tmp_path, monkeypatch, failur
             assert api.post(base + "/offline/verify").status_code == 200
             status = api.get(base + "/experiments/" + identity).json()
             assert status["evidence"]["state"] == "interrupted"
+
+
+def test_reusable_worker_and_late_reply():
+    workers = []
+    block = threading.Event()
+
+    def probe():
+        workers.append(threading.current_thread())
+        if len(workers) == 2:
+            block.wait(2)
+        return offline()
+
+    guard = OfflineGuard(probe, timeout=0.1)
+    token = guard.arm()
+    with pytest.raises(RuntimeError):
+        guard.check(token)
+    block.set()
+    with pytest.raises(RuntimeError):
+        guard.check(token)
+    assert len(set(workers)) == 1
+    guard.close()
+
+
+def test_adapter_growth_and_reuse():
+    from ml_workspace.llm_offline import adapter_buffer
+
+    calls = []
+
+    def enumerate_addresses(_, flags, reserved, buffer, size):
+        calls.append(len(buffer))
+        if len(buffer) < 80000:
+            size._obj.value = 80000
+            return 111
+        return 0
+
+    first = adapter_buffer(enumerate_addresses, 65536)
+    adapter_buffer(enumerate_addresses, len(first))
+    assert calls == [65536, 80000, 80000]

@@ -149,6 +149,7 @@ class Laboratory:
         if job:
             self.cancel(job.operation)
             job.thread.join()
+        self.offline.close()
 
     def execute(self, job, request):
         state = "failed"
