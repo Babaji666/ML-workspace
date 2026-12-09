@@ -1115,7 +1115,8 @@ input[type="checkbox"]:checked {
 .studio-controls > p {
   margin: 0;
 }
-.studio-controls :is(select, input:not([type="checkbox"])) {
+.studio-controls :is(select, input:not([type="checkbox"])),
+.lab-panel :is(select, input, textarea) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -1201,4 +1202,22 @@ input[type="checkbox"]:checked {
   .lab-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.lab-status,
+.lab-findings {
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+.lab-status p,
+.lab-findings h4 {
+  margin: 0.35rem 0 0;
+}
+.lab-findings {
+  margin-block: 0.5rem;
+}
+.lab-findings ul {
+  margin-block: 0.5rem 0;
 }

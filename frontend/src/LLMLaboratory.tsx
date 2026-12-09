@@ -65,6 +65,33 @@ function post(input?: object): RequestInit {
     : { method: "POST" };
 }
 
+function Measurements({ item }: { item: Outcome }) {
+  return (
+    <dl className="lab-measures">
+      <div>
+        <dt>First text</dt>
+        <dd>
+          {item.first_text_ms == null
+            ? "Unavailable"
+            : item.first_text_ms.toFixed(1) + " ms"}
+        </dd>
+      </div>
+      <div>
+        <dt>Output tokens</dt>
+        <dd>{item.measurements?.output_tokens ?? "Unavailable"}</dd>
+      </div>
+      <div>
+        <dt>Generation rate</dt>
+        <dd>
+          {item.measurements?.tokens_per_second == null
+            ? "Unavailable"
+            : item.measurements.tokens_per_second.toFixed(1) + " tokens/s"}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
 function SavedResult({ result }: { result: Result }) {
   const evaluation = result.evidence?.evaluation;
   return (
@@ -110,29 +137,7 @@ function SavedResult({ result }: { result: Result }) {
           <pre className="lab-output">
             {item.output || "No output text recorded."}
           </pre>
-          <dl className="lab-measures">
-            <div>
-              <dt>First text</dt>
-              <dd>
-                {item.first_text_ms == null
-                  ? "Unavailable"
-                  : item.first_text_ms.toFixed(1) + " ms"}
-              </dd>
-            </div>
-            <div>
-              <dt>Output tokens</dt>
-              <dd>{item.measurements?.output_tokens ?? "Unavailable"}</dd>
-            </div>
-            <div>
-              <dt>Generation rate</dt>
-              <dd>
-                {item.measurements?.tokens_per_second == null
-                  ? "Unavailable"
-                  : item.measurements.tokens_per_second.toFixed(1) +
-                    " tokens/s"}
-              </dd>
-            </div>
-          </dl>
+          <Measurements item={item} />
         </section>
       ))}
     </section>
@@ -332,13 +337,22 @@ export function LLMLaboratory() {
       <form className="lab-layout" onSubmit={start}>
         <section className="rv-card lab-panel" aria-labelledby="lab-config">
           <h2 id="lab-config">Inference configuration</h2>
-          <p role="status">
-            {models
-              ? models.enabled
-                ? "Dedicated Ollama runtime"
-                : "Live generation awaits offline qualification."
-              : "Checking installed models…"}
-          </p>
+          <div className="lab-status" role="status">
+            <strong>
+              {!models
+                ? "Checking runtime readiness…"
+                : models.enabled
+                  ? "Dedicated Ollama runtime ready"
+                  : "Generation disabled"}
+            </strong>
+            {models && !models.enabled && (
+              <p className="rv-sub">
+                {models.models.length
+                  ? "A local model is available. Model and network isolation qualification are required before generation."
+                  : "No complete local model was found in the configured model directory."}
+              </p>
+            )}
+          </div>
           <label>
             Installed model
             <select
@@ -541,36 +555,67 @@ export function LLMLaboratory() {
             </p>
             {matches && (
               <div role="status">
-                {matches.length ? (
-                  <ul>
-                    {matches.map((match) => (
-                      <li key={match.field + match.rule}>
-                        {labels[match.rule] ?? match.rule} · {match.field}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  "No configured patterns matched."
-                )}
+                {matches.length
+                  ? ["system", "prompt"].map((field) => {
+                      const findings = matches.filter(
+                        (match) => match.field === field,
+                      );
+                      return findings.length ? (
+                        <div className="lab-findings" key={field}>
+                          <h4>
+                            {field === "system"
+                              ? "System prompt findings"
+                              : "Input prompt findings"}
+                          </h4>
+                          <ul>
+                            {findings.map((match) => (
+                              <li key={match.rule}>
+                                {labels[match.rule] ?? match.rule}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null;
+                    })
+                  : "No configured patterns matched."}
               </div>
             )}
           </section>
-          <section aria-label="Generated output">
-            <h3>Generated output</h3>
-            <p role="status">
-              {busy
-                ? "Generation in progress"
-                : "Streaming output appears here during a run."}
-            </p>
-            {Object.entries(output).map(([index, text]) => (
-              <div key={index}>
-                <h4>Case {Number(index) + 1}</h4>
-                <pre className="lab-output">{text}</pre>
-              </div>
-            ))}
-          </section>
         </section>
       </form>
+      <div className="lab-layout">
+        {" "}
+        <section className="rv-card lab-panel" aria-label="Generated output">
+          <h3>Generated output</h3>
+          <p role="status">
+            {busy
+              ? "Generation in progress"
+              : "Streaming output appears here during a run."}
+          </p>
+          {Object.entries(output).map(([index, text]) => (
+            <div key={index}>
+              <h4>Case {Number(index) + 1}</h4>
+              <pre className="lab-output">{text}</pre>
+            </div>
+          ))}
+        </section>
+        <section
+          className="rv-card lab-panel"
+          aria-label="Inference measurements"
+        >
+          <h3>Inference measurements</h3>
+          <p className="rv-sub">
+            Measurements are recorded from observed runtime responses.
+          </p>
+          {chosen.length === 1 && chosen[0].evidence?.cases[0] ? (
+            <Measurements item={chosen[0].evidence.cases[0]} />
+          ) : (
+            <p className="rv-sub">
+              Open a saved experiment to view its measurements.
+            </p>
+          )}
+        </section>
+      </div>
       <section aria-labelledby="lab-history">
         <h2 id="lab-history">Experiment history</h2>
         <p className="rv-sub">
@@ -592,7 +637,8 @@ export function LLMLaboratory() {
                 {result.configuration?.model} ·{" "}
                 {result.started_at
                   ? new Date(result.started_at).toLocaleString()
-                  : result.id.slice(0, 8)}
+                  : result.id.slice(0, 8)}{" "}
+                · {result.state.replaceAll("_", " ")}
               </button>
             </li>
           ))}
