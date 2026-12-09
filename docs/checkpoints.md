@@ -1068,3 +1068,41 @@ host's active network routes. No real generation, context-boundary
 qualification with an installed model or active-model resource
 measurements were available. See [the qualification procedure](llm-laboratory.md).
 Live generation remains gated. Port 8010 still serves `9205ff2`.
+
+### Stage 9 Qwen qualification checkpoint
+
+The owner's Qwen2.5 0.5B Q4_K_M download was found in the user-profile
+model store. The configured C:\AI\Ollama\models store is separate. The
+397,807,936-byte weights and all five other referenced blobs matched
+their SHA-256 descriptors. The dedicated Ollama 0.40.13 process returned
+registry digest
+`a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67`.
+The locally rewritten manifest has SHA-256
+`6467b5fd1dd41b31569d53f7286b0db4250515449471171370b38a96ba2216fc`.
+The pinned-format discovery regression initially failed on that identity
+distinction and passed after validating the embedded original manifest.
+The updated probe verified owned loopback startup, metadata and process
+tree exit without submitting a prompt. The independent Ollama server on
+11434 remained running.
+
+The host has active IPv4 and IPv6 default routes. The offline preflight
+refused generation before any prompt was sent. No approved isolated
+Windows guest or native descendant-wide egress boundary was available.
+Real output, context-boundary and lifecycle checks under model load,
+resource measurements and native activation remain open. No allowlist
+entry was added. No network settings, model files or owner workspace
+records were changed.
+
+Final candidate verification reported 191 Python tests passed, including
+both tests copied from the recovered pre-7.4 archive and the archived RC6
+checks. All 89 Playwright tests passed, with four Laboratory screenshots
+under the ignored .cache/stage9-qwen-candidate/screenshots directory.
+Ruff, Prettier, TypeScript/Vite, offline lock verification and installed
+dependency consistency passed. The verified ML wheel at `83d59e9`
+matched build identity and schema 5 on a disposable real-loopback
+rehearsal. It discovered Qwen, returned advisory inspector findings,
+and refused generation before creating a run.
+
+The 29 issue records, the 15 ms Registry target and the outstanding
+small-load performance findings remain recorded. Owner port 8010
+continues to serve `9205ff2`. Main and RC6 remain at `e2efaf9`.
