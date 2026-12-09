@@ -1040,9 +1040,7 @@ output tokens. Against `"ok"`, evaluation recorded zero exact and one
 normalized match out of one evaluated reference. These are fixture data.
 
 Python reported 188 passed and two skipped. The archived RC6 rehearsal
-ran with the installed RC6 interpreter on a disposable copy. The pre-7.4
-archive input and the optional production SQLite plan input were not
-configured. A focused rerun after the model-blob screening change
+ran with the installed RC6 interpreter on a disposable copy. Both skipped checks require an archived pre-7.4 workspace, which was not configured. A focused rerun after the model-blob screening change
 reported 20 passed. Playwright reported 89 passed, including light/dark
 mobile axe checks and desktop/mobile viewport captures. Ruff, Prettier,
 TypeScript/Vite, offline lock and dependency checks, and the installed
