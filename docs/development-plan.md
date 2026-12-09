@@ -136,6 +136,30 @@ Start with validation prediction evidence for the two supported Wine recipes, in
 - **Stage 9 — LLM Laboratory.** Local prompt experimentation, model measurements, and reproducible evaluation records.
 - **Stage 10 — MLW Intelligence.** Structured retrieval for exact facts, full-text retrieval for text evidence, and embeddings where retrieval evaluation justifies them. Analyst actions use bounded tools, citable evidence, explicit uncertainty, and human approval for changes.
 
+### Stage 11 — LLM Fine-Tuning Studio (PEFT, proposed)
+
+Complete Stage 9, then Stage 10. Stage 11 requires a separately reviewed
+implementation plan and owner approval. Extend Training Studio and the
+Model Registry with task-aware contracts that can support different
+model families and qualified training backends.
+
+- Qualify LoRA first with frozen base weights. Consider QLoRA after
+  hardware, quantization and runtime compatibility are verified.
+- Version instruction-training data and preserve split membership. Record
+  the base model, tokenizer, recipe, environment and adapter identities.
+- Derive trainable parameter counts from the configured model. Record
+  actual training and validation loss, with measured CPU, GPU and memory
+  usage where supported. Define cancellation, checkpoint validation and
+  recovery before enabling execution.
+- Register adapters with explicit base-model compatibility. Qualify each
+  inference export path independently, then compare the base and tuned
+  models on identical held-out inputs under a fixed evaluation protocol.
+- Evaluate optional PyTorch, Transformers, Hugging Face PEFT and
+  Safetensors dependencies in a separate bounded training environment.
+  Existing Laboratory inference stays separate from this training stack.
+
+The supplied interface and parameter examples are design references.
+This proposal authorizes documentation only.
 ## Time planning
 
 The earlier 100–150 hour estimate is an optimistic planning range for a tightly constrained release. Reserve an additional 30–50% for learning, packaging, debugging, and revision. The calendar depends on available weekly hours. Update the estimate after Stage 2 using actual time spent.
