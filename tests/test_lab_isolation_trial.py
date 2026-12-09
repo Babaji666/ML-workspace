@@ -101,3 +101,44 @@ def test_changed_coverage_is_rejected_and_recorded(trial, monkeypatch):
     with pytest.raises(RuntimeError, match="did not verify"):
         trial.verify_policy("trial", "sandbox", diagnostics=diagnostics)
     assert diagnostics["policy_observation"] == payload
+
+
+@pytest.mark.parametrize("fault", ["none", "crash", "denied", "hang"])
+def test_real_sandbox_reports_and_failure_diagnostics(trial, tmp_path, fault):
+    report = trial.Results(tmp_path)
+    if fault == "none":
+        trial.qualify_report_transport(report, fault=fault)
+        evidence = report.report["probe_observation"]
+        assert evidence["parent_exit"] == evidence["child_exit"]["code"] == 0
+        rows = evidence["reports"]
+        assert rows["parent"]["pid"] != rows["child"]["pid"]
+        assert rows["parent"]["compiler_ready"] and rows["child"]["compiler_ready"]
+        assert rows["parent"]["temp"] != rows["parent"]["scratch"]
+        for row in rows.values():
+            assert row["configured_scratch"] == row["scratch"]
+            assert row["model_store"] == row["scratch"]
+            assert row["home"] == row["scratch"]
+        assert report.report["runtime_log_path_verified"]
+    else:
+        with pytest.raises(
+            RuntimeError, match={"crash": "exit", "denied": "exit", "hang": "timed out"}[fault]
+        ):
+            trial.qualify_report_transport(report, fault=fault)
+        evidence = report.report["probe_observation"]
+        assert evidence["reports"]["child"] is None
+        if fault == "denied":
+            assert "denied" in evidence["diagnostics"]["child"].lower()
+    assert report.report["transport_cleanup_confirmed"]
+
+
+def test_report_requires_completion_marker_and_bounds_diagnostics(trial, tmp_path):
+    report = tmp_path / "report.json"
+    report.write_text('{"pid":', encoding="utf-8")
+    assert trial.read_probe_file(report) is None
+    report.write_text('{"pid":123}', encoding="utf-8")
+    (tmp_path / "report.json.done").touch()
+    assert trial.read_probe_file(report) == {"pid": 123}
+    diagnostic = tmp_path / "parent.error.txt"
+    diagnostic.write_bytes(b"x" * 8193)
+    with pytest.raises(ValueError, match="exceeds the report limit"):
+        trial.read_probe_file(diagnostic, text=True)

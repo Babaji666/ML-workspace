@@ -7,12 +7,14 @@ import shutil
 import socket
 import subprocess
 import sys
+import time
 from contextlib import contextmanager
 from ctypes import wintypes as wt
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
+from ml_workspace.llm_windows import active, api
 from ml_workspace.profile_worker import _worker_job
 
 CREATE_SUSPENDED = 0x4
@@ -161,10 +163,22 @@ def suspended_job(sid, kernel, advapi, exe, arguments, *, env=None, job_name=Non
                 name=job_name,
             ) as job:
                 checked(kernel.ResumeThread(child.thread) != 0xFFFFFFFF)
-                yield child, job
+                try:
+                    yield child, job
+                finally:
+                    jobs = api()
+                    if active(jobs, job):
+                        if not jobs.TerminateJobObject(job, 1) and active(jobs, job):
+                            checked(False)
+                    deadline = time.monotonic() + 8
+                    while active(jobs, job):
+                        if time.monotonic() >= deadline:
+                            raise RuntimeError("Could not confirm the sandbox job exited.")
+                        time.sleep(0.025)
         finally:
             if kernel.WaitForSingleObject(child.process, 0) != 0:
-                checked(kernel.TerminateProcess(child.process, 1))
+                if not kernel.TerminateProcess(child.process, 1):
+                    checked(kernel.WaitForSingleObject(child.process, 1000) == 0)
                 if kernel.WaitForSingleObject(child.process, 8000) != 0:
                     raise RuntimeError("Could not confirm the probe process exited.")
             kernel.CloseHandle(child.thread)

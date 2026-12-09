@@ -1188,3 +1188,32 @@ profile or registry mapping, no scratch directory and no live trial
 Job Objects. No listener remained on 11439. The separately managed
 Ollama listener on 11434 remained PID 9652. No elevated rollback was
 required. The corrected elevated run is still pending.
+
+### Stage 9 AppContainer report transport correction
+
+The second elevated run verified the scoped policy and IPv4/IPv6 host
+controls, then failed before consuming any reports or submitting any
+prompt. The old runner did not collect the restricted process exit codes.
+The result directory contains an empty loopback log and no sandbox
+network observations. The two policy stores, loopback exemptions,
+profile, scratch directory, named jobs and port 11439 were checked and
+showed no residual trial resources. Independent Ollama still listened
+on 11434 as PID 9652.
+
+A local reproduction with the same restricted PowerShell launch exited
+with code 3. It waited for a marker inside an AppContainer-specific TEMP
+directory while the supervisor wrote that marker at the scratch root.
+The fixture also showed a transient helper PID could appear ahead of
+the actual child. An initial atomic rename approach was denied in the
+sandbox. Explicit scratch paths, write-completion markers and ready
+records bound to verified parent and child PIDs now govern the exchange.
+The production runtime log uses the same explicit scratch path.
+
+Four no-network AppContainer cases exercised successful report creation,
+a child exit, a denied write and a timeout with confirmed cleanup. The
+success case also confirmed compiler startup, the model directory and
+home environment, and launcher log collection. Diagnostic reads are
+bounded and retain missing report states and exit codes. The 15 focused
+tests passed. No elevated policy or generation was exercised in this
+correction. The earlier elevated run remains a failed isolation trial
+and live generation stays disabled.

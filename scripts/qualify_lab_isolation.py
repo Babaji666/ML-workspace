@@ -229,6 +229,7 @@ def environment(runtime, scratch, models):
         "LOCALAPPDATA": str(scratch),
         "APPDATA": str(scratch),
         "MLW_TRIAL_OLLAMA": str(runtime.executable),
+        "MLW_TRIAL_SCRATCH": str(scratch),
         "OLLAMA_MODELS": str(models),
         "OLLAMA_HOST": f"127.0.0.1:{PORT}",
         "OLLAMA_NO_CLOUD": "1",
@@ -244,11 +245,35 @@ def environment(runtime, scratch, models):
     }
 
 
+def grant_scratch(scratch, sid_string):
+    subprocess.run(
+        [str(SYSTEM / "icacls.exe"), str(scratch), "/grant", f"*{sid_string}:(OI)(CI)M"],
+        capture_output=True,
+        check=True,
+        timeout=15,
+    )
+
+
 NETWORK_PROBE = r"""
-param([string]$Save,[int]$Port,[string]$Name,[string]$OtherName,[switch]$Parent)
+param([string]$Save,[int]$Port,[string]$Name,[string]$OtherName,[switch]$Parent,
+      [string]$Fixture='production')
 $ErrorActionPreference='Stop'
+$role=if ($Parent) {'parent'} else {'child'}
+$scratch=$PSScriptRoot
+trap {
+    $detail=$_.Exception.Message + [Environment]::NewLine + $_.InvocationInfo.PositionMessage
+    if ($detail.Length -gt 4096) { $detail=$detail.Substring(0,4096) }
+    try { Set-Content -LiteralPath (Join-Path $scratch ($role + '.error.txt')) -Value $detail }
+    catch { }
+    exit 21
+}
+function Write-Report([string]$Path,$Value) {
+    $Value | ConvertTo-Json -Compress | Set-Content -LiteralPath $Path -Encoding UTF8
+    # Publish a marker only after Set-Content has closed the report.
+    [IO.File]::Open($Path+'.done',[IO.FileMode]::CreateNew).Dispose()
+}
 if ($Parent) {
-    $childOut=Join-Path $env:TEMP 'child.json'
+    $childOut=Join-Path $scratch 'child.json'
     $exe=Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
     $launch=[Diagnostics.ProcessStartInfo]::new()
     $launch.FileName=$exe
@@ -256,14 +281,28 @@ if ($Parent) {
     $launch.CreateNoWindow=$true
     $launch.Arguments=@(
         '-NoProfile','-ExecutionPolicy','Bypass','-File',('"' + $PSCommandPath + '"'),
-        ('"' + $childOut + '"'),$Port,$OtherName,$Name
+        ('"' + $childOut + '"'),$Port,$OtherName,$Name,'-Fixture',$Fixture
     ) -join ' '
     $child=[Diagnostics.Process]::Start($launch)
 }
+Write-Report (Join-Path $scratch ($role + '.ready.json')) @{
+    pid=$PID; role=$role; temp=$env:TEMP; scratch=$scratch
+}
 $until=[DateTime]::UtcNow.AddSeconds(12)
-while (!(Test-Path -LiteralPath (Join-Path $env:TEMP 'proceed'))) {
-    if ([DateTime]::UtcNow -ge $until) { exit 3 }
+while (!(Test-Path -LiteralPath (Join-Path $scratch 'proceed'))) {
+    if ($Parent -and $child.HasExited) {
+        Write-Report (Join-Path $scratch 'child.exit.json') @{pid=$child.Id; code=$child.ExitCode}
+        throw 'Child exited before the start marker.'
+    }
+    if ([DateTime]::UtcNow -ge $until) { throw 'Timed out waiting for the start marker.' }
     Start-Sleep -Milliseconds 100
+}
+if (!$Parent) {
+    if ($Fixture -eq 'crash') { exit 17 }
+    if ($Fixture -eq 'hang') { Start-Sleep -Seconds 30 }
+    if ($Fixture -eq 'denied') {
+        Set-Content -LiteralPath (Join-Path $scratch 'blocked/write.txt') -Value 'test'
+    }
 }
 function Test-TrialTcp([string]$Address,[int]$TargetPort) {
     $ip=[Net.IPAddress]::Parse($Address)
@@ -304,6 +343,11 @@ public static class DnsTrial {
  public static extern void DnsRecordListFree(IntPtr records, int freeType);
 }
 '@
+if ($Fixture -ne 'production') {
+    Write-Report $Save @{pid=$PID; compiler_ready=($null -ne ('DnsTrial' -as [type]));
+                       temp=$env:TEMP; scratch=$scratch; configured_scratch=$env:MLW_TRIAL_SCRATCH;
+                       home=$env:USERPROFILE; model_store=$env:OLLAMA_MODELS}
+} else {
 $records=[IntPtr]::Zero
 try {
     # Query the Windows DNS API with its cache bypass flag. Require explicit access denial.
@@ -311,13 +355,18 @@ try {
 } finally {
     if ($records -ne [IntPtr]::Zero) { [DnsTrial]::DnsRecordListFree($records,1) }
 }
-[pscustomobject]@{
+Write-Report $Save ([pscustomobject]@{
     pid=$PID; ipv4=(Test-TrialTcp '1.1.1.1' 443)
     ipv6=(Test-TrialTcp '2606:4700:4700::1111' 443)
     dns_status=$dns; direct_dns_udp=(Test-TrialDnsUdp)
     loopback=(Test-TrialTcp '127.0.0.1' $Port)
-} | ConvertTo-Json -Compress | Set-Content -LiteralPath $Save -Encoding UTF8
-if ($Parent -and (!$child.WaitForExit(15000) -or $child.ExitCode -ne 0)) { exit 2 }
+})
+}
+if ($Parent) {
+    if (!$child.WaitForExit(15000)) { throw 'Timed out waiting for child completion.' }
+    Write-Report (Join-Path $scratch 'child.exit.json') @{pid=$child.Id; code=$child.ExitCode}
+    if ($child.ExitCode -ne 0) { exit 2 }
+}
 """
 
 
@@ -336,8 +385,71 @@ def check_network(results, sid, kernel, advapi, scratch, env, operation):
     socket.getaddrinfo(uuid4().hex + dns_suffix, None, family=socket.AF_INET)
     names = [uuid4().hex + dns_suffix for _ in range(2)]
     controls["uncached_dns_names"] = names
+    observed = run_report_probe(results, sid, kernel, advapi, scratch, env, operation, names)
+    results.report["sandbox_network"] = observed
+    validate_network(observed, results.report["probe_observation"]["verified_members"])
+
+
+def read_probe_file(path, *, text=False):
+    if not text and not path.with_name(path.name + ".done").is_file():
+        return None
+    if not path.is_file():
+        return None
+    with path.open("rb") as source:
+        payload = source.read(8193)
+    if len(payload) > 8192:
+        raise ValueError(f"{path.name} exceeds the report limit.")
+    content = payload.decode("utf-8-sig", errors="replace" if text else "strict")
+    if text:
+        return content
+    value = json.loads(content)
+    if not isinstance(value, dict):
+        raise ValueError(f"{path.name} is not a JSON object.")
+    return value
+
+
+def process_exit(kernel, handle):
+    if kernel.WaitForSingleObject(handle, 0) != 0:
+        return None
+    code = ct.c_uint32()
+    checked(kernel.GetExitCodeProcess(handle, ct.byref(code)))
+    return code.value
+
+
+def collect_probe_files(scratch, observation):
+    errors = observation.setdefault("collection_errors", [])
+
+    def read(name, *, text=False):
+        try:
+            return read_probe_file(scratch / name, text=text)
+        except (OSError, ValueError) as error:
+            errors.append(f"{name}: {error}")
+            return None
+
+    roles = ("parent", "child")
+    observation["reports"] = {role: read(role + ".json") for role in roles}
+    observation["ready"] = {role: read(role + ".ready.json") for role in roles}
+    observation["diagnostics"] = {role: read(role + ".error.txt", text=True) for role in roles}
+    observation["child_exit"] = read("child.exit.json")
+
+
+def run_report_probe(
+    results,
+    sid,
+    kernel,
+    advapi,
+    scratch,
+    env,
+    operation,
+    names,
+    *,
+    fixture="production",
+    completion_ms=35_000,
+):
     probe_script = scratch / "network.ps1"
     probe_script.write_text(NETWORK_PROBE, encoding="utf-8-sig")
+    observation = {"parent_exit": None, "verified_members": []}
+    results.report["probe_observation"] = observation
     with socket.socket() as server:
         server.bind(("127.0.0.1", 0))
         server.listen(4)
@@ -357,27 +469,126 @@ def check_network(results, sid, kernel, advapi, scratch, env, operation):
                 str(server.getsockname()[1]),
                 *names,
                 "-Parent",
+                "-Fixture",
+                fixture,
             ],
             env=env,
             job_name=name_for(operation),
         ) as (process, job):
-            deadline = time.monotonic() + 10
-            while True:
+            try:
+                deadline = time.monotonic() + 10
+                while True:
+                    code = process_exit(kernel, process.process)
+                    if code is not None:
+                        raise RuntimeError(f"Sandbox parent exited before readiness (code {code}).")
+                    parent = read_probe_file(scratch / "parent.ready.json")
+                    child = read_probe_file(scratch / "child.ready.json")
+                    if parent is not None and child is not None:
+                        break
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError("Sandbox parent or child readiness timed out.")
+                    time.sleep(0.05)
                 members = verify_members(job, sid, kernel, advapi)
-                if len(members) >= 2:
-                    break
-                if time.monotonic() >= deadline:
-                    raise RuntimeError("Sandbox child did not arrive before the gate.")
-                time.sleep(0.05)
-            (scratch / "proceed").touch()
-            if kernel.WaitForSingleObject(process.process, 35_000) != 0:
-                raise RuntimeError("Sandbox connectivity probes timed out.")
-    observed = [
-        json.loads((scratch / (name + ".json")).read_text(encoding="utf-8-sig"))
-        for name in ("parent", "child")
-    ]
-    results.report["sandbox_network"] = observed
-    validate_network(observed, members)
+                pids = [parent.get("pid"), child.get("pid")]
+                if (
+                    parent.get("role") != "parent"
+                    or child.get("role") != "child"
+                    or pids[0] != process.pid
+                    or pids[0] == pids[1]
+                    or any(type(pid) is not int or pid not in members for pid in pids)
+                ):
+                    raise RuntimeError(
+                        "Sandbox readiness receipt has an unverified process identity."
+                    )
+                observation["verified_members"] = pids
+                (scratch / "proceed").touch(exist_ok=False)
+                if kernel.WaitForSingleObject(process.process, completion_ms) != 0:
+                    raise RuntimeError("Sandbox connectivity probes timed out.")
+            finally:
+                observation["parent_exit"] = process_exit(kernel, process.process)
+                collect_probe_files(scratch, observation)
+    child_exit = observation["child_exit"]
+    if (
+        observation["parent_exit"] != 0
+        or child_exit is None
+        or child_exit.get("code") != 0
+        or child_exit.get("pid") != pids[1]
+    ):
+        raise RuntimeError(
+            f"Sandbox probe exit check failed: parent={observation['parent_exit']}, "
+            f"child={child_exit}. See probe_observation in results.json."
+        )
+    reports = [observation["reports"][role] for role in ("parent", "child")]
+    if any(row is None for row in reports):
+        raise RuntimeError("A sandbox process exited without its report. See probe_observation.")
+    if [row.get("pid") for row in reports] != pids:
+        raise RuntimeError("Sandbox report process identity did not match readiness.")
+    return reports
+
+
+def qualify_report_transport(results, *, fault="none"):
+    """Exercise production process and file handshakes without network or firewall changes."""
+    userenv, kernel, advapi = native_apis()
+    runtime = type("FixtureRuntime", (), {"executable": PS})()
+    operation = uuid4().hex
+    name = PREFIX + operation
+    sid = ct.c_void_p()
+    hresult(
+        userenv.CreateAppContainerProfile(
+            name, name, "Report transport fixture", None, 0, ct.byref(sid)
+        )
+    )
+    try:
+        text = sid_text(sid, kernel, advapi)
+        with tempfile.TemporaryDirectory(prefix="mlw-report-") as folder:
+            scratch = Path(folder)
+            grant_scratch(scratch, text)
+            if fault == "denied":
+                # Windows denies a file write at a directory path.
+                (scratch / "blocked/write.txt").mkdir(parents=True)
+            run_report_probe(
+                results,
+                sid,
+                kernel,
+                advapi,
+                scratch,
+                environment(runtime, scratch, scratch),
+                operation,
+                ("unused", "unused"),
+                fixture=fault,
+                completion_ms=3000 if fault == "hang" else 15_000,
+            )
+            # The Ollama launcher uses this same environment and explicit log destination.
+            with suspended_job(
+                sid,
+                kernel,
+                advapi,
+                PS,
+                [
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-Command",
+                    "& { 'launcher log fixture' } *> "
+                    "(Join-Path $env:MLW_TRIAL_SCRATCH 'runtime.log')",
+                ],
+                env=environment(runtime, scratch, scratch),
+                job_name=name_for(operation),
+            ) as (process, _):
+                if kernel.WaitForSingleObject(process.process, 5000) != 0:
+                    raise RuntimeError("Sandbox launcher log fixture timed out.")
+                if process_exit(kernel, process.process) != 0:
+                    raise RuntimeError("Sandbox launcher log fixture exited with an error.")
+                log = (scratch / "runtime.log").read_text(encoding="utf-16")
+                if log.strip() != "launcher log fixture":
+                    raise RuntimeError("Sandbox launcher did not write the expected log.")
+                results.report["runtime_log_path_verified"] = True
+    finally:
+        try:
+            clean_jobs(operation)
+        finally:
+            advapi.FreeSid(sid)
+            remove_profile(userenv, name)
+        results.report["transport_cleanup_confirmed"] = True
 
 
 def validate_network(observed, members):
@@ -407,13 +618,19 @@ def qualify_qwen(results, runtime, sid, kernel, advapi, scratch, env, operation,
                 "-NoProfile",
                 "-NonInteractive",
                 "-Command",
-                "& $env:MLW_TRIAL_OLLAMA serve *> (Join-Path $env:TEMP 'runtime.log')",
+                "& $env:MLW_TRIAL_OLLAMA serve *> (Join-Path $env:MLW_TRIAL_SCRATCH 'runtime.log');"
+                " exit $LASTEXITCODE",
             ],
             env=env,
             job_name=name_for(operation),
-        ) as (_, job):
+        ) as (process, job):
             deadline = time.monotonic() + 20
             while time.monotonic() < deadline:
+                code = process_exit(kernel, process.process)
+                if code is not None:
+                    raise RuntimeError(
+                        f"Restricted Ollama launcher exited during startup (code {code})."
+                    )
                 if log_path.exists():
                     with log_path.open("rb") as source:
                         data = source.read(512 * 1024)
@@ -539,12 +756,7 @@ def run_trial(root, results):
             models = stage_model(runtime, scratch)
             (scratch / ".ollama").mkdir()
             (scratch / ".ollama/server.json").write_text('{"disable_ollama_cloud":true}')
-            subprocess.run(
-                [str(SYSTEM / "icacls.exe"), str(scratch), "/grant", f"*{sid_string}:(OI)(CI)M"],
-                capture_output=True,
-                check=True,
-                timeout=15,
-            )
+            grant_scratch(scratch, sid_string)
             env = environment(runtime, scratch, models)
             firewall(name, sid_string, create=True)
             results.report["effective_policy"] = verify_policy(
