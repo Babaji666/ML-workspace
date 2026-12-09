@@ -11,19 +11,29 @@ if (!(Test-Path -LiteralPath $python -PathType Leaf)) {
 }
 $results = Join-Path $repo ('.cache\stage9-offline-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $results | Out-Null
+$consoleLog = Join-Path $results 'console.log'
+$started = [DateTimeOffset]::Now.ToString('o')
+"Offline qualification started at $started" | Set-Content -LiteralPath $consoleLog -Encoding UTF8
 Write-Host "Saving qualification evidence to $results"
+$probeExitCode = 1
 $oldNativePreference = $PSNativeCommandUseErrorActionPreference
 try {
     $PSNativeCommandUseErrorActionPreference = $false
     # Windows PowerShell 5.1 treats redirected native stderr as an error record.
     $ErrorActionPreference = 'Continue'
     & $python -I (Join-Path $PSScriptRoot 'qualify_lab_offline.py') --models-dir $ModelsDir --output-dir $results 2>&1 |
-        Tee-Object -FilePath (Join-Path $results 'console.log')
+        ForEach-Object {
+            $line = $_.ToString()
+            Add-Content -LiteralPath $consoleLog -Value $line -Encoding UTF8
+            Write-Host $line
+        }
     $probeExitCode = $LASTEXITCODE
-    $ErrorActionPreference = 'Stop'
 } finally {
     $PSNativeCommandUseErrorActionPreference = $oldNativePreference
     $ErrorActionPreference = 'Stop'
+    $finished = [DateTimeOffset]::Now.ToString('o')
+    "Offline qualification finished at $finished with exit code $probeExitCode" |
+        Add-Content -LiteralPath $consoleLog -Encoding UTF8
 }
 Write-Host "Results folder: $results"
 if ($probeExitCode -ne 0) {

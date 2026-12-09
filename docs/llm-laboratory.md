@@ -117,3 +117,45 @@ logs. The script does not change adapters, firewall rules, model files,
 the owner workspace or the external Ollama server. A successful run is
 offline-session evidence only. Native activation still requires an
 enforced outbound boundary and loaded-runtime review.
+
+### Proposed native isolation trial
+
+The offline results pass for the observed cases. They do not qualify
+native generation while the host is online. Keep the activation
+allowlist empty until the policy below passes on the intended host.
+
+Use a dedicated Windows AppContainer identity with no external network
+capabilities and a Job Object that forbids breakaway. Verify the
+AppContainer SID on Ollama and every runtime descendant. Scope Windows
+Filtering Platform rules to that identity rather than the shared
+Ollama executable path. Qualify just the loopback paths required by the
+local service and runner. Treat any temporary Windows loopback exemption
+as trial configuration, with its own removal check. Microsoft documents
+such exemptions for debugging and sideloaded cases. Do not make them a
+production dependency without qualifying the narrower installed policy.
+
+- **Install for the trial.** With explicit owner authorization and an
+  elevated session, record the current relevant filter state. Create a
+  disposable identity and authorize narrowly scoped file access to a
+  verified runtime and model copy plus private scratch. Record the SID,
+  exact filter IDs and any loopback allowance. Keep the existing Ollama
+  process and paths outside the trial configuration.
+- **Verify before sending prompts.** Inspect effective policy for IPv4
+  and IPv6. Using the same restricted launch path, prove that both a
+  parent and child cannot open external connections or cause an
+  uncached DNS query to leave the host, including through a broker.
+  Exercise required loopback calls and verify unrelated host connectivity
+  and existing Ollama behavior. Confirm loss or mismatch of policy
+  prevents the next prompt. A loopback bind and cloud-disabled setting
+  cannot supply this proof on their own.
+- **Remove and roll back.** Stop the owned Job Object and confirm exit.
+  Remove only the trial's filter IDs, loopback allowance, sandbox
+  profile and scoped file permissions. Compare with the pre-trial state.
+  Retain the prior verified owner runtime. If the trial does not
+  demonstrate isolation and loopback together, generation stays disabled.
+- **Qualify the installed wheel.** Once the boundary passes, exercise
+  forced deadline and crash/restart under real load, shared Studio
+  admission in both directions, and dashboard streaming, persistence,
+  history and comparison in disposable workspaces. Measure peak host
+  commit and process cleanup. Preserve the Japanese reference mismatch.
+  Complete the regression and rollback rehearsal before a live refresh.

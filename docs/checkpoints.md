@@ -1119,3 +1119,15 @@ observations are not measurements under an inference workload. The 14
 focused Laboratory and Windows Studio tests passed. The model allowlist,
 owner build and pending loaded-runtime and persistent isolation gates
 remain unchanged.
+
+### Stage 9 console reporting and native isolation preflight
+
+The accepted owner result remains untouched, including its missing
+console log. The wrapper now creates a log before invoking Python and
+records the exit code even when the child emits no output. Windows
+PowerShell fixture regressions passed for silent success and silent
+failure. A connected-host check also recorded exit 1 and zero runs.
+The wrapper and Laboratory focused suite passed 13 tests. The current
+Windows session is unelevated. No system filtering, loopback exemption,
+production generation or owner refresh was applied. The dedicated
+identity trial requires explicit approval and an elevated session.
