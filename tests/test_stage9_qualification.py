@@ -97,4 +97,52 @@ def test_reconnection_retains_timing_evidence_when_generation_completes(tmp_path
         qualify(None, tmp_path, [], cases)
     assert cases["reconnection"]["network_notifications"] == [(123, 0)]
     assert cases["reconnection"]["observed_state"] == "completed"
+    assert cases["reconnection"]["verdict"] == "inconclusive"
     assert "reconnect_cue_monotonic_ns" in cases["reconnection"]
+
+
+def test_reconnection_uses_connected_notification_and_partial_output(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "qualify_lab_candidate.py"
+    qualify = runpy.run_path(str(script))["qualify_reconnection"]
+    namespace = qualify.__globals__
+    cases = {}
+
+    @contextmanager
+    def transitions(times):
+        yield
+        cue = cases["reconnection"]["reconnect_cue_monotonic_ns"]
+        times.extend([(cue + 10, 0, False), (cue + 100_000_000, 0, True)])
+
+    def reservation(*args, **kwargs):
+        assert kwargs["tokens"] == 1024
+        assert len(kwargs["extra_cases"]) == 5
+        return "/run", "id"
+
+    def collect(client, path, operation, record):
+        cue = record["reconnect_cue_monotonic_ns"]
+        record["saved"] = {
+            "evidence": {
+                "offline_interruption": {
+                    "detected_monotonic_ns": cue + 150_000_000,
+                    "exit_confirmed_monotonic_ns": cue + 250_000_000,
+                },
+                "cases": [{"state": "partial", "output": "1"}],
+            }
+        }
+        return "network_interrupted"
+
+    monkeypatch.setitem(namespace, "transitions", transitions)
+    monkeypatch.setitem(namespace, "reservation", reservation)
+    monkeypatch.setitem(namespace, "stream", lambda *args: args[-1]())
+    monkeypatch.setitem(namespace, "collect", collect)
+    client = SimpleNamespace(post=lambda _: SimpleNamespace(status_code=409))
+    qualify(client, tmp_path, [], cases)
+    assert cases["reconnection"]["interval_ms"] == {
+        "notification_to_detection": 50,
+        "exit": 100,
+        "notification_to_exit": 150,
+    }
+    assert cases["reconnection"]["verdict"] == "passed"

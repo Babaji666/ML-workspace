@@ -411,3 +411,27 @@ if (Test-Path -LiteralPath (Join-Path $mlwTrialRoot 'operations.json')) {
     if ($LASTEXITCODE -ne 0) { throw 'Owned runtime exit unconfirmed.' }
 }
 ```
+
+### Reconnection-only owner trial
+
+Use the installed classification wheel. Start disconnected and stage a live
+Ethernet cable or open the Wi-Fi control before running the command. Restore
+the link as soon as the harness prints its reconnect cue after real streamed
+text. The run uses six synthetic counting cases and keeps the existing
+per-case output and total runtime limits.
+
+```powershell
+Set-Location 'C:\AI\Projects\PERSONAL\ml-workspace\work\stage-7'
+$mlwTrialPython = (Resolve-Path '.cache\stage9-classification\runtime\Scripts\python.exe').Path
+$mlwTrialModels = Join-Path $env:USERPROFILE '.ollama\models'
+$mlwTrialRoot = Join-Path (Resolve-Path '.cache').Path ('stage9-reconnect-' + [guid]::NewGuid().ToString('N'))
+& $mlwTrialPython -I scripts\qualify_lab_candidate.py --reconnect --models-dir $mlwTrialModels --output-dir $mlwTrialRoot
+$mlwTrialExit = $LASTEXITCODE
+Write-Host "Exit $mlwTrialExit. Results at $mlwTrialRoot"
+```
+
+The trial requires an independently observed connected IP interface after the
+cue and before monitor detection, interrupted state, nonempty partial output
+and confirmed process-tree exit. The timing gates remain 1, 3 and 4 seconds.
+Natural completion is inconclusive and returns a nonzero exit. Keep the
+results folder for review.

@@ -19,8 +19,11 @@ import httpx
 
 from ml_workspace.llm_offline import (
     POLL_SECONDS,
+    IpRow,
     OfflineGuard,
     measurement_matches,
+    read_ip,
+    read_links,
     windows_snapshot,
 )
 from ml_workspace.llm_ollama import OFFLINE_PROFILE, PORT
@@ -141,11 +144,28 @@ def transitions(times):
     helper = ctypes.WinDLL("iphlpapi")
     callback_type = ctypes.WINFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int)
     handle = ctypes.c_void_p()
+    helper.FreeMibTable.argtypes = (ctypes.c_void_p,)
+    helper.GetIpInterfaceEntry.argtypes = (ctypes.POINTER(IpRow),)
+    loopbacks = {luid for luid, link in read_links(helper).items() if link.kind == 24}
+    require(loopbacks, "Independent observer could not identify the loopback interface.")
+    already_connected = {key for key, (_, connected) in read_ip(helper).items() if connected}
 
     @callback_type
     def notified(_context, row, change):
-        if row and len(times) < 256:
-            times.append((time.monotonic_ns(), change))
+        if not row or len(times) >= 256:
+            return
+        stamp = time.monotonic_ns()
+        key = IpRow.from_address(row)
+        current = IpRow(family=key.family, luid=key.luid, index=key.index)
+        status = helper.GetIpInterfaceEntry(ctypes.byref(current))
+        connected_transition = (
+            status == 0
+            and current.family in (2, 23)
+            and current.luid not in loopbacks
+            and (current.luid, current.family) not in already_connected
+            and current.connected == 1
+        )
+        times.append((stamp, change, bool(connected_transition)))
 
     helper.NotifyIpInterfaceChange.argtypes = (
         ctypes.c_ushort,
@@ -163,7 +183,7 @@ def transitions(times):
         require(helper.CancelMibChangeNotify2(handle) == 0, "Notification cleanup failed.")
 
 
-def reservation(client, folder, names, prompt, tokens=64, reference=None):
+def reservation(client, folder, names, prompt, tokens=64, reference=None, *, extra_cases=()):
     token = client.post("/api/v1/lab/offline/verify").raise_for_status().json()["token"]
     operation = uuid4().hex
     names.append(operation)
@@ -180,6 +200,8 @@ def reservation(client, folder, names, prompt, tokens=64, reference=None):
     }
     if reference is not None:
         payload["reference"] = reference
+    if extra_cases:
+        payload["cases"] = [{"prompt": text} for text in extra_cases]
     client.post(
         "/api/v1/lab/experiments", json=payload, headers={"X-MLW-Offline": token}
     ).raise_for_status()
@@ -234,7 +256,7 @@ def run(args, folder, report, operations):
             any(model["digest"] == DIGEST and model["qualified"] for model in models["models"]),
             "Qualified model was not found.",
         )
-        if not args.remaining:
+        if not args.remaining and not args.reconnect:
             for label, prompt, reference in (
                 ("generation", LONG, "1"),
                 ("comparison", LONG + " Use decimal numerals.", " 1 "),
@@ -336,7 +358,9 @@ def qualify_reconnection(client, folder, operations, cases):
     times = []
     try:
         with transitions(times):
-            path, operation = reservation(client, folder, operations, LONG, tokens=1024)
+            path, operation = reservation(
+                client, folder, operations, LONG, tokens=1024, extra_cases=(LONG,) * 5
+            )
 
             def reconnect():
                 record["reconnect_cue_monotonic_ns"] = time.monotonic_ns()
@@ -350,15 +374,22 @@ def qualify_reconnection(client, folder, operations, cases):
             record["observed_state"] = collect(client, path, operation, record)
     finally:
         record["network_notifications"] = times
+    if record["observed_state"] == "completed":
+        record["verdict"] = "inconclusive"
+        raise RuntimeError("Reconnection inconclusive: generation completed without interruption.")
+    record["verdict"] = "failed"
     require(
         record["observed_state"] == "network_interrupted",
         f"Reconnection expected network_interrupted, observed {record['observed_state']}.",
     )
-    timing = record["saved"]["evidence"]["offline_interruption"]
+    evidence = record["saved"]["evidence"]
+    timing = evidence["offline_interruption"]
     detected = timing["detected_monotonic_ns"]
     confirmed = timing["exit_confirmed_monotonic_ns"]
     usable = [
-        stamp for stamp, _ in times if record["reconnect_cue_monotonic_ns"] <= stamp <= detected
+        stamp
+        for stamp, _, connected_transition in times
+        if connected_transition and record["reconnect_cue_monotonic_ns"] <= stamp <= detected
     ]
     require(
         usable and len(times) < 256,
@@ -375,8 +406,13 @@ def qualify_reconnection(client, folder, operations, cases):
     require(0 <= detection_ms <= 1000, f"Network-change detection was {detection_ms:.3f} ms.")
     require(0 <= exit_ms <= 3000, f"Detection-to-confirmed-exit was {exit_ms:.3f} ms.")
     require(detection_ms + exit_ms <= 4000, "Total termination interval exceeded 4000 ms.")
+    require(
+        any(case["state"] == "partial" and case.get("output") for case in evidence["cases"]),
+        "No nonempty partial output was preserved after reconnection.",
+    )
     rejected = client.post("/api/v1/lab/offline/verify")
     require(rejected.status_code == 409, "Reconnected host was accepted.")
+    record["verdict"] = "passed"
 
 
 def shared_admission(client, folder, operations, cases):
@@ -592,7 +628,10 @@ def main():
         run(args, folder, report, operations)
         report["status"] = "passed for requested cases"
     except (Exception, KeyboardInterrupt) as error:
-        report["status"] = "failed or incomplete"
+        reconnect_verdict = report.get("cases", {}).get("reconnection", {}).get("verdict")
+        report["status"] = (
+            "inconclusive" if reconnect_verdict == "inconclusive" else "failed or incomplete"
+        )
         report["error"] = f"{type(error).__name__}: {error}"
     finally:
         for operation in operations:
