@@ -51,11 +51,144 @@ def wait_for(predicate, seconds, message):
     raise RuntimeError(message)
 
 
+def snapshot_changes(before, after):
+    if before == after:
+        return []
+    if after.reason:
+        return [after.reason]
+    if not before.inventory or not after.inventory:
+        return ["unclassified_snapshot_change"]
+    old_links, old_ip, old_routes = before.inventory
+    new_links, new_ip, new_routes = after.inventory
+    changes = []
+    if (old_links, old_ip) != (new_links, new_ip):
+        changes.append("interface_change")
+    if old_routes != new_routes:
+        changes.append("route_change")
+    if {key: row[3] for key, row in before.resolvers if row[3]} != {
+        key: row[3] for key, row in after.resolvers if row[3]
+    }:
+        changes.append("resolver_change")
+    return changes or ["unclassified_snapshot_change"]
+
+
+class DiagnosticGuard(OfflineGuard):
+    """Observe the installed guard inside the disposable server only."""
+
+    def __init__(self, probe, record, **options):
+        self.record = record
+        self.probe_failure = None
+
+        def observed():
+            try:
+                return probe()
+            except Exception as error:
+                self.probe_failure = (
+                    "inconsistent_snapshot"
+                    if str(error) == "Network inventory changed during verification."
+                    else "probe_error"
+                )
+                raise
+
+        super().__init__(observed, **options)
+
+    def sample(self):
+        before = self.lease
+        busy = self.worker_slot.locked()
+        if not busy:
+            self.probe_failure = None
+        started = time.perf_counter()
+        try:
+            result = super().sample()
+        except RuntimeError:
+            if busy:
+                category = "probe_busy"
+            elif time.perf_counter() - started >= self.timeout:
+                category = "probe_timeout"
+            else:
+                category = self.probe_failure or "probe_error"
+            self.record("guard_rejection", categories=[category])
+            raise
+        changes = snapshot_changes(before[1], result) if before else []
+        if result.verdict != "offline-ready" or changes:
+            self.record(
+                "guard_rejection",
+                categories=changes or [result.reason or "unclassified_rejection"],
+                verification=result.verdict,
+            )
+        return result
+
+
+def attach_reconnection_diagnostics(lab, ollama):
+    events = []
+    lock = threading.Lock()
+
+    def record(event, **fields):
+        with lock:
+            if len(events) < 128:
+                events.append({"event": event, "monotonic_ns": time.monotonic_ns(), **fields})
+
+    class Guard(DiagnosticGuard):
+        def __init__(self, probe):
+            super().__init__(probe, record)
+
+    class Runtime(lab.Ollama):
+        @contextmanager
+        def start_server(self, *args, **kwargs):
+            record("runtime_starting")
+            with super().start_server(*args, **kwargs) as client:
+                record("runtime_listener_verified")
+                yield client
+
+    class Session(ollama.Session):
+        def identity(self):
+            identity = super().identity()
+            record("runtime_identity_verified")
+            return identity
+
+        def generate(self, *args, **kwargs):
+            record("generation_started")
+            try:
+                return super().generate(*args, **kwargs)
+            finally:
+                record("generation_ended")
+
+    class Laboratory(lab.Laboratory):
+        def terminate(self, operation):
+            record("termination_requested")
+            return super().terminate(operation)
+
+        def recover(self):
+            record("recovery_started")
+            try:
+                return super().recover()
+            finally:
+                record("recovery_finished")
+
+    lab.OfflineGuard = Guard
+    lab.Ollama = Runtime
+    ollama.Session = Session
+    lab.Laboratory = Laboratory
+
+    def read():
+        with lock:
+            return list(events)
+
+    return read
+
+
 def serve(args):
     import uvicorn
 
-    from ml_workspace import llm_lab
-    from ml_workspace.api import create_app
+    from ml_workspace import llm_lab, llm_ollama
+
+    diagnostics = (
+        attach_reconnection_diagnostics(llm_lab, llm_ollama) if args.reconnect_trace else None
+    )
+    from ml_workspace import api
+
+    if diagnostics is not None:
+        api.Laboratory = llm_lab.Laboratory
 
     if args.fault:
         original = llm_lab.windows_snapshot
@@ -73,7 +206,9 @@ def serve(args):
         listener.listen()
         port = listener.getsockname()[1]
         require(port not in {8000, 8010, PORT}, "Reserved port selected.")
-        app = create_app(args.serve, local_port=port)
+        app = api.create_app(args.serve, local_port=port)
+        if diagnostics is not None:
+            app.get("/_qualification/diagnostics")(diagnostics)
         server = uvicorn.Server(uvicorn.Config(app, proxy_headers=False, log_level="warning"))
 
         def shutdown():
@@ -103,6 +238,8 @@ def server(folder, workspace, label, deadline=0, fault=None):
         "--deadline",
         str(deadline),
     ]
+    if label == "reconnect":
+        command.append("--reconnect-trace")
     if fault:
         command.extend(["--fault", str(fault)])
     with (folder / (label + ".log")).open("wb") as log:
@@ -149,6 +286,7 @@ def transitions(times):
     loopbacks = {luid for luid, link in read_links(helper).items() if link.kind == 24}
     require(loopbacks, "Independent observer could not identify the loopback interface.")
     already_connected = {key for key, (_, connected) in read_ip(helper).items() if connected}
+    interface_labels = {}
 
     @callback_type
     def notified(_context, row, change):
@@ -165,7 +303,8 @@ def transitions(times):
             and (current.luid, current.family) not in already_connected
             and current.connected == 1
         )
-        times.append((stamp, change, bool(connected_transition)))
+        label = interface_labels.setdefault(key.luid, len(interface_labels) + 1)
+        times.append((stamp, change, bool(connected_transition), label))
 
     helper.NotifyIpInterfaceChange.argtypes = (
         ctypes.c_ushort,
@@ -208,13 +347,24 @@ def reservation(client, folder, names, prompt, tokens=64, reference=None, *, ext
     return "/api/v1/lab/experiments/" + operation, operation
 
 
+class EmptyStream(RuntimeError):
+    pass
+
+
 def stream(client, path, operation, record, on_text=None):
     observed = []
+    control = record.setdefault("stream_control", [])
     with client.stream("GET", path + "/stream", timeout=35) as response:
+        record["stream_http_status"] = response.status_code
         response.raise_for_status()
         for line in response.iter_lines():
             frame = json.loads(line)
             if "text" not in frame:
+                if len(control) < 16:
+                    event = frame.get("state")
+                    if event not in {"network_terminating", "terminal"}:
+                        event = "terminal" if frame.get("terminal") is True else "other"
+                    control.append({"event": event, "monotonic_ns": time.monotonic_ns()})
                 continue
             observed.append(frame["text"])
             if len(observed) == 1:
@@ -225,7 +375,8 @@ def stream(client, path, operation, record, on_text=None):
                 if on_text:
                     on_text()
     record["streamed_output"] = "".join(observed)
-    require(bool(observed), "No real streamed text was observed.")
+    if not observed:
+        raise EmptyStream("No real streamed text was observed.")
 
 
 def collect(client, path, operation, record):
@@ -248,7 +399,10 @@ def run(args, folder, report, operations):
     workspace = Workspace.initialize(folder / "workspace").root
     report["cases"] = {}
     cases = report["cases"]
-    with server(folder, workspace, "generation") as (client, child):
+    with server(folder, workspace, "reconnect" if args.reconnect else "generation") as (
+        client,
+        child,
+    ):
         report["build"] = client.get("/api/v1/build").raise_for_status().json()
         models = client.get("/api/v1/lab/models").raise_for_status().json()
         require(models["enabled"] is False, "Native online mode must remain inactive.")
@@ -353,6 +507,29 @@ def run(args, folder, report, operations):
             qualify_reconnection(client, folder, operations, cases)
 
 
+def read_reconnection_diagnostics(client):
+    try:
+        return client.get("/_qualification/diagnostics").raise_for_status().json()
+    except (httpx.HTTPError, ValueError):
+        return []
+
+
+def require_network_correlation(record, detected):
+    positive = {"default_route", "non_loopback_route", "active_ip_interface", "physical_link"}
+    checks = [
+        event
+        for event in record["lifecycle"]
+        if event["event"] == "guard_rejection"
+        and record["reconnect_cue_monotonic_ns"] <= event["monotonic_ns"] <= detected
+    ]
+    require(
+        checks
+        and checks[0].get("verification") == "rejected"
+        and bool(positive.intersection(checks[0]["categories"])),
+        "Independent notification did not correlate with a connectivity rejection.",
+    )
+
+
 def qualify_reconnection(client, folder, operations, cases):
     record = cases.setdefault("reconnection", {})
     times = []
@@ -369,11 +546,26 @@ def qualify_reconnection(client, folder, operations, cases):
                     flush=True,
                 )
 
-            stream(client, path, operation, record, reconnect)
-            record["stream_end_monotonic_ns"] = time.monotonic_ns()
-            record["observed_state"] = collect(client, path, operation, record)
+            try:
+                stream(client, path, operation, record, reconnect)
+            except EmptyStream:
+                record["stream_observation"] = "empty"
+            except (RuntimeError, ValueError, httpx.HTTPError) as error:
+                record["stream_observation"] = type(error).__name__
+            finally:
+                record["stream_end_monotonic_ns"] = time.monotonic_ns()
+                try:
+                    record["observed_state"] = collect(client, path, operation, record)
+                finally:
+                    record["lifecycle"] = read_reconnection_diagnostics(client)
     finally:
         record["network_notifications"] = times
+    if (
+        record["observed_state"] == "network_interrupted"
+        and "reconnect_cue_monotonic_ns" not in record
+    ):
+        record["verdict"] = "inconclusive"
+        raise RuntimeError("Reconnection inconclusive: interrupted before the reconnect cue.")
     if record["observed_state"] == "completed":
         record["verdict"] = "inconclusive"
         raise RuntimeError("Reconnection inconclusive: generation completed without interruption.")
@@ -387,15 +579,20 @@ def qualify_reconnection(client, folder, operations, cases):
     detected = timing["detected_monotonic_ns"]
     confirmed = timing["exit_confirmed_monotonic_ns"]
     usable = [
-        stamp
-        for stamp, _, connected_transition in times
+        (stamp, label)
+        for stamp, _, connected_transition, label in times
         if connected_transition and record["reconnect_cue_monotonic_ns"] <= stamp <= detected
     ]
     require(
         usable and len(times) < 256,
         "Independent notification evidence was missing or incomplete.",
     )
-    transition = min(usable)
+    require(
+        len({label for _, label in usable}) == 1,
+        "Multiple interfaces reconnected before detection. Transition attribution is ambiguous.",
+    )
+    require_network_correlation(record, detected)
+    transition = min(stamp for stamp, _ in usable)
     detection_ms = (detected - transition) / 1e6
     exit_ms = (confirmed - detected) / 1e6
     record["interval_ms"] = {
@@ -583,6 +780,7 @@ def main():
     parser.add_argument("--serve", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--endpoint", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--stop-file", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--reconnect-trace", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--deadline", type=float, default=0, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.measure:

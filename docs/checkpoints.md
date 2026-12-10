@@ -1376,3 +1376,16 @@ after the run and cannot qualify any reconnection timing gate. The
 harness now retains its notification trace on failed trials and reports
 the rejected predicate. Three focused harness tests passed. Reconnection
 under active load remains subject to review. No owner refresh.
+
+### 2026-12-10 — Reconnection startup diagnostics
+
+The prior standalone trial ended during runtime startup after an offline
+guard interruption. The observed 297 ms from detection to confirmed exit
+does not qualify physical reconnection. The disposable harness now collects
+terminal evidence after an empty stream and records bounded lifecycle and
+guard diagnostics. It requires one independently observed connected
+interface correlated with a connectivity rejection. Connected installed
+wheel 8397846 returned HTTP 409 with the expected default-route category.
+The production wheel and guard are unchanged. Accepted monitor, inference,
+recovery and disposable rollback evidence carry forward. Physical
+reconnection and final consolidated regression remain pending.

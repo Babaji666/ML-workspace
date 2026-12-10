@@ -92,6 +92,7 @@ def test_reconnection_retains_timing_evidence_when_generation_completes(tmp_path
     monkeypatch.setitem(namespace, "reservation", lambda *args, **kwargs: ("/run", "id"))
     monkeypatch.setitem(namespace, "stream", lambda *args: args[-1]())
     monkeypatch.setitem(namespace, "collect", lambda *args: "completed")
+    monkeypatch.setitem(namespace, "read_reconnection_diagnostics", lambda _: [])
     cases = {}
     with pytest.raises(RuntimeError, match="completed"):
         qualify(None, tmp_path, [], cases)
@@ -101,7 +102,10 @@ def test_reconnection_retains_timing_evidence_when_generation_completes(tmp_path
     assert "reconnect_cue_monotonic_ns" in cases["reconnection"]
 
 
-def test_reconnection_uses_connected_notification_and_partial_output(tmp_path, monkeypatch):
+@pytest.mark.parametrize("ambiguous", [False, True])
+def test_reconnection_uses_connected_notification_and_partial_output(
+    tmp_path, monkeypatch, ambiguous
+):
     from contextlib import contextmanager
     from types import SimpleNamespace
 
@@ -114,7 +118,9 @@ def test_reconnection_uses_connected_notification_and_partial_output(tmp_path, m
     def transitions(times):
         yield
         cue = cases["reconnection"]["reconnect_cue_monotonic_ns"]
-        times.extend([(cue + 10, 0, False), (cue + 100_000_000, 0, True)])
+        times.extend([(cue + 10, 0, False, 1), (cue + 100_000_000, 0, True, 2)])
+        if ambiguous:
+            times.append((cue + 110_000_000, 0, True, 3))
 
     def reservation(*args, **kwargs):
         assert kwargs["tokens"] == 1024
@@ -138,7 +144,23 @@ def test_reconnection_uses_connected_notification_and_partial_output(tmp_path, m
     monkeypatch.setitem(namespace, "reservation", reservation)
     monkeypatch.setitem(namespace, "stream", lambda *args: args[-1]())
     monkeypatch.setitem(namespace, "collect", collect)
+
+    def diagnostics(_):
+        return [
+            {
+                "event": "guard_rejection",
+                "monotonic_ns": cases["reconnection"]["reconnect_cue_monotonic_ns"] + 140_000_000,
+                "verification": "rejected",
+                "categories": ["active_ip_interface"],
+            }
+        ]
+
+    monkeypatch.setitem(namespace, "read_reconnection_diagnostics", diagnostics)
     client = SimpleNamespace(post=lambda _: SimpleNamespace(status_code=409))
+    if ambiguous:
+        with pytest.raises(RuntimeError, match="attribution is ambiguous"):
+            qualify(client, tmp_path, [], cases)
+        return
     qualify(client, tmp_path, [], cases)
     assert cases["reconnection"]["interval_ms"] == {
         "notification_to_detection": 50,
@@ -146,3 +168,112 @@ def test_reconnection_uses_connected_notification_and_partial_output(tmp_path, m
         "notification_to_exit": 150,
     }
     assert cases["reconnection"]["verdict"] == "passed"
+
+
+def test_reconnection_collects_startup_interruption_without_a_cue(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+
+    import httpx
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "qualify_lab_candidate.py"
+    qualify = runpy.run_path(str(script))["qualify_reconnection"]
+    namespace = qualify.__globals__
+    monkeypatch.setitem(namespace, "transitions", lambda _: nullcontext())
+    monkeypatch.setitem(namespace, "reservation", lambda *args, **kwargs: ("/run", "id"))
+    collected = []
+
+    def collect(*args):
+        collected.append(True)
+        args[-1]["saved"] = {"evidence": {"identity": None, "cases": []}}
+        return "network_interrupted"
+
+    monkeypatch.setitem(namespace, "collect", collect)
+    wire = b'{"state":"network_terminating"}\n{"terminal":true}\n'
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, content=wire))
+    cases = {}
+    with httpx.Client(base_url="http://localhost", transport=transport) as client:
+        with pytest.raises(RuntimeError, match="before the reconnect cue"):
+            qualify(client, tmp_path, [], cases)
+    record = cases["reconnection"]
+    assert collected == [True]
+    assert record["verdict"] == "inconclusive"
+    assert [event["event"] for event in record["stream_control"]] == [
+        "network_terminating",
+        "terminal",
+    ]
+    assert "reconnect_cue_monotonic_ns" not in record
+
+
+def test_diagnostics_separate_routes_interfaces_and_resolvers():
+    from ml_workspace.llm_offline import Snapshot
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "qualify_lab_candidate.py"
+    classify = runpy.run_path(str(script))["snapshot_changes"]
+    before = Snapshot(False, (), ((1, (6, 1, (2,), ("a",))),), inventory=((1,), (2,), (3,)))
+    after = Snapshot(False, (), ((1, (6, 1, (2,), ("b",))),), inventory=((4,), (2,), (5,)))
+    assert classify(before, after) == ["interface_change", "route_change", "resolver_change"]
+
+
+@pytest.mark.parametrize(
+    ("next_result", "category"),
+    [
+        ("active_ip_interface", "active_ip_interface"),
+        ("conflicting_evidence", "conflicting_evidence"),
+        ("inconsistent", "inconsistent_snapshot"),
+        ("error", "probe_error"),
+        ("timeout", "probe_timeout"),
+    ],
+)
+def test_diagnostic_guard_preserves_fail_closed_decisions(next_result, category):
+    import threading
+
+    from ml_workspace.llm_offline import Snapshot
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "qualify_lab_candidate.py"
+    guard_type = runpy.run_path(str(script))["DiagnosticGuard"]
+    calls = 0
+    release = threading.Event()
+    records = []
+
+    def probe():
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return Snapshot(False, (), ())
+        if next_result == "inconsistent":
+            raise OSError("Network inventory changed during verification.")
+        if next_result == "error":
+            raise OSError("Synthetic error")
+        if next_result == "timeout":
+            release.wait(3)
+            return Snapshot(False, (), ())
+        return Snapshot(True, (), (), reason=next_result)
+
+    guard = guard_type(probe, lambda event, **fields: records.append((event, fields)), timeout=0.1)
+    try:
+        token = guard.arm()
+        with pytest.raises(RuntimeError):
+            guard.check(token)
+        assert guard.lease is None
+        assert records[-1][1]["categories"] == [category]
+    finally:
+        release.set()
+        guard.close()
+
+
+def test_reconnection_rejects_uncorrelated_notification():
+    script = Path(__file__).resolve().parents[1] / "scripts" / "qualify_lab_candidate.py"
+    correlate = runpy.run_path(str(script))["require_network_correlation"]
+    record = {
+        "reconnect_cue_monotonic_ns": 100,
+        "lifecycle": [
+            {
+                "event": "guard_rejection",
+                "monotonic_ns": 120,
+                "categories": ["resolver_change"],
+                "verification": "offline-ready",
+            }
+        ],
+    }
+    with pytest.raises(RuntimeError, match="did not correlate"):
+        correlate(record, 150)

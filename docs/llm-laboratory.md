@@ -435,3 +435,9 @@ cue and before monitor detection, interrupted state, nonempty partial output
 and confirmed process-tree exit. The timing gates remain 1, 3 and 4 seconds.
 Natural completion is inconclusive and returns a nonzero exit. Keep the
 results folder for review.
+
+The disposable diagnostic server records bounded stream control events,
+runtime lifecycle and guard rejection categories. A startup interruption
+before the reconnect cue is inconclusive and retains terminal evidence.
+A physical pass requires one independently observed interface transition
+correlated with an actual connectivity rejection by the installed guard.
