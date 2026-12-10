@@ -2,9 +2,11 @@
 
 The dashboard provides prompt configuration, an advisory pattern inspector,
 streaming output, experiment history, two-run comparison and reference-answer
-evaluation. Generation is gated until the installed Ollama executable and at
-least one complete model pass offline and context-fit qualification. An empty
-allowlist keeps the current candidate disabled. No automatic model installation
+evaluation. **Qualification stopped on 2026-12-10.** All procedures below are
+historical evidence, with no further execution authorized. Offline model checks
+passed within their tested scope. Physical reconnection remains unresolved.
+Owner generation stays gated and the native online allowlist stays empty.
+See the [stopping checkpoint](checkpoints.md#stage-9-stopping-checkpoint). No automatic model installation
 or downloads are part of the workflow.
 
 ## Evidence and limits

@@ -1,4 +1,21 @@
-# Stage 7 issue register
+# ML Workspace issue register
+
+All 29 prior records remain below. Two Stage 9 gates bring the total to 31.
+Earlier status summaries are historical. Later scoped decisions apply.
+
+## Stage 9 stopping decision
+
+- **S9-001 — Physical reconnection unresolved.** Offline activation blocked.
+  The final default-route rejection preceded launch. The separate observer
+  rehearsal and earlier 16 ms exit cannot be combined into a physical pass.
+  Require the [same-run evidence and release checks](checkpoints.md#stage-9-stopping-checkpoint).
+- **S9-002 — Native online isolation unqualified, deferred.** Keep the online
+  allowlist empty. Separate authorization and proof of enforced outbound
+  isolation for the runtime, descendants and brokered DNS are required,
+  including attributable IPv4/IPv6 UDP controls and verified restoration.
+  Offline monitoring cannot satisfy this gate.
+
+## Original Stage 7 register
 
 Resolved entries retain their verification evidence. Open entries record the work and acceptance evidence still needed. Approval of Stage 7.4e covers its bounded fixes and measurements. Other proposals below await separate owner approval unless an explicit existing decision is recorded.
 

@@ -1422,3 +1422,40 @@ before verified physical connectivity yields an inconclusive result.
 The existing installed wheel and six-case workload carry forward.
 Final physical timing, consolidated regression and rollback review await
 the owner result. [Reconnection-only trial](llm-laboratory.md#reconnection-only-owner-trial).
+
+## Stage 9 stopping checkpoint
+
+2026-12-10 · Owner-directed stop. Preserve wheel source `8397846`, disposable
+server correction `d910c9b`, diagnostics and workload `af540de`, `1626592`,
+`582a841`, observer `4ff5b3c` and integration `247ffab`. Preserve all earlier
+passes, failures and inconclusive trials in place. No refresh, release or
+new trial. Native online isolation remains unqualified at `b519999`.
+
+Final local evidence under `.cache/stage9-physical-inference-cb64539c5cce4216bcde9519a44229b2`
+contains only results.json. Owner observed one IPv4 and two IPv6 default routes
+on interface 12. The guard rejected default routing before workspace creation,
+server startup, observer arming or generation. No owned trees remained, no
+trial process or dedicated listener on 11439 was found. No timing was measured.
+
+Carry forward connected rejection and 118/118 full offline samples (30.233 s,
+1.292% core, 10.879 ms p95, 1,814,528 bytes incremental peak commit, 3.903 Hz).
+Real Qwen streaming, saved output, owner-observed comparison, bidirectional
+admission, cancellation, crash and reservation recovery, monitor failure and
+forced deadline retain their demonstrated scope. Preserve the Japanese mismatch
+and conservative context bound. The independent rehearsal bracket was 94.25 ms.
+A different interrupted run preserved partial output and confirmed exit in
+16 ms after detection, without independent proof of connectivity in time.
+
+Resume only after separate owner review. Require full offline readiness and
+one same-run independent physical transition bracket after first streamed text
+during active synthetic generation, verified up before guard detection, matching
+guard evidence, network_interrupted, nonempty persisted partial output, confirmed
+tree exit, reservation release and listener cleanup. Conservative upper bounds
+including clock uncertainty must satisfy detection ≤1 s, detection to exit ≤3 s
+and total ≤4 s. Early completion or preemptive shutdown is inconclusive.
+Monitoring cannot guarantee isolation on reconnection. No confidential workloads.
+
+Only after that pass, complete consolidated regression and verify installed
+identity and applicability of the prior schema 5 rollback rehearsal
+(`9205ff2 → 8397846 → 9205ff2`). Rehearse again if affected. Separate owner
+approval remains mandatory before activation. [Open gates](ISSUES.md#stage-9-stopping-decision).

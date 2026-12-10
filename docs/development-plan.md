@@ -133,7 +133,12 @@ Start with validation prediction evidence for the two supported Wine recipes, in
 ## Later stages
 
 - **Stage 8 — Training Studio.** Live measurements and configurable local training.
-- **Stage 9 — LLM Laboratory.** Local prompt experimentation, model measurements, and reproducible evaluation records.
+- **Stage 9 — LLM Laboratory, stopped before activation.** Retain the candidate,
+  qualification harness and evidence. Physical reconnection remains unresolved
+  and native online isolation unqualified. [Resumption gates](checkpoints.md#stage-9-stopping-checkpoint).
+- **Stage 10 review boundary.** Independent retrieval and authorization design
+  may be assessed read-only. No implementation or stage advancement is approved.
+  Generated answers require a separately qualified runtime and explicit activation.
 - **Stage 10 — MLW Intelligence.** Structured retrieval for exact facts, full-text retrieval for text evidence, and embeddings where retrieval evaluation justifies them. Analyst actions use bounded tools, citable evidence, explicit uncertainty, and human approval for changes.
 
 ### Stage 11 — LLM Fine-Tuning Studio (PEFT, proposed)
