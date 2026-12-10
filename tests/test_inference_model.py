@@ -334,6 +334,24 @@ def test_rehashed_inaccurate_tree_and_training_ranges_are_rejected(trained, tmp_
             load_model(service, replacement)
 
 
+def test_intelligence_uses_verified_analysis_and_preserves_scores(trained):
+    client, runs, _, _ = trained
+    ids = [runs[name]["id"] for name in ("tree", "logistic")]
+    for identity, state in zip(ids, ("available", "unavailable")):
+        reply = client.ask("Does this model support inference?", runs=[identity])
+        assert reply["state"] == "answered"
+        assert reply["message"].endswith("· " + state)
+        item = reply["items"][0]
+        assert client.inspect_evidence(item["citation"]) == item
+    ranking = client.ask("Rank by validation_accuracy max", runs=ids)
+    assert ranking["state"] == "answered"
+    for record in runs.values():
+        assert repr(record["metrics"]["validation_accuracy"]) in ranking["message"]
+    assert client.inspect_evidence(ranking["items"][0]["citation"]) == ranking["items"][0]
+    assert client.ask("Rank by validation_accuracy max", runs=ids[:1])["state"] == "ambiguous"
+    assert client.search_evidence("tree", kind="model")["items"][0]["id"] == ids[0]
+
+
 def test_registry_model_and_validation_path(trained):
     client, runs, fitted, _ = trained
     page = client.http.get("/api/v1/models", params={"limit": 1}).json()

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Activity,
+  BrainCircuit,
   ArrowDownUp,
   ArrowLeft,
   ArrowRight,
@@ -38,6 +39,7 @@ import {
 } from "lucide-react";
 
 const icons = {
+  intelligence: BrainCircuit,
   activity: Activity,
   sort: ArrowDownUp,
   left: ArrowLeft,

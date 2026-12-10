@@ -74,6 +74,9 @@ def test_openapi_catalog_documents_all_success_shapes(tmp_path):
     assert {p.rsplit("/", 1)[-1] for p in paths if p.startswith("/api/v1/intelligence/")} == {
         "query",
         "{citation}",
+        "search",
+        "capabilities",
+        "status",
     }
     assert {
         (path.removeprefix("/api/v1/lab"), method)

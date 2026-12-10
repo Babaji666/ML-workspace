@@ -20,6 +20,7 @@ import { useShellPreferences } from "./preferences";
 import "./theme.css";
 import "./style.css";
 import "./workbench.css";
+import "./intelligence.css";
 
 const sections = [
   { id: "runs", label: "Run explorer", icon: "telescope" },
@@ -30,7 +31,7 @@ const sections = [
   { id: "studio", label: "Training Studio", icon: "flask" },
   { id: "lab", label: "LLM Laboratory", icon: "flask" },
   { id: "help", label: "Help center", icon: "book" },
-  { id: "qa", label: "Workspace Q&A", icon: "chat" },
+  { id: "qa", label: "Workspace Intelligence", icon: "intelligence" },
 ] as const;
 function Brand() {
   return (

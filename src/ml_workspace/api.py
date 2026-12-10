@@ -181,6 +181,7 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
                 try:
                     yield
                 finally:
+                    app.state.intelligence.close()
                     await asyncio.to_thread(lab.shutdown)
 
     app = FastAPI(
@@ -241,6 +242,9 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     from ml_workspace.intelligence import mount_intelligence
 
     mount_intelligence(app, service, studio)
+    from ml_workspace.evidence_search import mount_search
+
+    mount_search(app, service, studio)
 
     @app.get("/api/v1/build", responses=json_responses(BuildResponse, no_store=True))
     def build_information():

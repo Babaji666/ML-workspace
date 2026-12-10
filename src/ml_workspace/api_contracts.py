@@ -8,6 +8,26 @@ from ml_workspace.comparison import Manifest
 from ml_workspace.discovery import ReproductionReport
 
 
+class EvidenceRef(TypedDict):
+    id: str
+    kind: str
+    title: str
+    detail: str
+    field: str
+    href: str
+    revision: str
+    workspace: str
+    citation: str
+    digest: str | None
+
+
+class IntelligenceReply(TypedDict):
+    state: str
+    message: str
+    items: list[EvidenceRef]
+    more: bool
+
+
 class HealthResponse(TypedDict):
     status: Literal["ok"]
     api_version: Literal["1"]

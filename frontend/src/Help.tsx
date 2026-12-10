@@ -82,7 +82,12 @@ export function Help({
   }, [topic]);
   if (qa)
     return (
-      <WorkspaceQA params={params} overview={overview} revision={revision} />
+      <WorkspaceQA
+        key={params.toString()}
+        params={params}
+        overview={overview}
+        revision={revision}
+      />
     );
   return (
     <>

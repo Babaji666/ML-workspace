@@ -1,13 +1,15 @@
 """Read-only, revision-bound projections. Never accept SQL or navigation targets."""
 
+import asyncio
 import hashlib
 import json
 import re
 from typing import Annotated, Literal
 
-from fastapi import HTTPException, Response
+from fastapi import Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from ml_workspace.bounded_json import check_depth, unique_fields
 from ml_workspace.comparison import METRICS, compare
 from ml_workspace.errors import WorkspaceError
 from ml_workspace.model_registry import FITTED_ARTIFACTS, inspect_model
@@ -26,6 +28,34 @@ class Query(BaseModel):
     runs: list[Id] = Field(default_factory=list, max_length=2)
     limit: int = Field(20, ge=1, le=50)
     offset: int = Field(0, ge=0, le=100000)
+
+
+REQUEST_SCHEMA = {
+    "requestBody": {
+        "required": True,
+        "content": {"application/json": {"schema": Query.model_json_schema()}},
+    }
+}
+
+
+async def read_query(request: Request) -> Query:
+    data = bytearray()
+    try:
+        if request.headers.get("content-type", "").partition(";")[0].lower() != "application/json":
+            raise ValueError
+        async with asyncio.timeout(5):
+            async for chunk in request.stream():
+                if len(data) + len(chunk) > 8192:
+                    raise ValueError
+                data.extend(chunk)
+        raw = data.decode("utf-8")
+        check_depth(raw)
+        return Query.model_validate(json.loads(raw, object_pairs_hook=unique_fields))
+    except (ValueError, TimeoutError) as exc:
+        raise HTTPException(422, "Invalid or oversized evidence request.") from exc
+
+
+RequestQuery = Annotated[Query, Depends(read_query)]
 
 
 class Evidence(BaseModel):
@@ -69,7 +99,8 @@ NULL status,v.digest FROM dataset_versions v JOIN datasets d ON d.id=v.dataset_i
         "#/datasets?version=",
     ),
     "experiment": (
-        "SELECT id,name title,'Experiment' detail,NULL dataset,id experiment,NULL status,NULL digest FROM experiments",
+        "SELECT id,name title,'Experiment' detail,NULL dataset,id experiment,"
+        "NULL status,NULL digest FROM experiments",
         "experiments.name",
         "#/runs?experiment_id=",
     ),
@@ -80,7 +111,8 @@ NULL status,v.digest FROM dataset_versions v JOIN datasets d ON d.id=v.dataset_i
         )
         + """
  JOIN artifacts a ON a.run_id=r.id
- LEFT JOIN parameters p ON p.run_id=r.id AND p.name='model' AND p.value_json IN ('"tree"','"logistic"','"decision-tree"','"sgd"')
+ LEFT JOIN parameters p ON p.run_id=r.id AND p.name='model'
+ AND p.value_json IN ('"tree"','"logistic"','"decision-tree"','"sgd"')
  WHERE r.status='COMPLETED' AND a.name IN ("""
         + ",".join("?" for _ in FITTED_ARTIFACTS)
         + ")",
@@ -119,7 +151,7 @@ def workspace_key(service):
 
 
 def cite(key, kind, identity, title, detail, field, href, values, digest=None):
-    rev = fingerprint([kind, identity, field, title, detail, values])
+    rev = fingerprint([kind, identity, field, title, detail, values, digest])
     return Evidence(
         id=identity,
         kind=kind,
@@ -161,6 +193,23 @@ def summary(key, db, identity):
             "count(datasets.id)",
             "#/datasets",
             n,
+        )
+    if identity in ("artifacts", "experiments", "running", "failed"):
+        table = identity if identity in ("artifacts", "experiments") else "runs"
+        condition = " WHERE status=?" if table == "runs" else ""
+        args = (identity.upper(),) if condition else ()
+        count = db.execute("SELECT count(*) FROM " + table + condition, args).fetchone()[0]
+        return cite(
+            key,
+            "summary",
+            identity,
+            identity.title(),
+            f"{count} recorded {identity}" + (" runs" if condition else ""),
+            f"count({table})" + condition,
+            "#/experiments"
+            if table == "experiments"
+            else "#/runs" + ("?status=" + identity.upper() if condition else ""),
+            count,
         )
     if identity != "completed":
         raise HTTPException(404, "Unknown aggregate.")
@@ -281,7 +330,8 @@ def answer(service, query):
     if q in ("which model is best", "which model is better", "best model"):
         return Answer(
             state="ambiguous",
-            message="Select two comparable runs, a validation metric and a direction. A recorded score cannot establish overall superiority.",
+            message="Select two comparable runs, a validation metric and a direction. "
+            "A recorded score cannot establish overall superiority.",
         )
     rank = re.fullmatch(r"rank by (validation_accuracy|validation_f1_macro) (min|max)", q)
     if q in ("can these runs be compared", "does this model support inference") or rank:
@@ -310,15 +360,58 @@ def answer(service, query):
     if query.runs:
         return clarify
     with service.database.connect(read_only=True) as db:
-        if q in ("how many runs completed", "how many datasets do i have"):
+        db.execute("BEGIN")
+        totals = {
+            "how many runs completed": "completed",
+            "how many datasets do i have": "datasets",
+            "how many runs failed": "failed",
+            "how many runs are running": "running",
+            "how many artifacts": "artifacts",
+            "how many experiments": "experiments",
+            "how many datasets": "datasets",
+            "how many experiments do i have": "experiments",
+            "how many artifacts do i have": "artifacts",
+            "how many runs": "completed",
+        }
+        if q in totals:
             if scoped:
                 return clarify
-            item = summary(key, db, "completed" if "runs" in q else "datasets")
+            item = summary(key, db, totals[q])
             return Answer(state="answered", message=item.detail, items=[item])
+        named = re.fullmatch(
+            r"which (completed )?runs used (.{1,200}) dataset version (\d{1,6})", q
+        )
+        if named:
+            if scoped or int(named[3]) < 1:
+                return clarify
+            names = db.execute(
+                "SELECT id FROM datasets WHERE name=? COLLATE NOCASE LIMIT 2", (named[2],)
+            ).fetchall()
+            if len(names) > 1:
+                return Answer(
+                    state="ambiguous", message="Multiple datasets match. Select a snapshot."
+                )
+            versions = (
+                names
+                and db.execute(
+                    "SELECT id FROM dataset_versions WHERE dataset_id=? LIMIT 2", (names[0][0],)
+                ).fetchall()
+            )
+            if len(versions) > 1:
+                return Answer(
+                    state="ambiguous",
+                    message="Select a snapshot by ID. Versions have no recorded sequence number.",
+                )
+            version = versions[0] if versions and int(named[3]) == 1 else None
+            if not version:
+                return Answer(state="unavailable", message="No matching dataset version was found.")
+            query = query.model_copy(update={"dataset": version[0]})
+            q = "which " + (named[1] or "") + "runs used this dataset"
         if q not in LISTS:
             return Answer(
                 state="unsupported",
-                message="This question is outside the supported patterns. Try a suggestion or search for keywords.",
+                message="This question is outside the supported patterns. "
+                "Try a suggestion or search for keywords.",
             )
         kind, status = LISTS[q]
         if (
@@ -356,8 +449,8 @@ def answer(service, query):
 
 
 def mount_intelligence(app, service, studio):
-    @app.post("/api/v1/intelligence/query")
-    def query(value: Query, response: Response) -> Answer:
+    @app.post("/api/v1/intelligence/query", openapi_extra=REQUEST_SCHEMA)
+    def query(value: RequestQuery, response: Response) -> Answer:
         response.headers["Cache-Control"] = "no-store"
         return answer(service, value)
 

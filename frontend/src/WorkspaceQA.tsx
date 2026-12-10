@@ -1,6 +1,7 @@
 import { blankColumns, quantity } from "./dataset-quality";
 import { metricValue } from "./MetricColumns";
 import { useState } from "react";
+import { Intelligence } from "./Intelligence";
 import {
   ErrorBox,
   Icon,
@@ -265,8 +266,8 @@ export function WorkspaceQA({
   overview?: Overview;
   revision: number;
 }) {
-  const [input, setInput] = useState(""),
-    [question, ask] = useState("");
+  const [input, setInput] = useState(params.get("contextQuestion") || ""),
+    [question, ask] = useState(params.get("contextQuestion") || "");
   const ids = question.match(/\b[0-9a-f]{32}\b/gi) ?? [];
   const pair =
     ids.length === 2 ? ids : [params.get("left"), params.get("right")];
@@ -350,10 +351,22 @@ export function WorkspaceQA({
   }
   const result = getAnswer();
   const error = run.error || dataset.error || profile.error || report.error;
+  if (!["run", "dataset", "left", "right"].some((k) => params.has(k)))
+    return (
+      <Intelligence
+        key={params.toString()}
+        params={params}
+        revision={revision}
+        overview={overview}
+      />
+    );
   return (
     <>
       <div className="page-heading">
-        <h1 className="page-title">Workspace Q&amp;A</h1>
+        <a href="#/qa" className="back-link">
+          ← Workspace Intelligence
+        </a>
+        <h1 className="page-title">Ask about this record</h1>
         <p className="page-intro">
           Ask about your saved records. Answers are assembled locally from
           workspace evidence.

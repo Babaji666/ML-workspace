@@ -12,7 +12,9 @@ from ml_workspace.api_contracts import (
     ComparisonResponse,
     DatasetProfile,
     DatasetVersion,
+    EvidenceRef,
     Histogram,
+    IntelligenceReply,
     LogEvent,
     LogPage,
     OverviewResponse,
@@ -63,6 +65,18 @@ class Client:
 
     def _request(self, method: str, path: str, **kwargs) -> dict:
         return self._response(method, path, **kwargs).json()
+
+    def ask(self, question: str, **scope) -> IntelligenceReply:
+        return self._request("POST", "/intelligence/query", json={"q": question, **scope})
+
+    def search_evidence(self, words: str, **scope) -> IntelligenceReply:
+        return self._request("POST", "/intelligence/search", json={"q": words, **scope})
+
+    def inspect_evidence(self, citation: str) -> EvidenceRef:
+        allowed = "abcdefghijklmnopqrstuvwxyz0123456789._-"
+        if not citation or citation in {".", ".."} or not all(c in allowed for c in citation):
+            raise ValueError("Invalid citation.")
+        return self._request("GET", f"/intelligence/evidence/{citation}")
 
     def dataset_bytes(self, version_id: str) -> bytes:
         return self._response("GET", f"/dataset-versions/{version_id}/content").content

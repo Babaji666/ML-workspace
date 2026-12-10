@@ -48,8 +48,8 @@ const pages: Destination[] = [
     icon: "book",
   },
   {
-    title: "Workspace Q&A",
-    detail: "Ask about your recorded results",
+    title: "Workspace Intelligence",
+    detail: "Workspace Q&A and evidence search",
     href: "#/qa",
     icon: "chat",
   },

@@ -1,0 +1,422 @@
+.intelligence {
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: 10px 0 36px;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  color: var(--ink);
+}
+.intelligence :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.intelligence h1 {
+  line-height: 1.14;
+  font-size: clamp(28px, 3.15vw, 39px);
+  letter-spacing: -0.05em;
+}
+.intelligence h2 {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  margin-bottom: 13px;
+}
+.intelligence h3 {
+  font-size: 14px;
+  margin: 20px 0 6px;
+}
+.intelligence p,
+.intel-name > div,
+.intel-ideas small {
+  color: var(--muted);
+}
+.intel-head,
+.intel-row,
+.intel-entry,
+.intel-tabs,
+.intel-local,
+.intel-tabs button,
+.intel-filters,
+.intel-inspect,
+.intel-info summary,
+.intel-message,
+.intel-pages,
+.intel-inspection strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.intel-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.intel-head p {
+  margin-top: 8px;
+  font-size: 15px;
+}
+.intel-local {
+  gap: 6px;
+  color: var(--good-fg);
+  background: var(--good-bg);
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 650;
+}
+.intel-console,
+.intelligence .intel-result,
+.intel-ideas button,
+.intel-info,
+.intel-guide {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--surface-lift);
+}
+.intel-console {
+  padding: 0 22px 17px;
+  background: linear-gradient(
+    117deg,
+    color-mix(in srgb, var(--tint) 43%, var(--card)),
+    var(--card) 62%
+  );
+}
+.intel-tabs {
+  gap: 24px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.intel-tabs button {
+  background: none;
+  color: var(--muted);
+  padding: 15px 0 13px;
+  font-weight: 600;
+  gap: 7px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.intel-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.intel-entry {
+  background: var(--card);
+  border: 1px solid var(--control-border);
+  padding: 7px 7px 7px 16px;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+}
+.intel-entry:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.intelligence .intel-entry input {
+  padding: 0;
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 16px;
+}
+.intel-entry input::-webkit-search-cancel-button {
+  display: none;
+}
+.intel-entry button:not(.primary) {
+  display: grid;
+  place-items: center;
+  background: none;
+  min-height: 35px;
+}
+.intel-entry .primary {
+  min-height: 40px;
+  padding: 0 18px;
+  justify-content: center;
+}
+.intel-console form p {
+  font-size: 13px;
+  margin-top: 12px;
+}
+.intel-ideas > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.intel-ideas button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  padding: 17px 18px;
+  min-width: 0;
+  transition: border-color 0.12s;
+}
+.intel-ideas button:hover,
+.intel-inspect:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--card) 75%, var(--tint));
+}
+.intel-symbol {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 10px;
+}
+.intel-ideas button > svg {
+  color: var(--muted);
+}
+.intel-ideas b,
+.intel-ideas small {
+  display: block;
+}
+.intel-ideas b {
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: -0.015em;
+}
+.intel-ideas small {
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+.intel-info {
+  padding: 0 18px 14px;
+}
+.intel-info summary {
+  font-weight: 600;
+  min-height: 52px;
+  list-style: none;
+}
+.intel-info:not([open]) {
+  padding-bottom: 0;
+}
+.intel-info summary span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.intel-info summary:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  margin: 0 4px 4px;
+}
+.intel-info[open] summary:after {
+  transform: rotate(225deg);
+  margin-top: 6px;
+}
+.intel-info p {
+  margin-bottom: 9px;
+}
+.intel-filters {
+  margin-top: 15px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+.intel-filters select,
+.intel-inspect,
+.intel-pages button {
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--card);
+  padding: 8px;
+  font-size: 13px;
+}
+.intel-filters select {
+  margin-left: 5px;
+}
+.intel-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.intelligence .intel-result,
+.intel-guide {
+  margin: 0;
+  padding: 21px;
+  overflow-wrap: anywhere;
+}
+.intel-message {
+  font-size: 16px;
+  align-items: flex-start;
+  margin: 8px 0;
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--subtle);
+}
+.intel-message svg {
+  color: var(--accent);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.intel-row {
+  padding: 14px 0;
+  gap: 13px;
+}
+.intel-source + .intel-source {
+  border-top: 1px solid var(--line);
+}
+.intel-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.intel-name a {
+  display: inline-block;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--accent);
+  margin: 2px 0;
+}
+.intel-name svg {
+  vertical-align: middle;
+}
+.intel-num {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 650;
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+.intel-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.intel-inspection {
+  background: var(--subtle);
+  border-radius: 8px;
+  padding: 15px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.intel-inspection strong {
+  color: var(--good-fg);
+}
+.intel-inspection dt {
+  color: var(--muted);
+  margin-top: 8px;
+}
+.intel-inspection dd {
+  margin: 0;
+}
+.intel-pages {
+  justify-content: space-between;
+  margin-top: 10px;
+}
+@media (max-width: 720px) {
+  .intelligence {
+    gap: 18px;
+  }
+  .intel-ideas > div {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .intel-ideas button {
+    padding: 12px;
+    gap: 10px;
+  }
+  .intel-console {
+    padding: 0 13px 13px;
+  }
+  .intel-tabs {
+    gap: 15px;
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+  .intel-tabs button {
+    gap: 4px;
+  }
+  .intel-entry {
+    padding: 5px 5px 5px 10px;
+    gap: 5px;
+  }
+  .intel-entry > svg,
+  .intel-entry .primary svg,
+  .intel-inspect span,
+  .intel-filters > svg {
+    display: none;
+  }
+  .intel-entry .primary {
+    padding: 0 12px;
+  }
+  .intel-filters label {
+    flex: 1;
+    display: grid;
+    gap: 3px;
+  }
+  .intel-filters select {
+    margin: 0;
+    width: 100%;
+    min-width: 0;
+  }
+  .intelligence .intel-result {
+    padding: 13px;
+  }
+  .intel-row {
+    gap: 8px;
+  }
+  .intel-inspect {
+    width: 40px;
+    height: 40px;
+    justify-content: center;
+  }
+  .intel-info {
+    padding-inline: 12px;
+  }
+  .intel-info summary {
+    gap: 6px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 385px) {
+  .intel-tabs svg,
+  .intel-info summary span {
+    display: none;
+  }
+  .intel-tabs {
+    justify-content: space-between;
+    gap: 4px;
+  }
+}
+
+.intel-actions {
+  display: flex;
+  gap: 12px 22px;
+  flex-wrap: wrap;
+}
+.intelligence .intel-result.answer {
+  background: var(--card);
+}
+.intelligence .intel-head .page-title {
+  font-size: clamp(25px, 3vw, 39px);
+  line-height: 1.16;
+  letter-spacing: -0.045em;
+}
+.intel-message {
+  background: color-mix(in srgb, var(--tint) 50%, var(--card));
+}
+@media (max-width: 720px) {
+  .intel-head p {
+    font-size: 14px;
+  }
+  .intel-head {
+    gap: 8px;
+  }
+  .intel-entry input::placeholder {
+    font-size: 14px;
+  }
+}

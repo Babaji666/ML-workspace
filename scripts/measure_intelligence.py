@@ -12,9 +12,48 @@ from ml_workspace.api import create_app
 from ml_workspace.database import Database
 from ml_workspace.storage import Workspace
 
-TOPICS = """orchard rainfall|urban traffic|battery cycling|coastal tides|steel fatigue|pump vibration|solar forecast|wheat yield|motor torque|river sediment|freight demand|grid stability|sensor drift|cloud cover|ocean salinity|forest density|retail sales|bridge strain|wind speed|water pressure|engine noise|valley frost|canopy height|air pollution|grain moisture|rail delays|building heat|crop rotation|machine wear|soil erosion|power demand|lake depth|flood risk|turbine speed|market volume|snow cover|supply chain|traffic flow|carbon uptake|surface frost""".split(
-    "|"
-)
+TOPICS = [
+    "orchard rainfall",
+    "urban traffic",
+    "battery cycling",
+    "coastal tides",
+    "steel fatigue",
+    "pump vibration",
+    "solar forecast",
+    "wheat yield",
+    "motor torque",
+    "river sediment",
+    "freight demand",
+    "grid stability",
+    "sensor drift",
+    "cloud cover",
+    "ocean salinity",
+    "forest density",
+    "retail sales",
+    "bridge strain",
+    "wind speed",
+    "water pressure",
+    "engine noise",
+    "valley frost",
+    "canopy height",
+    "air pollution",
+    "grain moisture",
+    "rail delays",
+    "building heat",
+    "crop rotation",
+    "machine wear",
+    "soil erosion",
+    "power demand",
+    "lake depth",
+    "flood risk",
+    "turbine speed",
+    "market volume",
+    "snow cover",
+    "supply chain",
+    "traffic flow",
+    "carbon uptake",
+    "surface frost",
+]
 
 
 def judgments(split):
@@ -43,7 +82,8 @@ def seed(w, n):
             ),
         )
         c.executemany(
-            "insert into runs(id,experiment_id,dataset_version_id,status,started_at) values (?,?,?,?,?)",
+            "insert into runs(id,experiment_id,dataset_version_id,status,started_at) "
+            "values (?,?,?,?,?)",
             (
                 (
                     f"{i:032x}",
