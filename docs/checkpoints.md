@@ -1321,3 +1321,26 @@ checks passed. The previous 4.54% failure remains recorded above.
 are pending. Stop if the full offline path exceeds any frozen threshold.
 Real-model lifecycle, physical transition, consolidated regression and updated
 rollback rehearsal remain gated. No owner refresh.
+
+### 2026-12-10 — Native interface classification correction
+
+Candidate 8397846 correlates the Windows adapter, interface, IP binding, and
+route tables by LUID. It retains resolver addresses per adapter and rejects
+changes in the link, binding or route inventories bracketing the adapter read.
+It distinguishes internal unbound rows from physical, IP-connected, and
+routed interfaces. Retained non-default routes on an explicitly down link and
+disconnected matching IP family are treated as unusable. SDK 10.0.26100 headers
+and live x64 table joins checked the native structure definitions.
+
+The connected installed-wheel control passed in 30.072 seconds. All 119
+samples took the early default-route rejection path. CPU was 0.260% of one
+logical core, incremental sampled private commit 86,016 bytes, probe p95
+1.713 ms, and polling 3.957 per second. Disposable installed API verified
+matched build, schema 5, native generation disabled, and HTTP 409 with a
+default-route reason. The prior no-default-route report remains inconclusive
+for readiness. Focused Python and Chromium checks passed, including
+connected, offline-ready, and inconclusive harness cases. The disconnected
+installed-wheel full path, real-model runs, reconnection timing, consolidated
+regression and rollback remain gated. No owner refresh.
+
+[Owner-run qualification and recovery](llm-laboratory.md#offline-only-candidate-qualification).
