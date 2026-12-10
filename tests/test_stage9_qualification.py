@@ -74,3 +74,27 @@ def test_qualification_server_forces_cleanup_after_graceful_timeout(tmp_path, mo
 
             monkeypatch.setattr(child, "wait", force_timeout)
     assert child.returncode is not None
+
+
+def test_reconnection_retains_timing_evidence_when_generation_completes(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "qualify_lab_candidate.py"
+    qualify = runpy.run_path(str(script))["qualify_reconnection"]
+    namespace = qualify.__globals__
+
+    @contextmanager
+    def transitions(times):
+        yield
+        times.append((123, 0))
+
+    monkeypatch.setitem(namespace, "transitions", transitions)
+    monkeypatch.setitem(namespace, "reservation", lambda *args, **kwargs: ("/run", "id"))
+    monkeypatch.setitem(namespace, "stream", lambda *args: args[-1]())
+    monkeypatch.setitem(namespace, "collect", lambda *args: "completed")
+    cases = {}
+    with pytest.raises(RuntimeError, match="completed"):
+        qualify(None, tmp_path, [], cases)
+    assert cases["reconnection"]["network_notifications"] == [(123, 0)]
+    assert cases["reconnection"]["observed_state"] == "completed"
+    assert "reconnect_cue_monotonic_ns" in cases["reconnection"]

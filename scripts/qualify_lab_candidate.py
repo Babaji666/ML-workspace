@@ -334,26 +334,31 @@ def run(args, folder, report, operations):
 def qualify_reconnection(client, folder, operations, cases):
     record = cases.setdefault("reconnection", {})
     times = []
-    with transitions(times):
-        path, operation = reservation(client, folder, operations, LONG, tokens=1024)
+    try:
+        with transitions(times):
+            path, operation = reservation(client, folder, operations, LONG, tokens=1024)
 
-        def reconnect():
-            print(
-                "Now reconnect Wi-Fi or Ethernet manually. This is a synthetic prompt.",
-                flush=True,
-            )
+            def reconnect():
+                record["reconnect_cue_monotonic_ns"] = time.monotonic_ns()
+                print(
+                    "Now reconnect Wi-Fi or Ethernet manually. This is a synthetic prompt.",
+                    flush=True,
+                )
 
-        stream(client, path, operation, record, reconnect)
-        require(
-            collect(client, path, operation, record) == "network_interrupted",
-            "Reconnect did not interrupt ongoing generation.",
-        )
+            stream(client, path, operation, record, reconnect)
+            record["stream_end_monotonic_ns"] = time.monotonic_ns()
+            record["observed_state"] = collect(client, path, operation, record)
+    finally:
+        record["network_notifications"] = times
+    require(
+        record["observed_state"] == "network_interrupted",
+        f"Reconnection expected network_interrupted, observed {record['observed_state']}.",
+    )
     timing = record["saved"]["evidence"]["offline_interruption"]
     detected = timing["detected_monotonic_ns"]
     confirmed = timing["exit_confirmed_monotonic_ns"]
-    record["network_notifications"] = times
     usable = [
-        stamp for stamp, _ in times if record["first_stream_text_monotonic_ns"] <= stamp <= detected
+        stamp for stamp, _ in times if record["reconnect_cue_monotonic_ns"] <= stamp <= detected
     ]
     require(
         usable and len(times) < 256,
@@ -367,10 +372,9 @@ def qualify_reconnection(client, folder, operations, cases):
         "exit": exit_ms,
         "notification_to_exit": detection_ms + exit_ms,
     }
-    require(
-        detection_ms <= 1000 and exit_ms <= 3000 and detection_ms + exit_ms <= 4000,
-        "A frozen reconnection timing gate failed.",
-    )
+    require(0 <= detection_ms <= 1000, f"Network-change detection was {detection_ms:.3f} ms.")
+    require(0 <= exit_ms <= 3000, f"Detection-to-confirmed-exit was {exit_ms:.3f} ms.")
+    require(detection_ms + exit_ms <= 4000, "Total termination interval exceeded 4000 ms.")
     rejected = client.post("/api/v1/lab/offline/verify")
     require(rejected.status_code == 409, "Reconnected host was accepted.")
 
@@ -601,6 +605,8 @@ def main():
             json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8"
         )
     print(report["status"], flush=True)
+    if "error" in report:
+        print(report["error"], file=sys.stderr, flush=True)
     return int(report["status"] != "passed for requested cases")
 
 

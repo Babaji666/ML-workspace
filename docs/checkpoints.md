@@ -1362,3 +1362,17 @@ generation and carries forward accepted owner evidence. Real-model crash
 and durable restart recovery, monitor failure, forced deadline, physical
 reconnection timing and final consolidated regression remain pending.
 [Owner procedure](llm-laboratory.md#remaining-owner-qualification-after-accepted-evidence).
+
+### 2026-12-10 — Remaining owner qualification evidence review
+
+Build 8397846 passed real-model crash and durable restart recovery,
+injected monitor failure, and forced deadline in the owner trial
+stage9-remaining-192e369b099044eaae832e942c1f8967. Schema 5 artifact and
+prompt hashes verified. All owned jobs exited and no trial listeners
+remained. The reconnect case completed naturally at 07:55:11.744 UTC.
+The earliest nearby Windows network-profile event was at 07:55:24.435 UTC
+and Wi-Fi association began at 07:55:26.542 UTC. These events occurred
+after the run and cannot qualify any reconnection timing gate. The
+harness now retains its notification trace on failed trials and reports
+the rejected predicate. Three focused harness tests passed. Reconnection
+under active load remains subject to review. No owner refresh.
