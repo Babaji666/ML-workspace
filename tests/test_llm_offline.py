@@ -188,3 +188,90 @@ def test_adapter_growth_and_reuse():
     first = adapter_buffer(enumerate_addresses, 65536)
     adapter_buffer(enumerate_addresses, len(first))
     assert calls == [65536, 80000, 80000]
+
+
+@pytest.mark.parametrize(
+    ("kind", "hardware", "is_filter", "families", "routes", "expected"),
+    [
+        (71, True, False, (), (), "physical_link"),
+        (6, True, False, (), (), "physical_link"),
+        (131, False, False, (2,), (), "active_ip_interface"),
+        (6, False, False, (23,), (), "active_ip_interface"),
+        (6, False, True, (), (), None),
+        (6, False, False, (), (), None),
+        (6, False, True, (2,), (), "conflicting_evidence"),
+        (9999, False, False, (), (), "unknown_interface"),
+        (9999, False, False, (2,), (), "active_ip_interface"),
+        (6, False, False, (), ((2, 24),), "non_loopback_route"),
+        (6, False, False, (), ((23, 64),), "non_loopback_route"),
+    ],
+)
+def test_structural_classification(kind, hardware, is_filter, families, routes, expected):
+    from ml_workspace.llm_offline import Interface, classify_network
+
+    links = {1: Interface(1, 24, 1, False, False), 2: Interface(2, kind, 1, hardware, is_filter)}
+    adapters = {1: (24, 1, (2, 23), ()), 2: (kind, 1, families, ())}
+    ip = {(1, 2): (1, True), (1, 23): (1, True)}
+    ip.update({(2, family): (2, True) for family in families})
+    assert classify_network(links, ip, adapters, [(2, 2, *row) for row in routes]) == expected
+
+
+def test_structural_identity_and_binding_change():
+    from ml_workspace.llm_offline import Interface, classify_network, consistent_inventory
+
+    links = {1: Interface(1, 24, 1, False, False), 2: Interface(2, 6, 1, False, True)}
+    adapters = {1: (24, 1, (2,), ()), 2: (6, 1, (), ())}
+    ip = {(1, 2): (1, True)}
+    assert (
+        classify_network(links, ip | {(2, 23): (42, True)}, adapters, []) == "conflicting_evidence"
+    )
+    assert classify_network(links, ip, adapters, [(42, 2, 23, 64)]) == "conflicting_evidence"
+    with pytest.raises(OSError, match="changed"):
+        consistent_inventory((links, ip), (links, ip | {(2, 23): (2, True)}))
+
+
+def test_measurement_requires_explicit_path_and_verdict():
+    from ml_workspace.llm_offline import measurement_matches
+
+    assert measurement_matches("full", "offline-ready", {("full", "offline-ready"): 118})
+    assert measurement_matches("early", "rejected", {("early", "rejected"): 119})
+    assert not measurement_matches("full", "offline-ready", {("early", "rejected"): 118})
+    assert not measurement_matches("full", "offline-ready", {("full", "inconclusive"): 118})
+    assert not measurement_matches(
+        "full", "offline-ready", {("full", "offline-ready"): 117, ("full", "rejected"): 1}
+    )
+
+
+def test_route_on_disconnected_link_requires_family_evidence():
+    from ml_workspace.llm_offline import Interface, classify_network
+
+    links = {1: Interface(1, 24, 1, False, False), 2: Interface(2, 6, 2, True, False)}
+    adapters = {1: (24, 1, (2,), ()), 2: (6, 2, (23,), ())}
+    ip = {(1, 2): (1, True), (2, 23): (2, False)}
+    assert classify_network(links, ip, adapters, [(2, 2, 23, 64)]) is None
+    assert classify_network(links, ip, adapters, [(2, 2, 2, 24)]) == "non_loopback_route"
+
+
+@pytest.mark.skipif(__import__("sys").platform != "win32", reason="Windows counters")
+@pytest.mark.parametrize(
+    ("sample", "expected", "result"),
+    [
+        (Snapshot(True, (), (), "early", "default_route"), ("early", "rejected"), 0),
+        (Snapshot(False, (), ()), ("full", "offline-ready"), 0),
+        (Snapshot(True, (), (), reason="unknown_interface"), ("full", "offline-ready"), 1),
+        (Snapshot(True, (), (), "early", "default_route"), ("full", "offline-ready"), 1),
+    ],
+)
+def test_measurement_harness_verdict(sample, expected, result, capsys, monkeypatch):
+    import json
+    import runpy
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[1] / "scripts" / "qualify_lab_candidate.py"
+    measure = runpy.run_path(str(script))["measure"]
+    # Keep this verdict test independent of CPU accounting.
+    measure.__globals__["POLL_SECONDS"] = 0.25
+    monkeypatch.setattr(__import__("time"), "process_time", lambda: 0)
+    assert measure(*expected, probe=lambda: sample, seconds=0.06) == result
+    report = json.loads(capsys.readouterr().out)
+    assert report["observations"][0]["verdict"] == sample.verdict

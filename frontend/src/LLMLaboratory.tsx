@@ -354,7 +354,9 @@ export function LLMLaboratory() {
           ? "Recovery required"
           : message.startsWith("Disconnect")
             ? "Online. Generation unavailable."
-            : "Offline verification required",
+            : message.startsWith("Network verification is inconclusive")
+              ? "Network verification inconclusive"
+              : "Offline verification required",
       );
       setError(message || "Offline verification did not complete.");
     } finally {

@@ -3,20 +3,26 @@
 import argparse
 import ctypes
 import json
+import math
 import os
 import socket
-import statistics
 import subprocess
 import sys
 import threading
 import time
+from collections import Counter
 from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
 import httpx
 
-from ml_workspace.llm_offline import OfflineGuard, windows_snapshot
+from ml_workspace.llm_offline import (
+    POLL_SECONDS,
+    OfflineGuard,
+    measurement_matches,
+    windows_snapshot,
+)
 from ml_workspace.llm_ollama import OFFLINE_PROFILE, PORT
 from ml_workspace.llm_windows import exited, job_metrics, stop
 from ml_workspace.storage import Workspace
@@ -398,7 +404,7 @@ def shared_admission(client, folder, operations, cases):
     require(record["training"]["phase"] == "completed", "Synthetic training did not complete.")
 
 
-def measure():
+def measure(expected_path, expected_verdict, *, probe=windows_snapshot, seconds=30):
     class Memory(ctypes.Structure):
         _fields_ = [
             ("size", ctypes.c_uint32),
@@ -428,33 +434,42 @@ def measure():
         cpu = time.process_time()
         latencies = []
         peak = private_bytes()
-        states = set()
-        while time.monotonic() - start < 30:
+        observations = Counter()
+        reasons = Counter()
+        while time.monotonic() - start < seconds:
             began = time.perf_counter()
             if sample:
-                snapshot = sample()
-                states.add(snapshot.connected or bool(snapshot.routes))
+                try:
+                    snapshot = sample()
+                except RuntimeError:
+                    observations["full", "inconclusive"] += 1
+                    reasons["probe_failed_or_timed_out"] += 1
+                else:
+                    observations[snapshot.path, snapshot.verdict] += 1
+                    if snapshot.reason:
+                        reasons[snapshot.reason] += 1
                 latencies.append((time.perf_counter() - began) * 1000)
             peak = max(peak, private_bytes())
-            time.sleep(0.25)
+            time.sleep(POLL_SECONDS)
         return (
             (time.process_time() - cpu) * 100 / (time.monotonic() - start),
             peak,
             latencies,
-            sorted(states),
+            observations,
+            reasons,
         )
 
-    idle_cpu, idle_peak, _, _ = period(None)
+    idle_cpu, idle_peak, _, _, _ = period(None)
     monitor_start = time.perf_counter()
     monitor_cpu = time.process_time()
-    guard = OfflineGuard(windows_snapshot)
+    guard = OfflineGuard(probe)
     try:
-        _, peak, latencies, states = period(guard.sample)
+        _, peak, latencies, observations, reasons = period(guard.sample)
     finally:
         guard.close()
     elapsed = time.perf_counter() - monitor_start
     cpu = (time.process_time() - monitor_cpu) * 100 / elapsed
-    p95 = statistics.quantiles(latencies, n=100)[94]
+    p95 = sorted(latencies)[math.ceil(len(latencies) * 0.95) - 1]
     result = {
         "seconds": elapsed,
         "samples": len(latencies),
@@ -462,11 +477,24 @@ def measure():
         "max_ms": max(latencies),
         "incremental_cpu_pct_one_core": max(0, cpu - idle_cpu),
         "incremental_peak_commit_bytes": max(0, peak - idle_peak),
-        "connected_states": states,
+        "expected": {"path": expected_path, "verdict": expected_verdict},
+        "observations": [
+            {"path": path, "verdict": verdict, "count": count}
+            for (path, verdict), count in sorted(observations.items())
+        ],
+        "reasons": dict(reasons),
+        "scheduled_polls_per_second": len(latencies) / elapsed,
+        "probe_timeout_ms": guard.timeout * 1000,
     }
     print(json.dumps(result, indent=2), flush=True)
     return int(
-        len(states) != 1 or p95 > 100 or cpu - idle_cpu > 2 or peak - idle_peak > 16 * 1024**2
+        not measurement_matches(expected_path, expected_verdict, observations)
+        or expected_verdict == "inconclusive"
+        or elapsed < seconds
+        or len(latencies) / elapsed > 4
+        or p95 > 100
+        or cpu - idle_cpu > 2
+        or peak - idle_peak > 16 * 1024**2
     )
 
 
@@ -485,6 +513,8 @@ def main():
     parser.add_argument("--reconnect", action="store_true")
     parser.add_argument("--manual-ui", action="store_true")
     parser.add_argument("--measure", action="store_true")
+    parser.add_argument("--expected-path", choices=("early", "full"))
+    parser.add_argument("--expected-verdict", choices=("offline-ready", "rejected"))
     parser.add_argument("--recover", type=Path)
     parser.add_argument("--fault", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--serve", type=Path, help=argparse.SUPPRESS)
@@ -494,7 +524,11 @@ def main():
     if args.measure:
         if sys.platform != "win32":
             parser.error("Monitor measurements require Windows.")
-        return measure()
+        if not args.expected_path or not args.expected_verdict:
+            parser.error("--measure requires --expected-path and --expected-verdict.")
+        if args.expected_verdict == "offline-ready" and args.expected_path != "full":
+            parser.error("Offline readiness requires full verification.")
+        return measure(args.expected_path, args.expected_verdict)
     if args.recover:
         from uuid import UUID
 
