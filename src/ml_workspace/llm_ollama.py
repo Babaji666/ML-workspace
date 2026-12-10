@@ -50,6 +50,7 @@ def read_json(path):
 
 class Ollama:
     adapter = "ollama.text.v1"
+    qualification_only = False
 
     def __init__(self):
         found = shutil.which("ollama")
@@ -59,9 +60,12 @@ class Ollama:
         ).resolve()
         self.profile = None
         self.offline_enabled = (
-            os.name == "nt" and self.executable is not None and os.getenv("MLW_OFFLINE_LAB") == "1"
+            self.qualification_only
+            and os.name == "nt"
+            and self.executable is not None
+            and os.getenv("MLW_OFFLINE_LAB") == "1"
         )
-        if os.environ.get(PROFILE):
+        if self.qualification_only and os.environ.get(PROFILE):
             try:
                 self.profile = read_json(Path(os.environ[PROFILE]))
             except (OSError, ValueError):

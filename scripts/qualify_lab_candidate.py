@@ -182,6 +182,9 @@ def serve(args):
 
     from ml_workspace import llm_lab, llm_ollama
 
+    # Only the isolated disposable harness can opt in, never an inherited variable alone.
+    llm_ollama.Ollama.qualification_only = True
+
     diagnostics = (
         attach_reconnection_diagnostics(llm_lab, llm_ollama) if args.reconnect_trace else None
     )

@@ -4,11 +4,13 @@ import argparse
 import json
 import tempfile
 from pathlib import Path
-from measure_scalability import measure
+
 from fastapi.testclient import TestClient
+from measure_scalability import measure
+
 from ml_workspace.api import create_app
-from ml_workspace.storage import Workspace
 from ml_workspace.database import Database
+from ml_workspace.storage import Workspace
 
 TOPICS = """orchard rainfall|urban traffic|battery cycling|coastal tides|steel fatigue|pump vibration|solar forecast|wheat yield|motor torque|river sediment|freight demand|grid stability|sensor drift|cloud cover|ocean salinity|forest density|retail sales|bridge strain|wind speed|water pressure|engine noise|valley frost|canopy height|air pollution|grain moisture|rail delays|building heat|crop rotation|machine wear|soil erosion|power demand|lake depth|flood risk|turbine speed|market volume|snow cover|supply chain|traffic flow|carbon uptake|surface frost""".split(
     "|"

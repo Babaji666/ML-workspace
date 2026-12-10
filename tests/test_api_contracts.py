@@ -63,7 +63,18 @@ def test_openapi_catalog_documents_all_success_shapes(tmp_path):
                 blanks.add((method, path))
     assert not blanks
     paths = app.openapi()["paths"]
-    assert sum(len(ops) for path, ops in paths.items() if not path.startswith("/api/v1/lab/")) == 41
+    assert (
+        sum(
+            len(ops)
+            for path, ops in paths.items()
+            if not path.startswith(("/api/v1/lab/", "/api/v1/intelligence/"))
+        )
+        == 41
+    )
+    assert {p.rsplit("/", 1)[-1] for p in paths if p.startswith("/api/v1/intelligence/")} == {
+        "query",
+        "{citation}",
+    }
     assert {
         (path.removeprefix("/api/v1/lab"), method)
         for path, ops in paths.items()

@@ -238,6 +238,9 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
 
     mount_studio(app, studio)
     mount_lab(app, lab)
+    from ml_workspace.intelligence import mount_intelligence
+
+    mount_intelligence(app, service, studio)
 
     @app.get("/api/v1/build", responses=json_responses(BuildResponse, no_store=True))
     def build_information():

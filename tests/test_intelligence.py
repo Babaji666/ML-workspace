@@ -1,10 +1,12 @@
 from io import BytesIO
 from uuid import uuid4
+
 import pytest
 from fastapi.testclient import TestClient
+
 from ml_workspace.api import create_app
-from ml_workspace.storage import Workspace
 from ml_workspace.service import WorkspaceService
+from ml_workspace.storage import Workspace
 
 BASE = "/api/v1/intelligence"
 
