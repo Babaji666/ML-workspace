@@ -1,0 +1,76 @@
+"""Regression for the disposable Windows qualification server's Studio startup."""
+
+import runpy
+import subprocess
+import sys
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+
+from ml_workspace.storage import Workspace
+
+
+def test_qualification_server_allows_studio_worker_start(tmp_path):
+    if sys.platform != "win32":
+        pytest.skip("Studio uses Windows process jobs")
+    pytest.importorskip("sklearn")
+    script = Path(__file__).resolve().parents[1] / "scripts" / "qualify_lab_candidate.py"
+    harness = runpy.run_path(str(script))
+    workspace = Workspace.initialize(tmp_path / "workspace")
+    with harness["server"](tmp_path, workspace.root, "studio-start") as (client, child):
+        rows = "x,target,y\n" + "".join(f"{i},{i % 2},{i % 7}\n" for i in range(60))
+        dataset = (
+            client.post(
+                "/api/v1/dataset-versions",
+                data={"name": "Synthetic admission data", "operation_id": uuid4().hex},
+                files={"file": ("admission.csv", rows.encode(), "text/csv")},
+            )
+            .raise_for_status()
+            .json()
+        )
+        operation = uuid4().hex
+        client.post(
+            "/api/v1/studio/jobs",
+            json={
+                "operation_id": operation,
+                "dataset_version_id": dataset["id"],
+                "experiment": "Synthetic admission",
+                "recipe": "decision-tree",
+                "target": "target",
+                "features": ["x", "y"],
+                "seed": 42,
+                "parameters": {},
+            },
+        ).raise_for_status()
+        last = {}
+
+        def finished():
+            last.update(client.get(f"/api/v1/studio/jobs/{operation}").raise_for_status().json())
+            return last["phase"] in {"completed", "failed", "cancelled"}
+
+        try:
+            harness["wait_for"](finished, 30, "Studio job did not finish within 30 seconds.")
+        except RuntimeError as error:
+            pytest.fail(f"{error} Last observed status: {last}")
+        assert last["phase"] == "completed", last
+    assert child.returncode == 0
+    assert (tmp_path / "studio-start.stop").is_file()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows qualification server")
+def test_qualification_server_forces_cleanup_after_graceful_timeout(tmp_path, monkeypatch):
+    script = Path(__file__).resolve().parents[1] / "scripts" / "qualify_lab_candidate.py"
+    harness = runpy.run_path(str(script))
+    workspace = Workspace.initialize(tmp_path / "workspace")
+    with pytest.raises(RuntimeError, match="needed forced cleanup"):
+        with harness["server"](tmp_path, workspace.root, "forced-stop") as (_, child):
+            wait = child.wait
+
+            def force_timeout(timeout):
+                if timeout == 30:
+                    raise subprocess.TimeoutExpired(child.args, timeout)
+                return wait(timeout)
+
+            monkeypatch.setattr(child, "wait", force_timeout)
+    assert child.returncode is not None

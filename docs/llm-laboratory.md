@@ -376,3 +376,38 @@ foreach ($mlwTrialCase in @('inference', 'reconnect')) {
 Native online isolation is still deferred. The native allowlist remains
 empty. The candidate requires completed qualification and explicit owner
 approval before any refresh of port 8010.
+
+### Remaining owner qualification after accepted evidence
+
+The prior offline monitor, Qwen streaming and saved evidence, comparison,
+bidirectional admission, and cancelled tree exit carry forward. The
+stop-file harness completed Studio training in 1.75 seconds on installed
+wheel 8397846. Its 30-second qualification and 120-second Studio deadlines
+are unchanged. The installed-wheel rollback rehearsal returned to 9205ff2
+on a disposable workspace, preserved both synthetic datasets and schema 5,
+and verified 11 served dashboard files against the candidate installation.
+
+Start with Wi-Fi, Ethernet and active VPN or virtual links disconnected.
+Reconnect only after the command prints the instruction during generation.
+The harness stops at the first failed check and writes results and logs to
+the printed folder. If it fails, retain that folder and use the recovery
+command below before reconnecting.
+
+```powershell
+Set-Location 'C:\AI\Projects\PERSONAL\ml-workspace\work\stage-7'
+$mlwTrialPython = (Resolve-Path '.cache/stage9-classification/runtime/Scripts/python.exe').Path
+$mlwTrialModels = Join-Path $env:USERPROFILE '.ollama\models'
+$mlwTrialRoot = Join-Path (Resolve-Path '.cache').Path ('stage9-remaining-' + [guid]::NewGuid().ToString('N'))
+& $mlwTrialPython -I scripts/qualify_lab_candidate.py --remaining --models-dir $mlwTrialModels --output-dir $mlwTrialRoot
+if ($LASTEXITCODE -ne 0) { throw "Qualification stopped. Results at $mlwTrialRoot" }
+$mlwTrialRoot
+```
+
+Emergency recovery for an interrupted remaining-check run
+
+```powershell
+if (Test-Path -LiteralPath (Join-Path $mlwTrialRoot 'operations.json')) {
+    & $mlwTrialPython -I scripts/qualify_lab_candidate.py --recover $mlwTrialRoot
+    if ($LASTEXITCODE -ne 0) { throw 'Owned runtime exit unconfirmed.' }
+}
+```

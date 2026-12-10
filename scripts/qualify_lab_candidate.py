@@ -74,7 +74,8 @@ def serve(args):
         server = uvicorn.Server(uvicorn.Config(app, proxy_headers=False, log_level="warning"))
 
         def shutdown():
-            sys.stdin.buffer.read(1)
+            while not args.stop_file.exists():
+                time.sleep(0.05)
             server.should_exit = True
 
         threading.Thread(target=shutdown, daemon=True).start()
@@ -85,6 +86,7 @@ def serve(args):
 @contextmanager
 def server(folder, workspace, label, deadline=0, fault=None):
     endpoint = folder / (label + ".port")
+    stop_file = folder / (label + ".stop")
     command = [
         sys.executable,
         "-I",
@@ -93,13 +95,15 @@ def server(folder, workspace, label, deadline=0, fault=None):
         str(workspace),
         "--endpoint",
         str(endpoint),
+        "--stop-file",
+        str(stop_file),
         "--deadline",
         str(deadline),
     ]
     if fault:
         command.extend(["--fault", str(fault)])
     with (folder / (label + ".log")).open("wb") as log:
-        child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=log, stderr=log)
+        child = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
         try:
 
             def port():
@@ -121,13 +125,14 @@ def server(folder, workspace, label, deadline=0, fault=None):
                 wait_for(health, 20, "Disposable API did not become healthy.")
                 yield client, child
         finally:
-            child.stdin.close()
-            try:
-                child.wait(30)
-            except subprocess.TimeoutExpired:
-                child.kill()
-                child.wait(10)
-                raise RuntimeError("Disposable server needed forced cleanup.") from None
+            if child.poll() is None:
+                try:
+                    stop_file.touch()
+                    require(child.wait(30) == 0, "Disposable server exited abnormally on shutdown.")
+                except (OSError, subprocess.TimeoutExpired):
+                    child.kill()
+                    child.wait(10)
+                    raise RuntimeError("Disposable server needed forced cleanup.") from None
 
 
 @contextmanager
@@ -213,7 +218,11 @@ def collect(client, path, operation, record):
 
 
 def run(args, folder, report, operations):
-    OfflineGuard(windows_snapshot).arm()
+    guard = OfflineGuard(windows_snapshot)
+    try:
+        guard.arm()
+    finally:
+        guard.close()
     workspace = Workspace.initialize(folder / "workspace").root
     report["cases"] = {}
     cases = report["cases"]
@@ -225,85 +234,49 @@ def run(args, folder, report, operations):
             any(model["digest"] == DIGEST and model["qualified"] for model in models["models"]),
             "Qualified model was not found.",
         )
-        for label, prompt, reference in (
-            ("generation", LONG, "1"),
-            ("comparison", LONG + " Use decimal numerals.", " 1 "),
-        ):
-            record = cases.setdefault(label, {})
-            path, operation = reservation(
-                client, folder, operations, prompt, tokens=128, reference=reference
-            )
-            stream(client, path, operation, record)
-            require(
-                collect(client, path, operation, record) == "completed",
-                "Real generation did not complete.",
-            )
-            require("job_observation" in record, "Live resource accounting was not observed.")
-            case = record["saved"]["evidence"]["cases"][0]
-            require(case["output"] == record["streamed_output"], "Stream and saved output differ.")
-            require(case["measurements"]["output_tokens"] > 0, "Missing actual measurements.")
-        history = client.get("/api/v1/lab/experiments").raise_for_status().json()["items"]
-        require([item["id"] for item in history][:2] == operations[::-1], "History does not match.")
-        if args.manual_ui:
-            print(
-                f"Open {client.base_url}#/lab in your browser. Keep the network disconnected.",
-                flush=True,
-            )
-            print(
-                "Verify offline, select Qwen, run two synthetic prompts and compare in history.",
-                flush=True,
-            )
-            input("Press Enter once both experiments are saved and visible in the comparison. ")
-            records = client.get("/api/v1/lab/experiments").raise_for_status().json()["items"]
-            require(len(records) >= 4, "Two new dashboard experiments were not saved.")
-            cases["manual_dashboard"] = {"records": records[:2]}
-        if args.reconnect:
-            record = cases.setdefault("reconnection", {})
-            times = []
-            with transitions(times):
-                path, operation = reservation(client, folder, operations, LONG, tokens=1024)
-
-                def reconnect():
-                    print(
-                        "Now reconnect Wi-Fi or Ethernet manually. This is a synthetic prompt.",
-                        flush=True,
-                    )
-
-                stream(client, path, operation, record, reconnect)
-                require(
-                    collect(client, path, operation, record) == "network_interrupted",
-                    "Reconnect did not interrupt ongoing generation.",
+        if not args.remaining:
+            for label, prompt, reference in (
+                ("generation", LONG, "1"),
+                ("comparison", LONG + " Use decimal numerals.", " 1 "),
+            ):
+                record = cases.setdefault(label, {})
+                path, operation = reservation(
+                    client, folder, operations, prompt, tokens=128, reference=reference
                 )
-            timing = record["saved"]["evidence"]["offline_interruption"]
-            detected = timing["detected_monotonic_ns"]
-            confirmed = timing["exit_confirmed_monotonic_ns"]
-            record["network_notifications"] = times
-            usable = [
-                stamp
-                for stamp, _ in times
-                if record["first_stream_text_monotonic_ns"] <= stamp <= detected
-            ]
+                stream(client, path, operation, record)
+                require(
+                    collect(client, path, operation, record) == "completed",
+                    "Real generation did not complete.",
+                )
+                require("job_observation" in record, "Live resource accounting was not observed.")
+                case = record["saved"]["evidence"]["cases"][0]
+                require(
+                    case["output"] == record["streamed_output"], "Stream and saved output differ."
+                )
+                require(case["measurements"]["output_tokens"] > 0, "Missing actual measurements.")
+            history = client.get("/api/v1/lab/experiments").raise_for_status().json()["items"]
             require(
-                usable and len(times) < 256,
-                "Independent notification evidence was missing or incomplete.",
+                [item["id"] for item in history][:2] == operations[::-1], "History does not match."
             )
-            transition = min(usable)
-            detection_ms = (detected - transition) / 1e6
-            exit_ms = (confirmed - detected) / 1e6
-            record["interval_ms"] = {
-                "notification_to_detection": detection_ms,
-                "exit": exit_ms,
-                "notification_to_exit": detection_ms + exit_ms,
-            }
-            require(
-                detection_ms <= 1000 and exit_ms <= 3000 and detection_ms + exit_ms <= 4000,
-                "A frozen reconnection timing gate failed.",
-            )
-            rejected = client.post("/api/v1/lab/offline/verify")
-            require(rejected.status_code == 409, "Reconnected host was accepted.")
+            if args.manual_ui:
+                print(
+                    f"Open {client.base_url}#/lab in your browser. Keep the network disconnected.",
+                    flush=True,
+                )
+                print(
+                    "Verify offline, select Qwen, run two synthetic prompts, and compare them.",
+                    flush=True,
+                )
+                input("Press Enter once both experiments are saved and visible in the comparison. ")
+                records = client.get("/api/v1/lab/experiments").raise_for_status().json()["items"]
+                require(len(records) >= 4, "Two new dashboard experiments were not saved.")
+                cases["manual_dashboard"] = {"records": records[:2]}
+        if args.reconnect:
+            qualify_reconnection(client, folder, operations, cases)
             return
 
-        shared_admission(client, folder, operations, cases)
+        if not args.remaining:
+            shared_admission(client, folder, operations, cases)
         record = cases.setdefault("server_crash", {})
         path, operation = reservation(client, folder, operations, LONG, tokens=1024)
         try:
@@ -311,7 +284,8 @@ def run(args, folder, report, operations):
         except httpx.TransportError as error:
             record["transport_closed"] = type(error).__name__
         require("first_stream_text_monotonic_ns" in record, "Crash test missed live generation.")
-        child.wait(10)
+        record["server_exit_code"] = child.wait(10)
+        require(record["server_exit_code"] != 0, "The server crash was not observed.")
         wait_for(lambda: exited(operation), 3, "Orphan after server crash.")
 
     with server(folder, workspace, "restarted") as (client, _):
@@ -351,6 +325,54 @@ def run(args, folder, report, operations):
         require(
             collect(client, path, operation, record) == "deadline", "Deadline case did not expire."
         )
+
+    if args.remaining:
+        with server(folder, workspace, "reconnect") as (client, _):
+            qualify_reconnection(client, folder, operations, cases)
+
+
+def qualify_reconnection(client, folder, operations, cases):
+    record = cases.setdefault("reconnection", {})
+    times = []
+    with transitions(times):
+        path, operation = reservation(client, folder, operations, LONG, tokens=1024)
+
+        def reconnect():
+            print(
+                "Now reconnect Wi-Fi or Ethernet manually. This is a synthetic prompt.",
+                flush=True,
+            )
+
+        stream(client, path, operation, record, reconnect)
+        require(
+            collect(client, path, operation, record) == "network_interrupted",
+            "Reconnect did not interrupt ongoing generation.",
+        )
+    timing = record["saved"]["evidence"]["offline_interruption"]
+    detected = timing["detected_monotonic_ns"]
+    confirmed = timing["exit_confirmed_monotonic_ns"]
+    record["network_notifications"] = times
+    usable = [
+        stamp for stamp, _ in times if record["first_stream_text_monotonic_ns"] <= stamp <= detected
+    ]
+    require(
+        usable and len(times) < 256,
+        "Independent notification evidence was missing or incomplete.",
+    )
+    transition = min(usable)
+    detection_ms = (detected - transition) / 1e6
+    exit_ms = (confirmed - detected) / 1e6
+    record["interval_ms"] = {
+        "notification_to_detection": detection_ms,
+        "exit": exit_ms,
+        "notification_to_exit": detection_ms + exit_ms,
+    }
+    require(
+        detection_ms <= 1000 and exit_ms <= 3000 and detection_ms + exit_ms <= 4000,
+        "A frozen reconnection timing gate failed.",
+    )
+    rejected = client.post("/api/v1/lab/offline/verify")
+    require(rejected.status_code == 409, "Reconnected host was accepted.")
 
 
 def shared_admission(client, folder, operations, cases):
@@ -511,6 +533,7 @@ def main():
     parser.add_argument("--models-dir", type=Path)
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--reconnect", action="store_true")
+    parser.add_argument("--remaining", action="store_true")
     parser.add_argument("--manual-ui", action="store_true")
     parser.add_argument("--measure", action="store_true")
     parser.add_argument("--expected-path", choices=("early", "full"))
@@ -519,6 +542,7 @@ def main():
     parser.add_argument("--fault", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--serve", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--endpoint", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--stop-file", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--deadline", type=float, default=0, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.measure:
@@ -541,10 +565,14 @@ def main():
         print("All recorded dedicated runtime trees have exited.")
         return 0
     if args.serve:
+        if args.endpoint is None or args.stop_file is None:
+            parser.error("Disposable server requires endpoint and stop-file paths.")
         serve(args)
         return 0
     if not args.models_dir or not args.output_dir or sys.platform != "win32":
         parser.error("Windows, --models-dir and a new --output-dir are required.")
+    if args.remaining and (args.reconnect or args.manual_ui):
+        parser.error("--remaining includes reconnection and skips the manual UI.")
     folder = args.output_dir.resolve()
     folder.mkdir()
     print(f"Evidence directory {folder}", flush=True)

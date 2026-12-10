@@ -1344,3 +1344,21 @@ installed-wheel full path, real-model runs, reconnection timing, consolidated
 regression and rollback remain gated. No owner refresh.
 
 [Owner-run qualification and recovery](llm-laboratory.md#offline-only-candidate-qualification).
+
+### 2026-12-10 — Qualification launcher correction and remaining cases
+
+Both installed wheels stalled at the qualification wait with the launcher
+blocking on its stdin pipe. The launcher now gives its disposable server a
+per-run stop file and detached stdin. The failing Studio integration
+regression passed with the original 30-second limit. An installed-wheel
+follow-up completed the fixture in 1.75 seconds and exited cleanly.
+The forced-cleanup regression passed. Focused coverage totaled 39 tests.
+No application code or wheel changed.
+
+Disposable rollback 9205ff2 → 8397846 → 9205ff2 preserved schema 5 and
+both synthetic datasets. Eleven served files matched installed bytes.
+The remaining-only owner procedure rejects a connected host before
+generation and carries forward accepted owner evidence. Real-model crash
+and durable restart recovery, monitor failure, forced deadline, physical
+reconnection timing and final consolidated regression remain pending.
+[Owner procedure](llm-laboratory.md#remaining-owner-qualification-after-accepted-evidence).
