@@ -1389,3 +1389,19 @@ wheel 8397846 returned HTTP 409 with the expected default-route category.
 The production wheel and guard are unchanged. Accepted monitor, inference,
 recovery and disposable rollback evidence carry forward. Physical
 reconnection and final consolidated regression remain pending.
+
+### 2026-12-10 — Standalone physical observer rehearsal
+
+The prior inference trial proved a 16 ms guard detection-to-exit interval,
+saved partial evidence, and cleanup. Physical connectivity returned after
+the run, so the physical transition gate remains open.
+
+The standalone read-only observer pins the selected hardware interface GUID,
+checks media and both IP families, and brackets the transition with monotonic
+samples padded by clock resolution. It runs without inference. Three focused
+tests passed. Installed-wheel static controls observed 40 connected hardware
+samples, 40 disconnected hardware samples, and refused the virtual adapter.
+The connected control recorded zero missed slots, 63 ms interval p95,
+3.28 ms query p95, and 80 KiB sampled incremental private commit. This is
+observer overhead separate from the frozen production-monitor measurement.
+Live transition evidence awaits the owner rehearsal.
