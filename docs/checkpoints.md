@@ -1405,3 +1405,20 @@ The connected control recorded zero missed slots, 63 ms interval p95,
 3.28 ms query p95, and 80 KiB sampled incremental private commit. This is
 observer overhead separate from the frozen production-monitor measurement.
 Live transition evidence awaits the owner rehearsal.
+
+### 2026-12-10 — Physical observer rehearsal accepted
+
+The owner rehearsal on hardware interface index 12 captured 491 down samples
+and two up samples with the adapter enabled. The adjacent transition samples
+bracketed media and IPv4/IPv6 connectivity with a conservative width of
+94.25 ms, including 15.625 ms clock resolution at each end. The single missed
+slot occurred before the bracket. Query p95 was 2.605 ms, CPU use 3.231% of
+one logical core, and additional sampled private commit 116 KiB in the
+standalone observer process.
+
+The reconnect-only harness now arms the independent observer before
+reserving generation and gives it the first-fragment cue. A guard stop
+before verified physical connectivity yields an inconclusive result.
+The existing installed wheel and six-case workload carry forward.
+Final physical timing, consolidated regression and rollback review await
+the owner result. [Reconnection-only trial](llm-laboratory.md#reconnection-only-owner-trial).

@@ -120,7 +120,7 @@ class ProcessMemory(ct.Structure):
     ]
 
 
-def observe(index, report, samples_only=0):
+def observe(index, report, samples_only=0, *, armed_file=None, cue_file=None):
     kernel = ct.WinDLL("kernel32")
     kernel.GetCurrentProcess.restype = ct.c_void_p
     kernel.K32GetProcessMemoryInfo.argtypes = (
@@ -208,10 +208,21 @@ def observe(index, report, samples_only=0):
                     report["last_verified_media_down"] = samples[-1]
                 if "cue_ns" not in report:
                     stable_down = stable_down + 1 if state == "down" else 0
-                    if stable_down >= 3:
+                    if cue_file is None and stable_down >= 3:
                         last_down = samples[-1]
                         report["cue_ns"] = time.monotonic_ns()
                         print("Reconnect the selected physical adapter now.", flush=True)
+                    elif cue_file is not None:
+                        if state == "down":
+                            last_down = samples[-1]
+                        if stable_down >= 3 and not armed_file.exists():
+                            armed_file.touch()
+                        if armed_file.exists() and state == "up" and not cue_file.exists():
+                            raise RuntimeError("The adapter connected before the generation cue.")
+                        if cue_file.exists():
+                            report["cue_ns"] = int(cue_file.read_text(encoding="ascii"))
+                            if state == "up":
+                                first_up = samples[-1]
                 elif state in {"down", "link_only"}:
                     last_down = samples[-1]
                     first_up = None
@@ -273,13 +284,23 @@ def main():
     parser.add_argument("--interface-index", type=int, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--samples-only", type=int, choices=range(1, 121), metavar="1..120")
+    parser.add_argument("--armed-file", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--cue-file", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if bool(args.armed_file) != bool(args.cue_file):
+        parser.error("External cue mode requires both marker paths.")
     if sys.platform != "win32" or args.interface_index < 1:
         parser.error("A Windows interface index is required.")
     report = {"interface_index_at_start": args.interface_index, "samples": []}
     with args.output.open("x", encoding="utf-8") as target:
         try:
-            observe(args.interface_index, report, args.samples_only or 0)
+            observe(
+                args.interface_index,
+                report,
+                args.samples_only or 0,
+                armed_file=args.armed_file,
+                cue_file=args.cue_file,
+            )
             report["status"] = "static_samples" if args.samples_only else "passed"
         except (RuntimeError, KeyboardInterrupt) as error:
             report["status"] = "inconclusive"

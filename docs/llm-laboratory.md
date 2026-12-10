@@ -414,8 +414,8 @@ if (Test-Path -LiteralPath (Join-Path $mlwTrialRoot 'operations.json')) {
 
 ### Reconnection-only owner trial
 
-Use the installed classification wheel. Start disconnected and stage a live
-Ethernet cable or open the Wi-Fi control before running the command. Restore
+Use the installed classification wheel. Start offline with WSL disconnected. Leave the selected physical adapter enabled
+and disconnect it from its network. Open the Wi-Fi control before running the command. Restore
 the link as soon as the harness prints its reconnect cue after real streamed
 text. The run uses six synthetic counting cases and keeps the existing
 per-case output and total runtime limits.
@@ -425,7 +425,7 @@ Set-Location 'C:\AI\Projects\PERSONAL\ml-workspace\work\stage-7'
 $mlwTrialPython = (Resolve-Path '.cache\stage9-classification\runtime\Scripts\python.exe').Path
 $mlwTrialModels = Join-Path $env:USERPROFILE '.ollama\models'
 $mlwTrialRoot = Join-Path (Resolve-Path '.cache').Path ('stage9-reconnect-' + [guid]::NewGuid().ToString('N'))
-& $mlwTrialPython -I scripts\qualify_lab_candidate.py --reconnect --models-dir $mlwTrialModels --output-dir $mlwTrialRoot
+& $mlwTrialPython -I scripts\qualify_lab_candidate.py --reconnect --physical-interface-index 12 --models-dir $mlwTrialModels --output-dir $mlwTrialRoot
 $mlwTrialExit = $LASTEXITCODE
 Write-Host "Exit $mlwTrialExit. Results at $mlwTrialRoot"
 ```
@@ -441,3 +441,8 @@ runtime lifecycle and guard rejection categories. A startup interruption
 before the reconnect cue is inconclusive and retains terminal evidence.
 A physical pass requires one independently observed interface transition
 correlated with an actual connectivity rejection by the installed guard.
+
+The physical observer arms before generation and shares the first-fragment cue.
+If the guard detects a change before connectivity is independently verified,
+the result is inconclusive. Restore only the selected physical connection at
+the cue. Leave WSL disconnected until the trial exits.

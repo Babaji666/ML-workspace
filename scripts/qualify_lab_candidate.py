@@ -11,7 +11,7 @@ import sys
 import threading
 import time
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from uuid import uuid4
 
@@ -448,7 +448,7 @@ def run(args, folder, report, operations):
                 require(len(records) >= 4, "Two new dashboard experiments were not saved.")
                 cases["manual_dashboard"] = {"records": records[:2]}
         if args.reconnect:
-            qualify_reconnection(client, folder, operations, cases)
+            qualify_reconnection(client, folder, operations, cases, args.physical_interface_index)
             return
 
         if not args.remaining:
@@ -530,17 +530,96 @@ def require_network_correlation(record, detected):
     )
 
 
-def qualify_reconnection(client, folder, operations, cases):
+@contextmanager
+def physical_observer(folder, index, record):
+    armed = folder / "observer.armed"
+    cue = folder / "observer.cue"
+    output = folder / "physical-observer.json"
+    script = Path(__file__).with_name("qualify_physical_observer.py")
+    command = [
+        sys.executable,
+        "-I",
+        str(script),
+        "--interface-index",
+        str(index),
+        "--output",
+        str(output),
+        "--armed-file",
+        str(armed),
+        "--cue-file",
+        str(cue),
+    ]
+    with (folder / "physical-observer.log").open("wb") as log:
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+        try:
+
+            def ready():
+                require(process.poll() is None, "Physical observer exited before arming.")
+                return armed.exists()
+
+            wait_for(ready, 10, "Physical observer did not verify a disconnected adapter.")
+
+            def signal(stamp):
+                pending = cue.with_suffix(".pending")
+                pending.write_text(str(stamp), encoding="ascii")
+                pending.replace(cue)
+
+            yield signal
+        finally:
+            if cue.exists():
+                try:
+                    process.wait(46)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+            elif process.poll() is None:
+                process.kill()
+            record["physical_observer_exit"] = process.wait(10)
+            try:
+                record["physical_observer"] = json.loads(output.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                record["physical_observer"] = {"status": "unavailable"}
+
+
+def physical_intervals(observation, cue, detected, confirmed):
+    require(observation.get("status") == "passed", "Physical observer did not verify a transition.")
+    require(
+        observation.get("cue_ns") == cue, "Physical observer cue did not match the live stream."
+    )
+    bracket = observation["transition_bracket"]
+    earliest, latest = bracket["earliest_ns"], bracket["latest_ns"]
+    require(cue <= earliest <= latest, "Physical transition was outside the active cue window.")
+    resolution = math.ceil(observation["metrics"]["monotonic_clock_resolution_ms"] * 1e6)
+    require(
+        latest <= detected - resolution,
+        "Guard detection occurred before independently verified physical connectivity.",
+    )
+    require(confirmed >= detected, "Confirmed exit preceded guard detection.")
+    return {
+        "detection_upper_ms": (detected + resolution - earliest) / 1e6,
+        "exit_upper_ms": (confirmed - detected + 2 * resolution) / 1e6,
+        "total_upper_ms": (confirmed + resolution - earliest) / 1e6,
+    }
+
+
+def qualify_reconnection(client, folder, operations, cases, physical_index=None):
     record = cases.setdefault("reconnection", {})
     times = []
+    observer = (
+        physical_observer(folder, physical_index, record)
+        if physical_index is not None
+        else nullcontext(None)
+    )
+    notifications = transitions(times) if physical_index is None else nullcontext()
     try:
-        with transitions(times):
+        with observer as signal, notifications:
             path, operation = reservation(
                 client, folder, operations, LONG, tokens=1024, extra_cases=(LONG,) * 5
             )
 
             def reconnect():
-                record["reconnect_cue_monotonic_ns"] = time.monotonic_ns()
+                stamp = record["reconnect_cue_monotonic_ns"] = time.monotonic_ns()
+                if signal is not None:
+                    signal(stamp)
                 print(
                     "Now reconnect Wi-Fi or Ethernet manually. This is a synthetic prompt.",
                     flush=True,
@@ -578,31 +657,49 @@ def qualify_reconnection(client, folder, operations, cases):
     timing = evidence["offline_interruption"]
     detected = timing["detected_monotonic_ns"]
     confirmed = timing["exit_confirmed_monotonic_ns"]
-    usable = [
-        (stamp, label)
-        for stamp, _, connected_transition, label in times
-        if connected_transition and record["reconnect_cue_monotonic_ns"] <= stamp <= detected
-    ]
-    require(
-        usable and len(times) < 256,
-        "Independent notification evidence was missing or incomplete.",
-    )
-    require(
-        len({label for _, label in usable}) == 1,
-        "Multiple interfaces reconnected before detection. Transition attribution is ambiguous.",
-    )
-    require_network_correlation(record, detected)
-    transition = min(stamp for stamp, _ in usable)
-    detection_ms = (detected - transition) / 1e6
-    exit_ms = (confirmed - detected) / 1e6
-    record["interval_ms"] = {
-        "notification_to_detection": detection_ms,
-        "exit": exit_ms,
-        "notification_to_exit": detection_ms + exit_ms,
-    }
+    if physical_index is not None:
+        try:
+            intervals = physical_intervals(
+                record["physical_observer"],
+                record["reconnect_cue_monotonic_ns"],
+                detected,
+                confirmed,
+            )
+        except RuntimeError:
+            record["verdict"] = "inconclusive"
+            raise
+        require_network_correlation(record, detected)
+        record["interval_ms"] = intervals
+        detection_ms = intervals["detection_upper_ms"]
+        exit_ms = intervals["exit_upper_ms"]
+        total_ms = intervals["total_upper_ms"]
+    else:
+        usable = [
+            (stamp, label)
+            for stamp, _, connected_transition, label in times
+            if connected_transition and record["reconnect_cue_monotonic_ns"] <= stamp <= detected
+        ]
+        require(
+            usable and len(times) < 256,
+            "Independent notification evidence was missing or incomplete.",
+        )
+        require(
+            len({label for _, label in usable}) == 1,
+            "Multiple interfaces reconnected before detection, so attribution is ambiguous.",
+        )
+        require_network_correlation(record, detected)
+        transition = min(stamp for stamp, _ in usable)
+        detection_ms = (detected - transition) / 1e6
+        exit_ms = (confirmed - detected) / 1e6
+        record["interval_ms"] = {
+            "notification_to_detection": detection_ms,
+            "exit": exit_ms,
+            "notification_to_exit": detection_ms + exit_ms,
+        }
+        total_ms = detection_ms + exit_ms
     require(0 <= detection_ms <= 1000, f"Network-change detection was {detection_ms:.3f} ms.")
     require(0 <= exit_ms <= 3000, f"Detection-to-confirmed-exit was {exit_ms:.3f} ms.")
-    require(detection_ms + exit_ms <= 4000, "Total termination interval exceeded 4000 ms.")
+    require(total_ms <= 4000, "Total termination interval exceeded 4000 ms.")
     require(
         any(case["state"] == "partial" and case.get("output") for case in evidence["cases"]),
         "No nonempty partial output was preserved after reconnection.",
@@ -770,6 +867,7 @@ def main():
     parser.add_argument("--models-dir", type=Path)
     parser.add_argument("--output-dir", type=Path)
     parser.add_argument("--reconnect", action="store_true")
+    parser.add_argument("--physical-interface-index", type=int)
     parser.add_argument("--remaining", action="store_true")
     parser.add_argument("--manual-ui", action="store_true")
     parser.add_argument("--measure", action="store_true")
@@ -811,6 +909,10 @@ def main():
         parser.error("Windows, --models-dir and a new --output-dir are required.")
     if args.remaining and (args.reconnect or args.manual_ui):
         parser.error("--remaining includes reconnection and skips the manual UI.")
+    if args.physical_interface_index is not None and (
+        not args.reconnect or args.physical_interface_index < 1
+    ):
+        parser.error("--physical-interface-index requires --reconnect and a positive index.")
     folder = args.output_dir.resolve()
     folder.mkdir()
     print(f"Evidence directory {folder}", flush=True)

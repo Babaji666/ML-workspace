@@ -55,3 +55,53 @@ def test_observer_waits_for_down_baseline_and_brackets_first_up(observer, monkey
     assert report["last_verified_down"]["state"] == "link_only"
     assert report["first_verified_up"] == report["samples"][4]
     assert report["transition_bracket"]["width_ns"] <= 150_000_000
+
+
+def test_physical_inference_bounds_and_guard_preemption():
+    script = Path(__file__).resolve().parents[1] / "scripts" / "qualify_lab_candidate.py"
+    timing = runpy.run_path(str(script))["physical_intervals"]
+    physical = {
+        "status": "passed",
+        "cue_ns": 1_000_000_000,
+        "transition_bracket": {"earliest_ns": 1_100_000_000, "latest_ns": 1_180_000_000},
+        "metrics": {"monotonic_clock_resolution_ms": 15.625},
+    }
+    assert timing(physical, 1_000_000_000, 1_300_000_000, 1_400_000_000) == {
+        "detection_upper_ms": 215.625,
+        "exit_upper_ms": 131.25,
+        "total_upper_ms": 315.625,
+    }
+    with pytest.raises(RuntimeError, match="before independently verified"):
+        timing(physical, 1_000_000_000, 1_170_000_000, 1_400_000_000)
+    with pytest.raises(RuntimeError, match="window"):
+        timing({**physical, "cue_ns": 1_150_000_000}, 1_150_000_000, 1_300_000_000, 1_400_000_000)
+
+
+@pytest.mark.skipif(__import__("sys").platform != "win32", reason="Windows process accounting")
+def test_external_cue_waits_for_generation(observer, monkeypatch, tmp_path, capsys):
+    import time
+
+    armed = tmp_path / "armed"
+    cue = tmp_path / "cue"
+    observed_cue = []
+
+    class SyntheticObserver:
+        def __init__(self, index):
+            assert index == 12
+
+        def sample(self):
+            if not armed.exists():
+                return {"state": "down"}
+            if not cue.exists():
+                observed_cue.append(time.monotonic_ns())
+                cue.write_text(str(observed_cue[0]), encoding="ascii")
+                return {"state": "down"}
+            return {"state": "up"}
+
+    observe = observer["observe"]
+    monkeypatch.setitem(observe.__globals__, "NativeObserver", SyntheticObserver)
+    report = {"samples": []}
+    observe(12, report, armed_file=armed, cue_file=cue)
+    assert armed.exists() and report["cue_ns"] == observed_cue[0]
+    assert report["first_verified_up"]["state"] == "up"
+    assert capsys.readouterr().out == ""
