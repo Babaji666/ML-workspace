@@ -138,8 +138,12 @@ Start with validation prediction evidence for the two supported Wine recipes, in
   and native online isolation unqualified. [Resumption gates](checkpoints.md#stage-9-stopping-checkpoint).
 - **Stage 10 — Workspace Intelligence.** Packages A and B deliver structured
   answers, local keyword search and revision-bound evidence. The disposable
-  candidate was activated for owner review. Package C and any generated answers,
-  embedding runtime or analyst execution require separate approval.
+  candidate was activated for owner review. C2 adds an internal vector sidecar
+  and a bounded relationship pilot, with disposable qualification only.
+  Production semantic retrieval requires enforceable filesystem and egress
+  boundaries and shared Training Studio admission. C3, generated answers,
+  production embedding runtime selection and analyst execution require
+  separate approval. [C2 contracts](c1/c2-contract.md).
 
 ### Stage 11 — LLM Fine-Tuning Studio (PEFT, proposed)
 

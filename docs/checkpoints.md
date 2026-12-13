@@ -1487,3 +1487,19 @@ The AI-assisted owner-approved judgments and frozen results are intact.
 See the [evidence inventory](c1/accepted-evidence-inventory.json),
 [issue register](ISSUES.md#stage-10-owner-activation) and
 [read-only C2 proposal](c1/c2-plan.md). No production code was changed.
+
+## Stage 10 C2 internal retrieval checkpoint — 2026-12-13
+
+The pre-edit freeze is `8bd01e5`, the implementation is `8394cbe`, and
+the qualified disposable wheel is `3344fa9`. C2 adds an exact FP32 SQLite
+sidecar with resumable checkpoints, stable citations and a bounded,
+verified one-hop relationship pilot. The primary 10,000-run FP32 replay
+passed its measured latency, update and resource gates. The 100,000-document
+stress scan and staging completed within the storage ceiling with slower
+retrieval and update times. The Python and Chromium suites, focused final
+regressions and disposable rollback are documented in the
+[qualification report](c1/c2-results.md). All 35 issue records are retained.
+
+Port 8010 remains at `0101612`. Stage 9 and production semantic retrieval
+remain gated. Review C2 before production runtime selection or later
+packages. [Internal contracts](c1/c2-contract.md)
