@@ -1584,3 +1584,15 @@ synthetic datasets on schema 5. The owner dashboard remains at `0101612`.
 The historical explanation gate, Registry 15 ms target and semantic
 activation prerequisites remain open. Stage 9 generation stays disabled.
 [C4 verification and limitations](c1/c4-results.md)
+
+### C4 owner activation
+
+On 2026-12-14 the managed owner dashboard on port 8010 switched from
+`0101612` to matched wheel `6bf8b12`. All 10 table fingerprints, dataset
+identities and 15 payload hashes matched through the refresh and live smoke
+checks. Schema 5, all 35 issue records and the frozen Git references were
+preserved. The owner carries forward the independent explanation, lexical
+completeness, FP32 context, hybrid, INT8, Registry and containment findings.
+Production semantic execution and Laboratory generation remain gated.
+Stage 10D awaits owner review.
+[Activation and rollback](owner-review.md#stage-10-c4-owner-activation)

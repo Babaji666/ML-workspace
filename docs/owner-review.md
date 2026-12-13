@@ -124,3 +124,42 @@ The retained rollback runtime is `4881089`. From the Stage 7 checkout:
     -Runtime '.cache/stage10/wheel-release/runtime' `
     -RollbackRuntime '.cache/toolbar/wheel/runtime'
 ```
+
+## Stage 10 C4 owner activation
+
+On 2026-12-14 the managed launcher refreshed port 8010 from `0101612` to
+the already verified installed wheel `6bf8b12`. The installed package
+matched the recorded wheel SHA-256
+`e570be47a5d69be0f67fb79b2cf3094dce6d14de163f06885a42c6a997fd6ddb`.
+The live manifest matched on schema 5, and all 13 served files matched
+their installed hashes. The read-only snapshots matched across all 10
+database tables, both dataset identities and all 15 payloads. Database
+integrity and foreign key checks passed. Records and payload identities
+remain local in `.cache/c4/activation/`.
+
+Live Chromium verified both Intelligence workflows, the existing
+structured answer, keyword evidence and citation freshness, explicit
+ambiguity selection and local trace download. The scientific packet
+verified that two existing runs shared validation rows and metric
+definitions and withheld a pooled score because no authoritative
+evaluation supported it. The citation reopened from the owner records.
+Light and dark themes, the global search button, Ctrl+K, Escape and focus
+restoration passed.
+
+The installed OpenAPI contract includes the packet route and nested request
+schema correction. In a disposable workspace, direct semantic and
+generation requests were refused and inherited Laboratory qualification
+settings left generation unavailable. The passing focused Python results
+follow the initial exact endpoint-catalog failure. Independent explanation
+qualification remains open. [C4 qualification](c1/c4-results.md)
+
+To return to the verified rollback runtime from the Stage 7 checkout:
+
+```powershell
+& .\scripts\Start-OwnerReview.ps1 -Action Refresh `
+    -Runtime '.cache/toolbar/wheel/runtime' `
+    -RollbackRuntime '.cache/c4/wheel/runtime312'
+```
+
+Confirm matched build `0101612` on port 8010. Rollback switches runtimes
+against the same schema-5 workspace.
