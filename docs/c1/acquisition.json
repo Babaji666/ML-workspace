@@ -1,0 +1,371 @@
+{
+  "repository": "BAAI/bge-small-en-v1.5",
+  "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+  "license": "MIT",
+  "model": [
+    {
+      "name": "1_Pooling/config.json",
+      "size": 190,
+      "algorithm": "git-blob-sha1",
+      "digest": "1da070f0993788c8851a652170ff013aa54dd519",
+      "url": "https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/1_Pooling/config.json"
+    },
+    {
+      "name": "README.md",
+      "size": 94783,
+      "algorithm": "git-blob-sha1",
+      "digest": "8b8567d75ffa619486d9590cb0eb76d66ad46c49",
+      "url": "https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/README.md"
+    },
+    {
+      "name": "config.json",
+      "size": 743,
+      "algorithm": "git-blob-sha1",
+      "digest": "3992bf890728a92476c700e6e657fd696eb94160",
+      "url": "https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/config.json"
+    },
+    {
+      "name": "onnx/model.onnx",
+      "size": 133093490,
+      "algorithm": "sha256",
+      "digest": "828e1496d7fabb79cfa4dcd84fa38625c0d3d21da474a00f08db0f559940cf35",
+      "url": "https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/onnx/model.onnx"
+    },
+    {
+      "name": "sentence_bert_config.json",
+      "size": 52,
+      "algorithm": "git-blob-sha1",
+      "digest": "ea85692bff64b0d1917833c31ddbca8ab10f5455",
+      "url": "https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/sentence_bert_config.json"
+    },
+    {
+      "name": "special_tokens_map.json",
+      "size": 125,
+      "algorithm": "git-blob-sha1",
+      "digest": "a8b3208c2884c4efb86e49300fdd3dc877220cdf",
+      "url": "https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/special_tokens_map.json"
+    },
+    {
+      "name": "tokenizer.json",
+      "size": 711396,
+      "algorithm": "git-blob-sha1",
+      "digest": "688882a79f44442ddc1f60d70334a7ff5df0fb47",
+      "url": "https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/tokenizer.json"
+    },
+    {
+      "name": "tokenizer_config.json",
+      "size": 366,
+      "algorithm": "git-blob-sha1",
+      "digest": "37fca74771bc76a8e01178ce3a6055a0995f8093",
+      "url": "https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/tokenizer_config.json"
+    },
+    {
+      "name": "vocab.txt",
+      "size": 231508,
+      "algorithm": "git-blob-sha1",
+      "digest": "fb140275c155a9c7c5a3b3e0e77a9e839594a938",
+      "url": "https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/vocab.txt"
+    }
+  ],
+  "wheels": [
+    {
+      "project": "onnxruntime",
+      "version": "1.23.2",
+      "name": "onnxruntime-1.23.2-cp312-cp312-win_amd64.whl",
+      "size": 13470528,
+      "algorithm": "sha256",
+      "digest": "25de5214923ce941a3523739d34a520aac30f21e631de53bba9174dc9c004435",
+      "license": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/c0/b4/569d298f9fc4d286c11c45e85d9ffa9e877af12ace98af8cab52396e8f46/onnxruntime-1.23.2-cp312-cp312-win_amd64.whl"
+    },
+    {
+      "project": "onnx",
+      "version": "1.20.1",
+      "name": "onnx-1.20.1-cp312-abi3-win_amd64.whl",
+      "size": 16389207,
+      "algorithm": "sha256",
+      "digest": "9fe7f9a633979d50984b94bda8ceb7807403f59a341d09d19342dc544d0ca1d5",
+      "license": "Apache-2.0",
+      "url": "https://files.pythonhosted.org/packages/8b/c7/8690c81200ae652ac550c1df52f89d7795e6cc941f3cb38c9ef821419e80/onnx-1.20.1-cp312-abi3-win_amd64.whl"
+    },
+    {
+      "project": "numpy",
+      "version": "2.4.2",
+      "name": "numpy-2.4.2-cp312-cp312-win_amd64.whl",
+      "size": 12314210,
+      "algorithm": "sha256",
+      "digest": "209fae046e62d0ce6435fcfe3b1a10537e858249b3d9b05829e2a05218296a85",
+      "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "url": "https://files.pythonhosted.org/packages/92/0f/7ceaaeaacb40567071e94dbf2c9480c0ae453d5bb4f52bea3892c39dc83c/numpy-2.4.2-cp312-cp312-win_amd64.whl"
+    },
+    {
+      "project": "tokenizers",
+      "version": "0.22.2",
+      "name": "tokenizers-0.22.2-cp39-abi3-win_amd64.whl",
+      "size": 2747786,
+      "algorithm": "sha256",
+      "digest": "c9ea31edff2968b44a88f97d784c2f16dc0729b8b143ed004699ebca91f05c48",
+      "license": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/65/71/0670843133a43d43070abeb1949abfdef12a86d490bea9cd9e18e37c5ff7/tokenizers-0.22.2-cp39-abi3-win_amd64.whl"
+    },
+    {
+      "project": "protobuf",
+      "version": "6.33.5",
+      "name": "protobuf-6.33.5-cp310-abi3-win_amd64.whl",
+      "size": 437118,
+      "algorithm": "sha256",
+      "digest": "3093804752167bcab3998bec9f1048baae6e29505adaf1afd14a37bddede533c",
+      "license": "3-Clause BSD License",
+      "url": "https://files.pythonhosted.org/packages/55/75/bb9bc917d10e9ee13dee8607eb9ab963b7cf8be607c46e7862c748aa2af7/protobuf-6.33.5-cp310-abi3-win_amd64.whl"
+    },
+    {
+      "project": "flatbuffers",
+      "version": "25.12.19",
+      "name": "flatbuffers-25.12.19-py2.py3-none-any.whl",
+      "size": 26661,
+      "algorithm": "sha256",
+      "digest": "7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4",
+      "license": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/e8/2d/d2a548598be01649e2d46231d151a6c56d10b964d94043a335ae56ea2d92/flatbuffers-25.12.19-py2.py3-none-any.whl"
+    },
+    {
+      "project": "packaging",
+      "version": "26.0",
+      "name": "packaging-26.0-py3-none-any.whl",
+      "size": 74366,
+      "algorithm": "sha256",
+      "digest": "b36f1fef9334a5588b4166f8bcd26a14e521f2b55e6b9de3aaa80d3ff7a37529",
+      "license": "Apache-2.0 OR BSD-2-Clause",
+      "url": "https://files.pythonhosted.org/packages/b7/b9/c538f279a4e237a006a2c98387d081e9eb060d203d8ed34467cc0f0b9b53/packaging-26.0-py3-none-any.whl"
+    },
+    {
+      "project": "sympy",
+      "version": "1.14.0",
+      "name": "sympy-1.14.0-py3-none-any.whl",
+      "size": 6299353,
+      "algorithm": "sha256",
+      "digest": "e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5",
+      "license": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl"
+    },
+    {
+      "project": "mpmath",
+      "version": "1.3.0",
+      "name": "mpmath-1.3.0-py3-none-any.whl",
+      "size": 536198,
+      "algorithm": "sha256",
+      "digest": "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c",
+      "license": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl"
+    },
+    {
+      "project": "typing-extensions",
+      "version": "4.15.0",
+      "name": "typing_extensions-4.15.0-py3-none-any.whl",
+      "size": 44614,
+      "algorithm": "sha256",
+      "digest": "f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548",
+      "license": "PSF-2.0",
+      "url": "https://files.pythonhosted.org/packages/18/67/36e9267722cc04a6b9f15c7f3441c2363321a3ea07da7ae0c0707beb2a9c/typing_extensions-4.15.0-py3-none-any.whl"
+    },
+    {
+      "project": "ml-dtypes",
+      "version": "0.5.4",
+      "name": "ml_dtypes-0.5.4-cp312-cp312-win_amd64.whl",
+      "size": 212222,
+      "algorithm": "sha256",
+      "digest": "c1a953995cccb9e25a4ae19e34316671e4e2edaebe4cf538229b1fc7109087b7",
+      "license": "Apache-2.0",
+      "url": "https://files.pythonhosted.org/packages/f5/f0/0cfadd537c5470378b1b32bd859cf2824972174b51b873c9d95cfd7475a5/ml_dtypes-0.5.4-cp312-cp312-win_amd64.whl"
+    },
+    {
+      "project": "huggingface-hub",
+      "version": "0.36.2",
+      "name": "huggingface_hub-0.36.2-py3-none-any.whl",
+      "size": 566395,
+      "algorithm": "sha256",
+      "digest": "48f0c8eac16145dfce371e9d2d7772854a4f591bcb56c9cf548accf531d54270",
+      "license": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/a8/af/48ac8483240de756d2438c380746e7130d1c6f75802ef22f3c6d49982787/huggingface_hub-0.36.2-py3-none-any.whl"
+    },
+    {
+      "project": "filelock",
+      "version": "3.20.3",
+      "name": "filelock-3.20.3-py3-none-any.whl",
+      "size": 16701,
+      "algorithm": "sha256",
+      "digest": "4b0dda527ee31078689fc205ec4f1c1bf7d56cf88b6dc9426c4f230e46c2dce1",
+      "license": "Unlicense",
+      "url": "https://files.pythonhosted.org/packages/b5/36/7fb70f04bf00bc646cd5bb45aa9eddb15e19437a28b8fb2b4a5249fac770/filelock-3.20.3-py3-none-any.whl"
+    },
+    {
+      "project": "fsspec",
+      "version": "2026.2.0",
+      "name": "fsspec-2026.2.0-py3-none-any.whl",
+      "size": 202505,
+      "algorithm": "sha256",
+      "digest": "98de475b5cb3bd66bedd5c4679e87b4fdfe1a3bf4d707b151b3c07e58c9a2437",
+      "license": "BSD-3-Clause",
+      "url": "https://files.pythonhosted.org/packages/e6/ab/fb21f4c939bb440104cc2b396d3be1d9b7a9fd3c6c2a53d98c45b3d7c954/fsspec-2026.2.0-py3-none-any.whl"
+    },
+    {
+      "project": "pyyaml",
+      "version": "6.0.3",
+      "name": "pyyaml-6.0.3-cp312-cp312-win_amd64.whl",
+      "size": 154003,
+      "algorithm": "sha256",
+      "digest": "5fcd34e47f6e0b794d17de1b4ff496c00986e1c83f7ab2fb8fcfe9616ff7477b",
+      "license": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/86/bf/899e81e4cce32febab4fb42bb97dcdf66bc135272882d1987881a4b519e9/pyyaml-6.0.3-cp312-cp312-win_amd64.whl"
+    },
+    {
+      "project": "requests",
+      "version": "2.32.5",
+      "name": "requests-2.32.5-py3-none-any.whl",
+      "size": 64738,
+      "algorithm": "sha256",
+      "digest": "2462f94637a34fd532264295e186976db0f5d453d1cdd31473c85a6a161affb6",
+      "license": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/1e/db/4254e3eabe8020b458f1a747140d32277ec7a271daf1d235b70dc0b4e6e3/requests-2.32.5-py3-none-any.whl"
+    },
+    {
+      "project": "tqdm",
+      "version": "4.67.3",
+      "name": "tqdm-4.67.3-py3-none-any.whl",
+      "size": 78374,
+      "algorithm": "sha256",
+      "digest": "ee1e4c0e59148062281c49d80b25b67771a127c85fc9676d3be5f243206826bf",
+      "license": "MPL-2.0 AND MIT",
+      "url": "https://files.pythonhosted.org/packages/16/e1/3079a9ff9b8e11b846c6ac5c8b5bfb7ff225eee721825310c91b3b50304f/tqdm-4.67.3-py3-none-any.whl"
+    },
+    {
+      "project": "colorama",
+      "version": "0.4.6",
+      "name": "colorama-0.4.6-py2.py3-none-any.whl",
+      "size": 25335,
+      "algorithm": "sha256",
+      "digest": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6",
+      "license": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl"
+    },
+    {
+      "project": "charset-normalizer",
+      "version": "3.4.4",
+      "name": "charset_normalizer-3.4.4-cp312-cp312-win_amd64.whl",
+      "size": 107131,
+      "algorithm": "sha256",
+      "digest": "a79cfe37875f822425b89a82333404539ae63dbdddf97f84dcbc3d339aae9525",
+      "license": "MIT",
+      "url": "https://files.pythonhosted.org/packages/3d/2d/1e5ed9dd3b3803994c155cd9aacb60c82c331bad84daf75bcb9c91b3295e/charset_normalizer-3.4.4-cp312-cp312-win_amd64.whl"
+    },
+    {
+      "project": "idna",
+      "version": "3.11",
+      "name": "idna-3.11-py3-none-any.whl",
+      "size": 71008,
+      "algorithm": "sha256",
+      "digest": "771a87f49d9defaf64091e6e6fe9c18d4833f140bd19464795bc32d966ca37ea",
+      "license": "BSD-3-Clause",
+      "url": "https://files.pythonhosted.org/packages/0e/61/66938bbb5fc52dbdf84594873d5b51fb1f7c7794e9c0f5bd885f30bc507b/idna-3.11-py3-none-any.whl"
+    },
+    {
+      "project": "urllib3",
+      "version": "2.6.3",
+      "name": "urllib3-2.6.3-py3-none-any.whl",
+      "size": 131584,
+      "algorithm": "sha256",
+      "digest": "bf272323e553dfb2e87d9bfd225ca7b0f467b919d7bbd355436d3fd37cb0acd4",
+      "license": "MIT",
+      "url": "https://files.pythonhosted.org/packages/39/08/aaaad47bc4e9dc8c725e68f9d04865dbcb2052843ff09c97b08904852d84/urllib3-2.6.3-py3-none-any.whl"
+    },
+    {
+      "project": "certifi",
+      "version": "2026.2.25",
+      "name": "certifi-2026.2.25-py3-none-any.whl",
+      "size": 153684,
+      "algorithm": "sha256",
+      "digest": "027692e4402ad994f1c42e52a4997a9763c646b73e4096e4d5d6db8af1d6f0fa",
+      "license": [
+        "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)"
+      ],
+      "url": "https://files.pythonhosted.org/packages/9a/3c/c17fb3ca2d9c3acff52e30b309f538586f9f5b9c9cf454f3845fc9af4881/certifi-2026.2.25-py3-none-any.whl"
+    },
+    {
+      "project": "psutil",
+      "version": "7.2.2",
+      "name": "psutil-7.2.2-cp37-abi3-win_amd64.whl",
+      "size": 137737,
+      "algorithm": "sha256",
+      "digest": "eb7e81434c8d223ec4a219b5fc1c47d0417b12be7ea866e24fb5ad6e84b3d988",
+      "license": "BSD-3-Clause",
+      "url": "https://files.pythonhosted.org/packages/b4/90/e2159492b5426be0c1fef7acba807a03511f97c5f86b3caeda6ad92351a7/psutil-7.2.2-cp37-abi3-win_amd64.whl"
+    },
+    {
+      "project": "coloredlogs",
+      "version": "15.0.1",
+      "name": "coloredlogs-15.0.1-py2.py3-none-any.whl",
+      "size": 46018,
+      "algorithm": "sha256",
+      "digest": "612ee75c546f53e92e70049c9dbfcc18c935a2b9a53b66085ce9ef6a6e5c0934",
+      "license": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/a7/06/3d6badcf13db419e25b07041d9c7b4a2c331d3f4e7134445ec5df57714cd/coloredlogs-15.0.1-py2.py3-none-any.whl"
+    },
+    {
+      "project": "humanfriendly",
+      "version": "10.0",
+      "name": "humanfriendly-10.0-py2.py3-none-any.whl",
+      "size": 86794,
+      "algorithm": "sha256",
+      "digest": "1697e1a8a8f550fd43c2865cd84542fc175a61dcb779b6fee18cf6b6ccba1477",
+      "license": [
+        "License :: OSI Approved :: MIT License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/f0/0f/310fb31e39e2d734ccaa2c0fb981ee41f7bd5056ce9bc29b2248bd569169/humanfriendly-10.0-py2.py3-none-any.whl"
+    },
+    {
+      "project": "pyreadline3",
+      "version": "3.5.4",
+      "name": "pyreadline3-3.5.4-py3-none-any.whl",
+      "size": 83178,
+      "algorithm": "sha256",
+      "digest": "eaf8e6cc3c49bcccf145fc6067ba8643d1df34d604a1ec0eccbf7a18e6d3fae6",
+      "license": [
+        "License :: OSI Approved :: BSD License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/5a/dc/491b7661614ab97483abf2056be1deee4dc2490ecbf7bff9ab5cdbac86e1/pyreadline3-3.5.4-py3-none-any.whl"
+    },
+    {
+      "project": "hf-xet",
+      "version": "1.2.0",
+      "name": "hf_xet-1.2.0-cp37-abi3-win_amd64.whl",
+      "size": 2905735,
+      "algorithm": "sha256",
+      "digest": "e6584a52253f72c9f52f9e549d5895ca7a471608495c4ecaa6cc73dba2b24d69",
+      "license": [
+        "License :: OSI Approved :: Apache Software License"
+      ],
+      "url": "https://files.pythonhosted.org/packages/cb/44/870d44b30e1dcfb6a65932e3e1506c103a8a5aea9103c337e7a53180322c/hf_xet-1.2.0-cp37-abi3-win_amd64.whl"
+    }
+  ],
+  "download_bytes": 191515836
+}
