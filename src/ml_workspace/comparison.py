@@ -104,6 +104,11 @@ def evidence(run: dict, read: ReadArtifact) -> tuple[Manifest, Split, dict]:
 
 
 def compare(left: dict, right: dict, read: ReadArtifact) -> dict:
+    return compare_evidence(left, right, read)[0]
+
+
+def compare_evidence(left: dict, right: dict, read: ReadArtifact):
+    """Return the public report and already validated input evidence."""
     reasons = []
     differences = {}
     records = []
@@ -149,7 +154,7 @@ def compare(left: dict, right: dict, read: ReadArtifact) -> dict:
         ):
             if key in differences:
                 reasons.append(f"Different {key}.")
-    return {
+    report = {
         "left": {"id": left["id"], "metrics": left["metrics"]},
         "right": {"id": right["id"], "metrics": right["metrics"]},
         "comparable": not reasons,
@@ -159,3 +164,4 @@ def compare(left: dict, right: dict, read: ReadArtifact) -> dict:
         if reasons
         else {key: right["metrics"][key] - left["metrics"][key] for key in METRICS},
     }
+    return report, tuple(records)

@@ -91,6 +91,7 @@ def pack_context(
             "citations": c.citations,
             "decision": c.decision,
             "restrictions": c.restrictions,
+            **({"category": c.category, "reason_code": c.reason_code} if c.category else {}),
         }
         for c in packet.claims
     ]

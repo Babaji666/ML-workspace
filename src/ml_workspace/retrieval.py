@@ -96,6 +96,8 @@ class Claim:
     decision: Decision
     citations: tuple[str, ...]
     restrictions: tuple[str, ...] = ()
+    category: Literal["observation", "negative-explanation", "refusal"] | None = None
+    reason_code: str | None = None
 
 
 @dataclass(frozen=True)
@@ -148,6 +150,7 @@ class Packet:
                 [(r.channel, r.state, r.more, [e.citation for e in r.items]) for r in self.routes],
                 [
                     (c.subject, c.value, c.citations, c.decision, c.restrictions)
+                    + ((c.category, c.reason_code) if c.category else ())
                     for c in self.claims
                 ],
                 [
@@ -394,7 +397,13 @@ def retrieve(
                 or (state == "incompatible" and facts and len(facts) == len(answer.items))
                 else ""
             )
-            if facts:
+            findings = getattr(answer, "claims", ())
+            trusted = {item.citation for item in facts}
+            if findings:
+                if any(not c.citations or not set(c.citations) <= trusted for c in findings):
+                    raise _Reject("stale")
+                claims = findings
+            elif facts:
                 claims = (
                     Claim(
                         "structured",

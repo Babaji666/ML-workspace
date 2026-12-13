@@ -10,6 +10,7 @@ from fastapi import HTTPException
 
 from ml_workspace.intelligence import (
     SOURCES,
+    Answer,
     answer,
     fingerprint,
     metadata,
@@ -18,6 +19,7 @@ from ml_workspace.intelligence import (
     workspace_key,
 )
 from ml_workspace.retrieval import Resolved, Route, SourceChanged, VerifiedLink
+from ml_workspace.scientific_explanations import QUERIES, reopen_scientific, scientific_answer
 from ml_workspace.vector_relationships import Edge
 
 
@@ -147,6 +149,10 @@ class WorkspaceRetrieval:
         return Resolved("resolved", tuple(matches)) if matches else Resolved("missing")
 
     def reopen(self, evidence):
+        if evidence.kind == "scientific":
+            if self.authorize is not None:
+                return None
+            return reopen_scientific(self.reader, self.workspace, evidence.citation)
         try:
             return reopen(self.reader, evidence.citation)
         except HTTPException as error:
@@ -156,6 +162,19 @@ class WorkspaceRetrieval:
 
     def structured(self, query, stop):
         self.stopped = stop
+        text = " ".join(query.q.casefold().rstrip("?").split())
+        topic = QUERIES.get(text)
+        if topic and self.authorize is not None:
+            return Answer(state="unavailable", message="Scientific evidence is unavailable.")
+        if (
+            topic
+            and query.kind == "all"
+            and not self._filters(query)
+            and len(query.runs) == len(set(query.runs)) == (1 if topic == "permutation" else 2)
+        ):
+            result = scientific_answer(self.reader, self.workspace, topic, tuple(query.runs))
+            if result.items or topic != "compare":
+                return result
         return answer(self.reader, query)
 
     def discover(self, mode, query, identities, stop):

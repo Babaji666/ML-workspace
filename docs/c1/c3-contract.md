@@ -51,3 +51,32 @@ See the [qualification freeze](c3-freeze.md) and [blind worksheet](c3-owner-revi
 Production semantics remain gated on filesystem containment, enforceable
 native egress and shared Training Studio admission. Qualification uses
 the existing BGE FP32 artifact against fixed synthetic evidence only.
+
+## Scientific explanation claims
+
+The internal fact lane accepts exact run selectors for comparison,
+validation protocol equivalence, pooling and fixed-weight permutation
+questions. A scientific claim carries a category, reason code and one
+revision-bound citation. A supported negative explanation and an
+abstaining refusal can coexist in the same packet. A valid observation
+can also survive an unavailable discovery lane. Unqualified evidence
+leaves the packet abstaining.
+
+Verified split membership distinguishes different validation populations
+from reordering the same rows. Different dataset bytes alone do not
+identify distinct populations. A pooled metric would require an
+authoritative pooled evaluation. C3 does not compute a combined score.
+
+Optional `scientific-evidence.v1.json` records may declare
+`validation_method` as `chronological` or `randomized` and may record
+a `permutation` with the feature identity and `weights_fixed`.
+The record is bound to the run, dataset version and verified split
+artifact digest. The permutation feature must be present in the
+validated manifest. These are recorded method declarations. They do
+not independently reconstruct sample timestamps or a retraining result.
+Missing or inconsistent declarations cannot support a method claim.
+
+The C3 adapter reopens scientific citations before returning claims.
+Source-filtered sessions withhold derived scientific records. The
+structured and lexical HTTP schemas are unchanged. Scientific citations
+are resolved by the internal authority.
