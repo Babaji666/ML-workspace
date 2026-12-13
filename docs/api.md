@@ -229,3 +229,44 @@ In-flight network invalidation emits a bounded NDJSON state frame and,
 after confirmed runtime exit, publishes the verified experiment evidence
 with state `network_interrupted`. Saved experiment and history access
 remains independent of generation readiness.
+
+## Workspace Intelligence
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/v1/intelligence/query` | Ask a supported question about local records |
+| `POST /api/v1/intelligence/search` | Search eligible metadata using literal keywords and BM25 |
+| `GET /api/v1/intelligence/evidence/{citation}` | Revalidate a citation against the current source |
+| `GET /api/v1/intelligence/capabilities` | Discover availability of retrieval modes |
+| `GET /api/v1/intelligence/index/status` | Read index freshness, pause or recovery status |
+
+Send JSON such as `{"q":"Which runs failed?"}` to query, or
+`{"q":"rainfall","kind":"experiment","limit":10}` to search. The SDK exposes
+`ask`, `search_evidence` and `inspect_evidence`. Requests allow up to 8 KiB and
+512 question characters. Search accepts up to 24 words and matches all of
+them. Both operations support bounded pagination and return `state`,
+`message`, `items` and `more`. Unsupported questions, incompatible runs and
+insufficient evidence have distinct response states. The local workspace
+and existing request-origin policy govern access.
+
+List numbers in the UI are presentation labels. Use the full citation token
+for lookup. It binds the workspace identity, record identity and projected
+revision. A changed revision returns 409. A token for another workspace or a
+missing record returns 404. An artifact digest in a metadata result identifies
+the recorded registration. Operations that depend on artifact contents use
+the existing scientific verification services.
+
+The index is a process-local, disposable SQLite database with a separate
+version. Schema 5 remains authoritative. The sidecar uses SQLite-managed
+temporary storage, bounded database pages and a five-second query budget.
+Search reconciles changes and deletions transactionally. Identical indexed text
+shares postings while each original citation is retained. Before returning hits,
+the service compares them with current source records. An interrupted update,
+version change during search or corrupt index returns an unavailable state.
+Retrying can rebuild the cache from the workspace. Closing the process
+discards the cache. Search pauses during Training Studio activity, and
+structured retrieval remains available when SQLite lacks FTS5.
+
+Eligible content is scoped metadata. Laboratory prompts and outputs, raw rows,
+fitted binaries, arbitrary source, configuration payloads and log bodies stay
+outside the index. Generated answers and semantic retrieval are deferred.

@@ -1459,3 +1459,19 @@ Only after that pass, complete consolidated regression and verify installed
 identity and applicability of the prior schema 5 rollback rehearsal
 (`9205ff2 → 8397846 → 9205ff2`). Rehearse again if affected. Separate owner
 approval remains mandatory before activation. [Open gates](ISSUES.md#stage-9-stopping-decision).
+
+## Stage 10 Packages A and B — 2026-12-13
+
+Workspace Intelligence adds deterministic questions, locally indexed keyword
+search and revision-bound source inspection. The QA route and contextual
+links remain available. The candidate is `4881089`. Python passed 263 tests
+with one upstream TestClient deprecation warning. The final Chromium
+qualification passed all 95 tests. The installed wheel passed the local
+API, index, asset integrity and disposable rollback rehearsal.
+
+The Registry's existing 15 ms target remains open. Search above the approved
+100,000-document stress fixture reached the indexing cutoff at roughly
+191,000 documents. All 31 issue records and schema 5 are retained. The owner
+dashboard awaits explicit review. The separate Stage 9 generation gates
+remain closed. [Qualification results](intelligence-qualification.md#candidate-results--2026-12-13)
+and [API and storage contract](api.md#workspace-intelligence).
