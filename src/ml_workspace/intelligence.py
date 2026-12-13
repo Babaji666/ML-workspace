@@ -456,5 +456,12 @@ def mount_intelligence(app, service, studio):
 
     @app.get("/api/v1/intelligence/evidence/{citation}")
     def evidence(citation: str, response: Response) -> Evidence:
+        from ml_workspace.intelligence_packets import open_citation
+
         response.headers["Cache-Control"] = "no-store"
-        return reopen(service, citation)
+        return open_citation(
+            service,
+            app.state.intelligence,
+            citation,
+            getattr(app.state, "intelligence_authorize", None),
+        )

@@ -23,12 +23,32 @@ type Evidence = {
   href: string;
   citation: string;
 };
-type Reply = {
+type Route = {
+  channel: string;
   state: string;
-  message: string;
   items: Evidence[];
   more: boolean;
 };
+type Claim = {
+  value: string;
+  decision: string;
+  citations: string[];
+  category: string | null;
+  restrictions: string[];
+};
+type Packet = {
+  decision: string;
+  routes: Route[];
+  claims: Claim[];
+  authority: Evidence[];
+  ambiguity: Evidence[];
+  resolved: Evidence[];
+  support: Evidence[];
+  reasons: string[];
+  requirements: { missing: string[] };
+  relationships: { source: string; target: string; meaning: string }[];
+};
+type Reply = { packet: Packet; trace: string | null };
 type Capability = { lexical: boolean; state: string };
 const kinds = {
   all: "All evidence",
@@ -72,9 +92,13 @@ function Source({
             {record.id.length === 32 &&
               " · " + record.id.slice(0, 8).toUpperCase()}
           </div>
-          <a href={record.href}>
-            {record.title} <ArrowUpRight size={15} aria-hidden />
-          </a>
+          {record.href.startsWith("#/") ? (
+            <a href={record.href}>
+              {record.title} <ArrowUpRight size={15} aria-hidden />
+            </a>
+          ) : (
+            <strong>{record.title}</strong>
+          )}
           <div>{record.detail}</div>
         </div>
         <button
@@ -116,7 +140,9 @@ function Source({
                   )}
                 </dl>
                 <div className="intel-actions">
-                  <a href={check.data.href}>Open original record →</a>
+                  {check.data.href.startsWith("#/") && (
+                    <a href={check.data.href}>Open original record →</a>
+                  )}
                   {record.kind === "dataset" && (
                     <a
                       href={
@@ -163,11 +189,27 @@ export function Intelligence({
     status = params.get("status") || "";
   const snapshot = params.get("snapshot"),
     model = params.get("model");
+  const configuration = [
+    "entityKind",
+    "entityName",
+    "entityId",
+    "runA",
+    "runB",
+    "support",
+  ] as const;
+  const configured = configuration.some((key) => params.has(key));
+  const [scopeDraft, setScopeDraft] = useState(() =>
+    Object.fromEntries(
+      configuration.map((key) => [key, params.get(key) || ""]),
+    ),
+  );
   const offset = Number(params.get("offset") || 0);
   const [text, setText] = useState(q),
     [response, setResponse] = useState<Reply>(),
     [error, setError] = useState(""),
-    [retry, setRetry] = useState(0);
+    [retry, setRetry] = useState(0),
+    [exporting, setExporting] = useState(false),
+    [exportState, setExportState] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const caps = useData<Capability>(
     "/intelligence/capabilities",
@@ -184,7 +226,13 @@ export function Intelligence({
     const p = new URLSearchParams();
     const ids =
       next.match(/\b[0-9a-f]{32}\b/gi)?.map((id) => id.toLowerCase()) || [];
-    if (!mode && (ids.length === 1 || ids.length === 2)) {
+    if (
+      !mode &&
+      !scopeDraft.runA &&
+      !scopeDraft.entityName &&
+      !scopeDraft.entityId &&
+      (ids.length === 1 || ids.length === 2)
+    ) {
       if (ids.length === 2) {
         p.set("left", ids[0]);
         p.set("right", ids[1]);
@@ -200,29 +248,48 @@ export function Intelligence({
     if (mode && filter) p.set("status", filter);
     if (next === q && !mode && snapshot) p.set("snapshot", snapshot);
     if (next === q && !mode && model) p.set("model", model);
+    if (next.trim() && mode === search)
+      for (const key of configuration)
+        if (scopeDraft[key]) p.set(key, scopeDraft[key]);
     if (page) p.set("offset", String(page));
     const target = "#/qa" + (p.size ? "?" + p : "");
     if (location.hash === target) setRetry((n) => n + 1);
     else location.hash = target;
   }
+  const lookup = params.get("entityId"),
+    entityName = params.get("entityName");
+  const requestBody = JSON.stringify({
+    version: 1,
+    request: {
+      mode: search ? "lexical" : "auto",
+      [search ? "discovery" : "fact"]: q,
+      ...(!search && params.get("support")
+        ? { discovery: params.get("support") }
+        : {}),
+      kind,
+      status: status || null,
+      offset,
+      limit: 10,
+      dataset: snapshot,
+      runs: model
+        ? [model]
+        : [params.get("runA"), params.get("runB")].filter(Boolean),
+      ...(lookup || entityName
+        ? {
+            entity: {
+              kind: params.get("entityKind") || "run",
+              ...(lookup ? { exact_id: lookup } : { name: entityName }),
+            },
+          }
+        : {}),
+    },
+  });
   useEffect(() => {
     if (!q) return;
     const controller = new AbortController();
     setResponse(undefined);
     setError("");
-    api<Reply>(
-      "/intelligence/" + (search ? "search" : "query"),
-      controller.signal,
-      JSON.stringify({
-        q,
-        kind,
-        status: status || null,
-        offset,
-        limit: 10,
-        dataset: snapshot,
-        runs: model ? [model] : [],
-      }),
-    )
+    api<Reply>("/intelligence/packet", controller.signal, requestBody)
       .then((data) => {
         if (!controller.signal.aborted) setResponse(data);
       })
@@ -230,12 +297,98 @@ export function Intelligence({
         if (!controller.signal.aborted) setError(e.message);
       });
     return () => controller.abort();
-  }, [q, search, kind, status, offset, revision, retry, snapshot, model]);
+  }, [q, requestBody, revision, retry]);
   useEffect(() => {
     if (response || error) result.current?.focus({ preventScroll: true });
   }, [response, error]);
-  const show = !!q,
-    success = response && ["answered", "matches"].includes(response.state);
+  async function exportTrace() {
+    const start = location.hash;
+    setExporting(true);
+    setExportState("");
+    try {
+      const exported = await api<Reply>(
+        "/intelligence/packet",
+        undefined,
+        JSON.stringify({ ...JSON.parse(requestBody), trace: true }),
+      );
+      if (start !== location.hash) return;
+      if (!exported.trace) throw new Error("Trace unavailable.");
+      const href = URL.createObjectURL(
+        new Blob([exported.trace], { type: "application/json" }),
+      );
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = "workspace-retrieval-trace.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(href), 0);
+      setExportState("Trace downloaded.");
+    } catch {
+      setExportState("Trace unavailable. Run the request again and retry.");
+    } finally {
+      setExporting(false);
+    }
+  }
+  function selectExact(record: Evidence) {
+    const next = new URLSearchParams(params);
+    next.set("entityId", record.id);
+    next.set("entityKind", record.kind);
+    next.delete("entityName");
+    location.hash = "#/qa?" + next;
+  }
+  const show = !!q;
+  const packet = response?.packet;
+  const discovery = packet?.routes.find((route) => route.channel === "lexical");
+  const authoritative = packet?.routes.find(
+    (route) => route.channel === "structured",
+  );
+  const activeRoute = search ? discovery : authoritative;
+  const supported =
+    packet?.claims.filter(
+      (claim) => claim.decision === "supported" && claim.value,
+    ) || [];
+  const refused =
+    packet?.claims.filter(
+      (claim) =>
+        claim.decision === "abstain" &&
+        claim.value &&
+        !supported.some((other) => other.value === claim.value),
+    ) || [];
+  const reason = packet?.reasons[0];
+  const messages: Record<string, string> = {
+    "no-match": search
+      ? "No matching records"
+      : "No supporting records for this question.",
+    "entity-missing": "The exact record could not be found in this scope.",
+    "entity-ambiguous":
+      "More than one record matches. Choose the exact source.",
+    ambiguous: "Choose the exact records for this question.",
+    unsupported: "This question is outside the supported patterns.",
+    unavailable: "Required evidence is unavailable.",
+    busy: "Search is busy or paused during training.",
+    stale: "Evidence changed. Run the request again.",
+    timeout: "The request timed out. Try a narrower scope.",
+    incompatible: "The recorded evidence cannot support this conclusion.",
+    "missing-evidence-roles": "Some required evidence is missing.",
+  };
+  const summary = !packet
+    ? ""
+    : packet.decision === "supported"
+      ? search
+        ? "Ranked by keyword relevance"
+        : supported.length
+          ? "Answer from recorded evidence"
+          : "Matching recorded evidence"
+      : supported.length || (discovery?.items.length && !search)
+        ? "Partially supported"
+        : messages[reason || ""] || "The records do not support an answer.";
+  const originals = new Set(discovery?.items.map((e) => e.citation) || []);
+  const related =
+    packet?.support.filter((e) => !originals.has(e.citation)) || [];
+  const sources = packet?.authority || [];
+  const list = discovery?.items || [];
+  const restrictions = new Set(
+    packet?.claims.flatMap((claim) => claim.restrictions),
+  );
   const canSearch = caps.data?.lexical !== false;
   return (
     <div className="intelligence">
@@ -342,10 +495,143 @@ export function Intelligence({
               </label>
             </div>
           ) : (
-            <p>
-              Uses supported questions and recorded facts. No generated answers.
-            </p>
+            <p>Ask about recorded runs, datasets or evaluation evidence.</p>
           )}
+          <details className="intel-scope" open={configured || undefined}>
+            <summary>Exact sources and analysis</summary>
+            <div className="intel-scope-fields">
+              <label>
+                Entity type
+                <select
+                  value={scopeDraft.entityKind || "run"}
+                  onChange={(event) =>
+                    setScopeDraft({
+                      ...scopeDraft,
+                      entityKind: event.target.value,
+                      entityId: "",
+                    })
+                  }
+                >
+                  <option value="run">Run</option>
+                  <option value="dataset">Dataset version</option>
+                  <option value="experiment">Experiment</option>
+                  <option value="model">Model</option>
+                </select>
+              </label>
+              <label>
+                Exact record name
+                <input
+                  value={scopeDraft.entityName}
+                  maxLength={200}
+                  placeholder="Optional"
+                  onChange={(event) =>
+                    setScopeDraft({
+                      ...scopeDraft,
+                      entityName: event.target.value,
+                      entityId: "",
+                    })
+                  }
+                />
+              </label>
+              <label>
+                Exact record ID
+                <input
+                  value={scopeDraft.entityId}
+                  maxLength={32}
+                  pattern="[0-9a-f]{32}"
+                  placeholder="Optional"
+                  onChange={(event) =>
+                    setScopeDraft({
+                      ...scopeDraft,
+                      entityId: event.target.value.trim().toLowerCase(),
+                      entityName: "",
+                    })
+                  }
+                />
+              </label>
+              {!search && (
+                <>
+                  <label>
+                    First run ID
+                    <input
+                      value={scopeDraft.runA}
+                      maxLength={32}
+                      pattern="[0-9a-f]{32}"
+                      onChange={(event) =>
+                        setScopeDraft({
+                          ...scopeDraft,
+                          runA: event.target.value.trim().toLowerCase(),
+                        })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Second run ID
+                    <input
+                      value={scopeDraft.runB}
+                      maxLength={32}
+                      pattern="[0-9a-f]{32}"
+                      onChange={(event) =>
+                        setScopeDraft({
+                          ...scopeDraft,
+                          runB: event.target.value.trim().toLowerCase(),
+                        })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Supporting keywords
+                    <input
+                      value={scopeDraft.support}
+                      maxLength={512}
+                      placeholder="Optional evidence search"
+                      onChange={(event) =>
+                        setScopeDraft({
+                          ...scopeDraft,
+                          support: event.target.value,
+                        })
+                      }
+                    />
+                  </label>
+                </>
+              )}
+            </div>
+            {scopeDraft.entityId && (
+              <button
+                type="button"
+                className="button"
+                onClick={() => {
+                  const next = new URLSearchParams(params);
+                  next.delete("entityId");
+                  location.hash = "#/qa?" + next;
+                }}
+              >
+                Clear exact selection
+              </button>
+            )}
+            {!search && (
+              <div className="intel-actions">
+                {[
+                  "Can these runs be compared?",
+                  "Can these validation scores be pooled?",
+                  "Are these validation protocols equivalent?",
+                  "Can permutation importance establish the outcome of retraining?",
+                ].map((question) => (
+                  <button
+                    key={question}
+                    type="button"
+                    className="button"
+                    onClick={() => {
+                      setText(question);
+                      input.current?.focus();
+                    }}
+                  >
+                    {question}
+                  </button>
+                ))}
+              </div>
+            )}
+          </details>
         </form>
       </section>
       {!canSearch && (
@@ -355,7 +641,7 @@ export function Intelligence({
         </p>
       )}
       <div role="status" aria-live="polite" className="intel-live">
-        {show && (error || response?.message || "Reading local records…")}
+        {show && (error || summary || "Reading local records…")}
       </div>
       {show ? (
         <section className="intel-result answer">
@@ -367,32 +653,123 @@ export function Intelligence({
           ) : (
             <>
               <div className="intel-message">
-                {success ? (
+                {packet?.decision === "supported" ? (
                   <CircleCheck size={20} aria-hidden />
                 ) : (
                   <CircleAlert size={20} aria-hidden />
                 )}
-                <div>
-                  {error || response?.message}
-                  {response?.message === "Matching recorded evidence" && (
-                    <> · {response.items.length} shown</>
-                  )}
-                </div>
+                <div>{error || summary}</div>
               </div>
-              {response?.items.length ? (
+              {supported.length > 0 && (
+                <section className="intel-claims">
+                  <h3>Recorded findings</h3>
+                  {supported.map((claim, i) => (
+                    <p key={i}>{claim.value}</p>
+                  ))}
+                </section>
+              )}
+              {refused.length > 0 && (
+                <section className="intel-claims intel-restrictions">
+                  <h3>Conclusions withheld</h3>
+                  {refused.map((claim, i) => (
+                    <p key={i}>{claim.value}</p>
+                  ))}
+                </section>
+              )}
+              {!!packet?.requirements.missing.length && (
+                <p>
+                  Missing evidence: {packet.requirements.missing.join(", ")}.
+                </p>
+              )}
+              {restrictions.has("validation-scope-only") && (
+                <p>
+                  The finding applies only to the recorded validation
+                  evaluation.
+                </p>
+              )}
+              {!!packet?.resolved.length && (
+                <p>Exact source: {packet.resolved[0].title}</p>
+              )}
+              {!!packet?.ambiguity.length && (
+                <section className="intel-claims">
+                  <h3>Choose the intended record</h3>
+                  {packet.ambiguity.map((e, i) => (
+                    <div key={e.citation}>
+                      <Source record={e} index={i + 1} revision={revision} />
+                      <button
+                        type="button"
+                        className="button"
+                        onClick={() => selectExact(e)}
+                      >
+                        Select {e.title} · {e.id.slice(-8)}
+                      </button>
+                    </div>
+                  ))}
+                </section>
+              )}
+              {sources.length > 0 && (
                 <>
                   <h3>Supporting evidence</h3>
-                  {response.items.map((r, i) => (
+                  {sources.map((record, i) => (
                     <Source
-                      key={r.citation}
-                      record={r}
-                      index={offset + i + 1}
+                      key={record.citation}
+                      record={record}
+                      index={i + 1}
                       revision={revision}
                     />
                   ))}
                 </>
-              ) : null}
-              {(!!offset || response?.more) && (
+              )}
+              {discovery && (
+                <>
+                  {!search && <h3>Evidence search</h3>}
+                  {discovery.state !== "matches" && !search && (
+                    <p>
+                      {messages[discovery.state] ||
+                        "No matching supporting records."}
+                    </p>
+                  )}
+                  {list.map((record, i) => (
+                    <Source
+                      key={record.citation}
+                      record={record}
+                      index={sources.length + offset + i + 1}
+                      revision={revision}
+                    />
+                  ))}
+                </>
+              )}
+              {related.length > 0 && (
+                <details className="intel-scope">
+                  <summary>Verified relationships · {related.length}</summary>
+                  {related.map((record, i) => {
+                    const link = packet?.relationships.find(
+                      (edge) => edge.target === record.citation,
+                    );
+                    const origin = list.find(
+                      (e) => e.citation === link?.source,
+                    );
+                    return (
+                      <div key={record.citation}>
+                        <p>
+                          {link?.meaning === "dataset-membership"
+                            ? "Recorded dataset"
+                            : link?.meaning === "experiment-membership"
+                              ? "Recorded experiment"
+                              : "Verified relationship"}
+                          {origin && <> for {origin.title}</>}
+                        </p>
+                        <Source
+                          record={record}
+                          index={sources.length + offset + list.length + i + 1}
+                          revision={revision}
+                        />
+                      </div>
+                    );
+                  })}
+                </details>
+              )}
+              {(!!offset || activeRoute?.more) && (
                 <div className="intel-pages">
                   <button
                     disabled={!offset}
@@ -402,14 +779,17 @@ export function Intelligence({
                   </button>
                   Page {1 + offset / 10}
                   <button
-                    disabled={!response?.more}
+                    disabled={!activeRoute?.more}
                     onClick={() => go(q, search, kind, status, offset + 10)}
                   >
                     Next
                   </button>
                 </div>
               )}
-              {error || response?.state === "unavailable" ? (
+              {error ||
+              ["unavailable", "stale", "busy", "timeout"].some(
+                (state) => reason === state || activeRoute?.state === state,
+              ) ? (
                 <button
                   className="button"
                   onClick={() => setRetry((n) => n + 1)}
@@ -417,18 +797,38 @@ export function Intelligence({
                   Retry
                 </button>
               ) : null}
-              {response?.state === "ambiguous" &&
-              /snapshot|dataset/i.test(response.message) ? (
+              {reason === "ambiguous" &&
+              !packet?.ambiguity.length &&
+              /snapshot|dataset/i.test(q) ? (
                 <a href="#/datasets">Choose a dataset version →</a>
               ) : (
-                response?.state === "ambiguous" && (
+                reason === "ambiguous" &&
+                !packet?.ambiguity.length && (
                   <a href="#/compare">Choose runs to compare →</a>
                 )
               )}
-              {response?.state === "unsupported" && canSearch && (
+              {reason === "unsupported" && canSearch && !search && (
                 <button className="button" onClick={() => go(q, true)}>
                   Search these keywords
                 </button>
+              )}
+              {packet && (
+                <details className="intel-scope">
+                  <summary>Retrieval trace</summary>
+                  <p>
+                    The local export reruns this request. Source identifiers and
+                    retrieval details may be sensitive.
+                  </p>
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={exporting}
+                    onClick={exportTrace}
+                  >
+                    {exporting ? "Preparing trace…" : "Export local trace"}
+                  </button>
+                  {exportState && <p role="status">{exportState}</p>}
+                </details>
               )}
             </>
           )}

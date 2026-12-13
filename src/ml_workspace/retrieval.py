@@ -241,6 +241,7 @@ def _query(request, text, *, factual=False):
         status=request.status,
         runs=list(request.runs) if factual else [],
         limit=request.limit,
+        offset=getattr(request, "offset", 0),
     )
 
 

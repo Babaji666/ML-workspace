@@ -226,7 +226,7 @@ def scientific_answer(service, key, topic, run_ids):
     )
 
 
-def reopen_scientific(service, key, citation):
+def scientific_selector(key, citation):
     matched = re.fullmatch(
         r"([a-f0-9]{64})\.scientific\."
         r"(compare|pool|protocol|permutation)-([a-f0-9]{32})(?:-([a-f0-9]{32}))?\.[a-f0-9]{64}",
@@ -238,5 +238,12 @@ def reopen_scientific(service, key, citation):
     runs = tuple(r for r in matched.groups()[2:] if r is not None)
     if len(set(runs)) != (1 if topic == "permutation" else 2) or len(set(runs)) != len(runs):
         return None
-    answer = scientific_answer(service, key, topic, runs)
+    return topic, runs
+
+
+def reopen_scientific(service, key, citation):
+    selector = scientific_selector(key, citation)
+    if selector is None:
+        return None
+    answer = scientific_answer(service, key, *selector)
     return next((item for item in answer.items if item.citation == citation), None)

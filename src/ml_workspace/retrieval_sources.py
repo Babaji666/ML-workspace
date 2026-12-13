@@ -150,9 +150,7 @@ class WorkspaceRetrieval:
 
     def reopen(self, evidence):
         if evidence.kind == "scientific":
-            if self.authorize is not None:
-                return None
-            return reopen_scientific(self.reader, self.workspace, evidence.citation)
+            return self.scientific_citation(evidence.citation)
         try:
             return reopen(self.reader, evidence.citation)
         except HTTPException as error:
@@ -160,12 +158,19 @@ class WorkspaceRetrieval:
                 return None
             raise
 
+    def scientific_citation(self, citation):
+        if self.authorize is not None:
+            return None
+        return reopen_scientific(self.reader, self.workspace, citation)
+
     def structured(self, query, stop):
         self.stopped = stop
         text = " ".join(query.q.casefold().rstrip("?").split())
         topic = QUERIES.get(text)
         if topic and self.authorize is not None:
             return Answer(state="unavailable", message="Scientific evidence is unavailable.")
+        if topic and len(query.runs) != (1 if topic == "permutation" else 2):
+            return Answer(state="ambiguous", message="Choose the required exact run IDs.")
         if (
             topic
             and query.kind == "all"

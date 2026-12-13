@@ -236,6 +236,7 @@ remains independent of generation readiness.
 | --- | --- |
 | `POST /api/v1/intelligence/query` | Ask a supported question about local records |
 | `POST /api/v1/intelligence/search` | Search eligible metadata using literal keywords and BM25 |
+| `POST /api/v1/intelligence/packet` | Retrieve versioned, model-free evidence with claim-level support and citations |
 | `GET /api/v1/intelligence/evidence/{citation}` | Revalidate a citation against the current source |
 | `GET /api/v1/intelligence/capabilities` | Discover availability of retrieval modes |
 | `GET /api/v1/intelligence/index/status` | Read index freshness, pause or recovery status |
@@ -270,3 +271,22 @@ structured retrieval remains available when SQLite lacks FTS5.
 Eligible content is scoped metadata. Laboratory prompts and outputs, raw rows,
 fitted binaries, arbitrary source, configuration payloads and log bodies stay
 outside the index. Generated answers and semantic retrieval are deferred.
+
+### Evidence packets
+
+Send `{"version":1,"request":{"q":"Which runs failed?","mode":"auto"}}`
+for deterministic questions. Use `"mode":"lexical"` for evidence search or
+`"mode":"structured"` to restrict retrieval to structured evidence. Requests
+support exact entity identities, metadata filters and bounded pagination.
+Unknown modes and untrusted evidence-role definitions are rejected.
+
+The response contains `packet` and an optional `trace`. The packet keeps
+authoritative claims and verified relationships separate from lexical
+discovery. Scientific observations, negative explanations and refusals
+carry their own decisions and evidence references. An unresolved identity,
+missing evidence, a paused index and a changed workspace each have explicit
+outcomes. Open applicable citations through the existing evidence endpoint.
+
+Setting `"trace":true` reruns the request and returns a bounded, versioned
+receipt as text. Receipts omit raw question text and excerpts, but do
+include source identifiers and retrieval metadata. Export stays local.

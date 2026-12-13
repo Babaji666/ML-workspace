@@ -139,6 +139,67 @@
   font-size: 13px;
   margin-top: 12px;
 }
+.intel-scope {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.intel-scope summary {
+  cursor: pointer;
+  width: fit-content;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.intel-scope[open] > :not(summary) {
+  margin-top: 10px;
+}
+.intel-scope-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 10px 12px;
+}
+.intel-scope-fields label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  font-size: 13px;
+}
+.intel-scope-fields :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 8px;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-md);
+}
+.intel-scope .intel-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.intel-scope .button {
+  white-space: normal;
+}
+.intel-claims {
+  margin-top: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tint) 18%, var(--card));
+}
+.intel-claims h3 {
+  margin: 0 0 7px;
+}
+.intel-claims p + p {
+  margin-top: 5px;
+}
+.intel-restrictions {
+  background: var(--card);
+}
 .intel-ideas > div {
   display: grid;
   grid-template-columns: 1fr 1fr;
