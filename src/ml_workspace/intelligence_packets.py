@@ -90,10 +90,22 @@ def open_citation(service, index, citation, authorize=None) -> Evidence:
 
 def mount_packets(app, service, build):
     index = app.state.intelligence
+    payload = PacketInput.model_json_schema()
+    definitions = payload.pop("$defs")
+
+    def inline_schema(node):
+        if isinstance(node, dict):
+            if "$ref" in node:
+                return inline_schema(definitions[node["$ref"].removeprefix("#/$defs/")])
+            return {key: inline_schema(value) for key, value in node.items()}
+        if isinstance(node, list):
+            return [inline_schema(value) for value in node]
+        return node
+
     schema = {
         "requestBody": {
             "required": True,
-            "content": {"application/json": {"schema": PacketInput.model_json_schema()}},
+            "content": {"application/json": {"schema": inline_schema(payload)}},
         }
     }
     configuration = fingerprint(["c4-packet-v1", "literal-fts", "verified-navigation-v1"])

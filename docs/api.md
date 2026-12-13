@@ -274,9 +274,10 @@ outside the index. Generated answers and semantic retrieval are deferred.
 
 ### Evidence packets
 
-Send `{"version":1,"request":{"q":"Which runs failed?","mode":"auto"}}`
+Send `{"version":1,"request":{"fact":"Which runs failed?","mode":"auto"}}`
 for deterministic questions. Use `"mode":"lexical"` for evidence search or
-`"mode":"structured"` to restrict retrieval to structured evidence. Requests
+`"mode":"structured"` to restrict retrieval to structured evidence. Supply
+lexical search text in the `discovery` field. Requests
 support exact entity identities, metadata filters and bounded pagination.
 Unknown modes and untrusted evidence-role definitions are rejected.
 

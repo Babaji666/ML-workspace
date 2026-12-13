@@ -73,11 +73,17 @@ def test_openapi_catalog_documents_all_success_shapes(tmp_path):
     )
     assert {p.rsplit("/", 1)[-1] for p in paths if p.startswith("/api/v1/intelligence/")} == {
         "query",
+        "packet",
         "{citation}",
         "search",
         "capabilities",
         "status",
     }
+    packet = paths["/api/v1/intelligence/packet"]["post"]
+    payload = packet["requestBody"]["content"]["application/json"]["schema"]
+    assert payload["properties"]["request"]["properties"]["mode"]["enum"] == [
+        "auto", "structured", "lexical"
+    ]
     assert {
         (path.removeprefix("/api/v1/lab"), method)
         for path, ops in paths.items()
