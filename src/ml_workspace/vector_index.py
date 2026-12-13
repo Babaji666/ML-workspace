@@ -41,6 +41,12 @@ class BackendIdentity:
     chunk_policy: str
 
 
+@dataclass(frozen=True)
+class EmbeddingInput:
+    key: bytes
+    text: str
+
+
 class Backend(Protocol):
     identity: BackendIdentity
 
@@ -48,8 +54,8 @@ class Backend(Protocol):
         """Count the complete encoder input, including prefixes and special tokens."""
         ...
 
-    def embed(self, batch: Sequence[str]) -> Sequence[Sequence[float]]:
-        """Encode one bounded batch in input order."""
+    def embed(self, batch: Sequence[EmbeddingInput]) -> Sequence[tuple[bytes, Sequence[float]]]:
+        """Return one vector per requested key, with explicit response identities."""
         ...
 
 
@@ -198,6 +204,16 @@ class VectorIndex:
 
     def _identity(self):
         return fingerprint(asdict(self.backend.identity))
+
+    def _encoded(self, items):
+        batch = [EmbeddingInput(key, text) for key, text in items]
+        result = self.backend.embed(batch)
+        if len(result) != len(batch):
+            raise ValueError("Embedding response does not match requested keys.")
+        keyed = dict(result)
+        if keyed.keys() != {item.key for item in batch}:
+            raise ValueError("Embedding response does not match requested keys.")
+        return {key: pack(values) for key, values in keyed.items()}
 
     def _prepare(self, db):
         version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -370,11 +386,9 @@ class VectorIndex:
         pending = iter(misses.items())
         while batch := list(islice(pending, batch_size)):
             _poll(cancelled)
-            vectors = self.backend.embed([text for _, text in batch])
-            if len(vectors) != len(batch):
-                raise ValueError("Embedding response does not match batch.")
-            for (key, _), vector in zip(batch, vectors, strict=True):
-                value = pack(vector)
+            vectors = self._encoded(batch)
+            for key, _ in batch:
+                value = vectors[key]
                 db.execute(
                     "INSERT INTO vectors(key,value,digest) VALUES (?,?,?)",
                     (key, value, checksum(value)),
@@ -419,10 +433,8 @@ class VectorIndex:
                 or not 0 < self.backend.count(text) <= TOKEN_LIMIT
             ):
                 raise ValueError("Oversized or empty vector query.")
-            vectors = self.backend.embed([text])
-            if len(vectors) != 1:
-                raise ValueError("Embedding response does not match query.")
-            vector = VECTOR.unpack(pack(vectors[0]))
+            query_key = bytes.fromhex(fingerprint([identity, "query", text]))
+            vector = VECTOR.unpack(self._encoded([(query_key, text)])[query_key])
             params = [active[3]]
             where = ["m.generation=?"]
             for field, value in asdict(scope).items():

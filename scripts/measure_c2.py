@@ -38,14 +38,14 @@ class Synthetic:
 
     def embed(self, batch):
         result = []
-        for text in batch:
-            digest = hashlib.sha256(text.encode()).digest()
+        for item in batch:
+            digest = hashlib.sha256(item.text.encode()).digest()
             a, b = int.from_bytes(digest[:2], "little"), int.from_bytes(digest[2:4], "little")
             theta = int.from_bytes(digest[4:12], "little") / 2**64 * math.tau
             vector = [0.0] * 384
             vector[a % 192] = math.sin(theta)
             vector[192 + b % 192] = math.cos(theta)
-            result.append(vector)
+            result.append((item.key, vector))
         return result
 
 
@@ -80,23 +80,41 @@ def build(index, records, revision):
     return {"seconds": elapsed, "incremental_private_bytes": memory, **asdict(stats)}
 
 
-def workspace_benchmark(out):
+def workspace_benchmark(out, backend=None, query_prefix=""):
     ws = Workspace.initialize((out / "authority").resolve())
     create_app(ws.root)
     seed(ws, 10000)
     service = WorkspaceService(ws)
+    benchmark_backend = backend if backend is not None else Synthetic()
+    scope = Scope(kind="run", status="COMPLETED")
+    scope_fields = asdict(scope)
     with service.database.connect(read_only=True) as db:
-        source, opening = timed(lambda: EvidenceSource(service, db, ("run",)))
-        index = VectorIndex(out / "geometry.sqlite", source.workspace, Synthetic())
+        source = EvidenceSource(service, db, ("run",))
+        index = VectorIndex(out / "geometry.sqlite", source.workspace, benchmark_backend)
         initial = build(index, source.records(), source.revision)
-        scope = Scope(kind="run", status="COMPLETED")
+
+        def cold_search(text):
+            with service.database.connect(read_only=True) as cold_db:
+                current = EvidenceSource(service, cold_db, ("run",))
+                reader = VectorIndex(out / "geometry.sqlite", current.workspace, benchmark_backend)
+                return reader.search(
+                    query_prefix + text,
+                    current.revision,
+                    lambda _: True,
+                    scope=scope,
+                    revalidate=current.reopen,
+                )
 
         def search(text):
             return index.search(
-                text, source.revision, lambda _: True, scope=scope, revalidate=source.reopen
+                query_prefix + text,
+                source.revision,
+                lambda _: True,
+                scope=scope,
+                revalidate=source.reopen,
             )
 
-        _, cold = timed(lambda: search("orchard rainfall"))
+        cold = [timed(lambda: cold_search(f"orchard rainfall sample{n % 7}"))[1] for n in range(20)]
         warm, _, memory = peak_commit(
             lambda: [timed(lambda: search(f"series{n % 5} sample{n % 7}"))[1] for n in range(40)]
         )
@@ -110,9 +128,10 @@ def workspace_benchmark(out):
         incremental["revision_open_seconds"] = reopening
         return {
             "runs": 10000,
-            "scope": asdict(scope),
-            "cold_seconds": cold + opening,
-            "cold_revision_open_seconds": opening,
+            "scope": scope_fields,
+            "cold_p95_seconds": sorted(cold)[math.ceil(0.95 * len(cold)) - 1],
+            "cold_new_sessions": len(cold),
+            "cold_os_cache_flushed": False,
             "warm_p95_seconds": sorted(warm)[math.ceil(0.95 * len(warm)) - 1],
             "search_incremental_private_bytes": memory,
             "initial": initial,

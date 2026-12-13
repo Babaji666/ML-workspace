@@ -24,8 +24,8 @@ class Backend:
         return len(text.split()) + 2  # Synthetic special tokens.
 
     def embed(self, batch):
-        self.calls.extend(batch)
-        return [array("f", [1] + [0] * 383) for _ in batch]
+        self.calls.extend(item.text for item in batch)
+        return [(item.key, array("f", [1] + [0] * 383)) for item in reversed(batch)]
 
 
 def evidence(name, detail="same"):
@@ -56,6 +56,13 @@ def test_chunk_budget_and_invalid_vectors():
     for bad in ([1], [math.nan] * 384, [0] * 384, [2] * 384):
         with pytest.raises(ValueError):
             pack(bad)
+
+
+def test_reject_embedding_response_with_wrong_or_duplicate_id(tmp_path):
+    index, backend, rows, _, source = fixture(tmp_path)
+    backend.embed = lambda batch: [(b"wrong", [1] + [0] * 383) for _ in batch]
+    with pytest.raises(ValueError, match="response"):
+        index.build(rows, source)
 
 
 def test_reuse_order_filter_and_delete(tmp_path):

@@ -9,7 +9,8 @@ has no semantic route or runtime setting.
   model-specific rendering, prefixes and special tokens. Indexing chunks
   title and detail independently at whitespace boundaries, to 128 tokens
   inclusive. Queries and indivisible oversized spans fail explicitly.
-  Batches have at most 16 inputs. Embeddings have 384 finite, normalized
+  Batches have at most 16 inputs. Responses bind vectors to requested
+  keys, which are checked before persistence. Embeddings have 384 finite, normalized
   components, stored as little-endian FP32 with a SHA-256 integrity check.
   Cache identity hashes all eight declared backend identity fields, then
   the field and exact chunk text. Distinct citations can reuse one vector.
