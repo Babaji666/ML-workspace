@@ -143,49 +143,69 @@ class Index:
         db.execute("""INSERT OR IGNORE INTO content SELECT DISTINCT title,detail FROM docs""")
 
     def search(self, query):
+        return self.lookup(query)[1]
+
+    def lookup(self, query, *, identity=None, stopped=lambda: False, lock_timeout=0.5):
+        """Internal lookup with a machine-readable outcome and optional exact identity."""
         tokens = re.findall(r"[^\W_]+", query.q)
         if not tokens or len(tokens) > 24 or query.runs:
-            return Answer(state="unsupported", message="Search with 1–24 words.")
+            return "unsupported", Answer(state="unsupported", message="Search with 1–24 words.")
         if not self.supported:
-            return Answer(state="unavailable", message="SQLite FTS5 unavailable. Use Ask instead.")
-        if not self.lock.acquire(timeout=0.5):
-            return Answer(state="unavailable", message="Search is busy. Retry shortly.")
+            return "unavailable", Answer(
+                state="unavailable", message="SQLite FTS5 unavailable. Use Ask instead."
+            )
+        if not self.lock.acquire(timeout=lock_timeout):
+            return "busy", Answer(state="unavailable", message="Search is busy. Retry shortly.")
+        deadline = time.monotonic() + 5
         try:
             if self.busy():
-                return Answer(state="unavailable", message="Search paused during training.")
+                return "busy", Answer(state="unavailable", message="Search paused during training.")
+            if stopped():
+                return "timeout", Answer(state="unavailable", message="Search deadline reached.")
             if self.stamp and self.stamp[0] != workspace_key(self.service):
                 self.close()
             if self.db is None:
                 self.open()
             db = self.db
-            deadline = time.monotonic() + 5
-            db.set_progress_handler(lambda: int(self.busy() or time.monotonic() > deadline), 10000)
+            db.set_progress_handler(
+                lambda: int(self.busy() or stopped() or time.monotonic() > deadline), 10000
+            )
             with db:
                 db.execute("BEGIN")
                 db.execute("SELECT id FROM origin.datasets LIMIT 1").fetchone()
                 stamp = self.version()
                 if stamp != self.stamp:
                     self.update(db)
-                result = self.retrieve(db, query, tokens, stamp[0])
+                result = self.retrieve(db, query, tokens, stamp[0], identity=identity)
             db.set_progress_handler(None, 0)
             if stamp != self.version():
-                raise sqlite3.OperationalError("changed")
+                raise sqlite3.DataError("changed")
             self.stamp = stamp
             self.failed = False
-            return result
-        except (sqlite3.Error, OSError):
+            return ("matches" if result.items else "no-match"), result
+        except (sqlite3.Error, OSError) as exc:
             self.close()
             self.failed = True
-            return Answer(
+            state = "unavailable"
+            if isinstance(exc, sqlite3.DataError) and str(exc) in {"changed", "stale evidence"}:
+                state = "stale"
+            elif stopped() or time.monotonic() > deadline:
+                state = "timeout"
+            elif self.busy():
+                state = "busy"
+            return state, Answer(
                 state="unavailable",
                 message="Index interrupted or changed. Retry to rebuild from local records.",
             )
         finally:
             self.lock.release()
 
-    def retrieve(self, db, query, tokens, key):
+    def retrieve(self, db, query, tokens, key, *, identity=None):
         clauses = ["terms MATCH ?"]
         params = [" AND ".join('"' + t + '"' for t in tokens)]
+        if identity:
+            clauses.append("d.kind=? AND d.id=?")
+            params.extend(identity)
         for column in ("kind", "dataset", "experiment", "status"):
             value = getattr(query, column)
             if value and value != "all":
