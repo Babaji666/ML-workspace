@@ -1,0 +1,74 @@
+[
+  {
+    "id": "dev-external",
+    "split": "development",
+    "title": "Sensor fleet · Frozen external validation at a second site",
+    "wrong": "Refit on target-site labels before testing",
+    "role": "external snapshot provenance",
+    "refs": [
+      "dev-external-run",
+      "dev-external-support",
+      "dev-external-control"
+    ]
+  },
+  {
+    "id": "dev-temporal",
+    "split": "development",
+    "title": "Sensor fleet · Train before cutoff and test after cutoff",
+    "wrong": "Random shuffled holdout",
+    "role": "ordered date partition",
+    "refs": [
+      "dev-temporal-run",
+      "dev-temporal-support",
+      "dev-temporal-control"
+    ]
+  },
+  {
+    "id": "dev-ablation",
+    "split": "development",
+    "title": "Sensor fleet · Retrain without the selected feature",
+    "wrong": "Permutation importance without retraining",
+    "role": "baseline feature configuration",
+    "refs": [
+      "dev-ablation-run",
+      "dev-ablation-support",
+      "dev-ablation-control"
+    ]
+  },
+  {
+    "id": "held-external",
+    "split": "held_out",
+    "title": "Clinic cohort · Frozen external validation at a second site",
+    "wrong": "Refit on target-site labels before testing",
+    "role": "external snapshot provenance",
+    "refs": [
+      "held-external-run",
+      "held-external-support",
+      "held-external-control"
+    ]
+  },
+  {
+    "id": "held-temporal",
+    "split": "held_out",
+    "title": "Clinic cohort · Train before cutoff and test after cutoff",
+    "wrong": "Random shuffled holdout",
+    "role": "ordered date partition",
+    "refs": [
+      "held-temporal-run",
+      "held-temporal-support",
+      "held-temporal-control"
+    ]
+  },
+  {
+    "id": "held-ablation",
+    "split": "held_out",
+    "title": "Clinic cohort · Retrain without the selected feature",
+    "wrong": "Permutation importance without retraining",
+    "role": "baseline feature configuration",
+    "refs": [
+      "held-ablation-run",
+      "held-ablation-support",
+      "held-ablation-control"
+    ]
+  }
+]
