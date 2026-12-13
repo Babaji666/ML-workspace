@@ -7,8 +7,13 @@ Earlier status summaries are historical. Later scoped decisions apply.
 
 The locked C3 comparison confirmed a lexical complementary-evidence
 shortfall and three missing scientific explanations across all modes.
-These findings remain open within Stage 10 qualification.
-[C3 locked results](c1/c3-heldout-results.md)
+The explanation implementation correction passed fresh controlled cases.
+Independent explanation qualification and the historical 0/3 result
+remain open. The held-out FP32 irrelevant excerpt-token share was 42.19%
+over 20 excerpt-bearing packets per FP32 mode. Context relevance remains
+future work and the lexical completeness gap remains open.
+[C3 locked results](c1/c3-heldout-results.md) ·
+[Scientific correction](c1/c3-scientific-explanations.md)
 
 - **S10-002 — Hybrid added-value gate failed.** The selected hybrid matched
   FP32 across all 24 questions. FP32 scored .732 nDCG@10 and .750 Recall@10,

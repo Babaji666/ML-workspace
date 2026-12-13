@@ -1546,3 +1546,12 @@ checks. None supplied the three required scientific explanations.
 The bounded retrieval results are ready for review. The claim-level
 explanation and production activation gates remain open.
 [Final locked qualification](c1/c3-heldout-results.md)
+
+### C3 focused scientific explanation correction
+
+`6903504` separates validated scientific explanations from unsupported
+conclusions and refusal. The final 43 focused tests and disposable installed
+wheel passed. Orchestration measured 39.03 ms p95 on the accepted control.
+The historical held-out result remains unchanged. Independent explanation
+qualification and production activation remain open.
+[Scientific correction report](c1/c3-scientific-explanations.md)
