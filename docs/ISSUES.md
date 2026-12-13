@@ -1,7 +1,23 @@
 # ML Workspace issue register
 
-All 29 prior records remain below. Two Stage 9 gates bring the total to 31.
+All 31 prior records remain below. The launcher recovery issue brings the total to 32.
 Earlier status summaries are historical. Later scoped decisions apply.
+
+## Stage 10 owner activation
+
+- **S10-001 — Stale managed launcher record blocks restart.** Open. After an
+  abrupt exit leaves `active.json` without its managed listener, Start refuses
+  the existing marker and Stop cannot match it to a listener. The earlier
+  archive and the recurrence during Stage 10 activation remain in
+  `.cache/owner-review/active.stale-*.json`. Local recovery details are in
+  [the owner activation record](owner-review.md#stage-10-activation).
+  Propose an explicit managed recovery operation. Validate the canonical
+  workspace and runtime identities, check process creation identity to handle
+  PID reuse, acquire the relevant workspace locks, exclude any listener and
+  confirm exclusive port availability. Recheck the marker before archiving it
+  atomically. Refuse when identity is uncertain, a lock is held, an unrelated
+  listener exists or the marker changes. Cover abrupt shutdown and each
+  refusal case with disposable tests. Leave workspace data unchanged.
 
 ## Stage 9 stopping decision
 

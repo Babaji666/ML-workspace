@@ -71,3 +71,38 @@ The tool checks the owner workspace database and artifact identities before
 and after the switch. Recovery switches application runtimes using the same
 workspace in place. A missing workspace, unknown listener or stale record
 requires inspection.
+
+## Stage 10 activation
+
+The controlled refresh switched port 8010 from `9205ff2` to the previously
+qualified installed wheel `4881089`. Activation did not build a new wheel.
+The initial preflight found a stale launch record with an absent PID and
+listener. Under all three workspace locks and an exclusive loopback bind,
+the operator verified the record and workspace, then archived the marker.
+The managed launcher restored `9205ff2` and verified its live build before
+performing the authorized Refresh. The current launcher has no recovery
+operation. See [S10-001](ISSUES.md#stage-10-owner-activation).
+
+The activation record is in `.cache/stage10/activation/`. Before and after
+fingerprints match for all database tables. Schema 5 passed integrity and
+foreign-key checks. Storage verification reported healthy. There are one
+dataset, one dataset version, 12 runs, two experiments, 18 artifacts and
+15 blob records. All 13 served files matched the verified slot. Read-only
+owner smoke checks covered structured answers, search, citation inspection,
+Registry, detailed runs, predictions, comparison, dataset profiles and
+Training Studio recipe and column inspection. The owner Laboratory reports
+generation disabled, and the existing disposable wheel rehearsal checked
+direct rejection with inherited qualification settings.
+
+If rollback is approved, run from the Stage 7 checkout while the managed
+Stage 10 listener is healthy.
+
+```powershell
+& .\scripts\Start-OwnerReview.ps1 -Action Refresh `
+    -Runtime '.cache/owner-review/runtimes/9205ff2' `
+    -RollbackRuntime '.cache/stage10/wheel-release/runtime'
+Invoke-RestMethod http://127.0.0.1:8010/api/v1/build
+```
+
+Confirm commit `9205ff2`, matched verification and schema 5.
+The rollback uses the same owner workspace.
