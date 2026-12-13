@@ -89,6 +89,7 @@ if __name__ == "__main__":
         parser.add_argument("--review", type=Path)
         parser.add_argument("--review-hash")
         parser.add_argument("--config-hash")
+        parser.add_argument("--expectations-hash")
         parser.add_argument("--print-config", action="store_true")
         args = parser.parse_args()
         folder = args.output

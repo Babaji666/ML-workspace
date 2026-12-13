@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "corpus_sha256": "acd0523ba1283f7c3930c15cd49ed025fed74168a0522f502f376064f8b4c2f0",
+  "judgments_sha256": "1ce98affd45a4b811ef4db83139d523d7c1e83b9240d510019691ac8074059eb",
+  "expectations_sha256": "6d4433a1615edcfd533d241f90ae317d56fad701d3e8fb0e0b4158f28fe7b50e",
+  "configuration": "201ae1c5630388037856bbe34824eb6550154925ed7343aa215246958bedee98",
+  "installed_candidate": "0edfb7e9fdcdd51f3526e3f3f5fbd674e1d67615",
+  "development_preflight": {
+    "focused_tests_passed": 18,
+    "fp32_receipt": ".cache/c3/amendment-dev-final/result.json"
+  },
+  "qualification_limit": "One held-out comparison, disposable BGE-small-en-v1.5 FP32. Existing ranking policy, source data and model artifacts are frozen."
+}

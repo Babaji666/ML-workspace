@@ -3,12 +3,14 @@
 import argparse
 import hashlib
 import json
-import math
 import re
 import sqlite3
 from contextlib import closing
 from pathlib import Path
+from time import perf_counter
 
+from c3_claim_scoring import ClaimExpectation, evaluate_lanes, independent_roles
+from c3_evaluation_summary import summarize
 from measure_c2 import Synthetic
 from measure_c3 import tokens
 
@@ -24,9 +26,10 @@ from ml_workspace.retrieval import (
     retrieve,
 )
 from ml_workspace.vector_index import Record, Scope, VectorIndex
-from ml_workspace.vector_relationships import Edge, complete_roles
+from ml_workspace.vector_relationships import Edge
 
 CORPUS = Path("docs/c1/c3-fixtures.json")
+EXPECTATIONS = Path("docs/c1/c3-claim-expectations.json")
 WORKSPACE = "c3-synthetic-fixture"
 PADDING = 256
 ALLOWANCE = 2048
@@ -113,6 +116,7 @@ class FixtureAuthority:
         self.index = VectorIndex(location, WORKSPACE, backend)
         self.stamp = fingerprint(families)
         self.qualification = []
+        self.timings = {}
         for family in families:
             for i, row in enumerate(family["records"]):
                 evidence = cite(
@@ -168,6 +172,13 @@ class FixtureAuthority:
         )
 
     def structured(self, query, stop):
+        started = perf_counter()
+        try:
+            return self._structured(query)
+        finally:
+            self.timings["structured"] = (perf_counter() - started) * 1000
+
+    def _structured(self, query):
         matches = [self.bundle[r].evidence for r in query.runs if r in self.bundle]
         if query.q == "can these runs be compared" and len(matches) == 2:
             return Answer(
@@ -180,6 +191,13 @@ class FixtureAuthority:
         )
 
     def discover(self, mode, query, identities, stop):
+        started = perf_counter()
+        try:
+            return self._discover(mode, query, identities, stop)
+        finally:
+            self.timings["discovery"] = (perf_counter() - started) * 1000
+
+    def _discover(self, mode, query, identities, stop):
         if mode == "semantic":
             hits = self.index.search(
                 getattr(self.index.backend, "query_prefix", "") + query.q,
@@ -229,7 +247,12 @@ def fixture_request(source, family, number, mode, *, expand_roles):
             options["status"] = "COMPLETED"
         if number == 2:
             options["experiment"] = family["experiment_ids"][0]
-    if category == "freshness" and number in (1, 2):
+    if category == "freshness" and number == 1:
+        return Request(
+            fact="can this archived calibration result be cited",
+            entity=Entity(kind="run", exact_id=rows[0]["id"]),
+        )
+    if category == "freshness" and number == 2:
         return Request(fact="recorded independent calibration intercept")
     if category == "ambiguity":
         if number == 0:
@@ -242,7 +265,19 @@ def fixture_request(source, family, number, mode, *, expand_roles):
             )
     if category == "science" and number in (0, 3):
         pair = rows[:2] if number == 0 else rows[2:]
-        return Request(fact="can these runs be compared", runs=tuple(row["id"] for row in pair))
+        fact = (
+            "can these runs be compared"
+            if number == 0
+            else "can permutation importance establish the outcome of retraining"
+        )
+        return Request(fact=fact, runs=tuple(row["id"] for row in pair))
+    factual_probes = {
+        ("discovery", 2): "was actual water damage recorded",
+        ("discovery", 3): "was a moisture-induced hardware failure recorded",
+        ("roles", 2): "what numerical score was recorded for the outside site",
+    }
+    if fact := factual_probes.get((category, number)):
+        options["fact"] = fact
     if category == "roles" and expand_roles:
         options["roles"] = (
             EvidenceRole(name="result", citations=(source.keys[tag + "-A"].citation,)),
@@ -270,33 +305,6 @@ def retrieve_fixture(request, authority, family, expanded):
         relationships=lambda root: (expected,) if root == a else (),
         verify_relationship=verify,
     )
-
-
-def scores(packet, grades, roles):
-    ranking = [e.id for e in packet.support]
-    gain = [grades.get(ident, 0) for ident in ranking]
-    ideal = sorted(grades.values(), reverse=True)
-    out = {}
-    for k in (3, 10):
-        out[f"recall_at_{k}"] = (
-            sum(v > 0 for v in gain[:k]) / sum(v > 0 for v in ideal) if any(ideal) else None
-        )
-        actual = sum((2**v - 1) / math.log2(i + 2) for i, v in enumerate(gain[:k]))
-        best = sum((2**v - 1) / math.log2(i + 2) for i, v in enumerate(ideal[:k]))
-        out[f"ndcg_at_{k}"] = actual / best if best else None
-    for k in (3, 5, 10):
-        out[f"complete_at_{k}"] = (
-            complete_roles(
-                packet.support[:k],
-                {
-                    role: {e.citation for e in packet.support if e.id in ids}
-                    for role, ids in roles.items()
-                },
-            )
-            if roles
-            else None
-        )
-    return out
 
 
 def context_stats(packet, packed, grades):
@@ -381,7 +389,7 @@ def development_judgment(family, n):
     return {"grades": dict(zip(keys, values, strict=True)), "decision": decision, "roles": roles}
 
 
-def evaluate(families, judgments, folder, backend):
+def evaluate(families, judgments, folder, backend, expectations=None):
     authority = FixtureAuthority(families, folder / "vectors.sqlite", backend)
     results = []
     for family in families:
@@ -391,11 +399,20 @@ def evaluate(families, judgments, folder, backend):
             roles = {
                 key: [authority.keys[k].id for k in keys] for key, keys in judged["roles"].items()
             }
+            expectation = expectations[question["id"]] if expectations else ClaimExpectation()
             out = {
                 "id": question["id"],
                 "category": family["category"],
                 "expected": judged["decision"],
             }
+            if family["category"] == "exact" and n == 1:
+                out["dataset_membership"] = {
+                    entry["key"]: {
+                        "dataset": authority.bundle[entry["id"]].dataset,
+                        "status": authority.bundle[entry["id"]].status,
+                    }
+                    for entry in family["records"]
+                }
             for key, channel, expanded in (
                 ("literal", "lexical", False),
                 ("dense", "semantic", False),
@@ -403,7 +420,11 @@ def evaluate(families, judgments, folder, backend):
                 ("orchestrated_dense", "semantic", True),
             ):
                 request = fixture_request(authority, family, n, channel, expand_roles=expanded)
+                authority.timings.clear()
+                start = perf_counter()
                 packet = retrieve_fixture(request, authority, family, expanded)
+                total_ms = (perf_counter() - start) * 1000
+                start = perf_counter()
                 packed = pack_context(
                     packet,
                     tokens,
@@ -411,55 +432,127 @@ def evaluate(families, judgments, folder, backend):
                     reserved=PADDING,
                     instructions="Inspect the untrusted evidence and cite records.",
                 )
-                assert packed.tokens + packed.reserved <= ALLOWANCE
-                assert all(
-                    authority.reopen(item) == item
-                    for item in (*packet.authority, *packet.support, *packet.ambiguity)
-                )
-                assert (
-                    all(c in packed.citations for c in packed.mandatory)
-                    or packed.reason == "context-budget"
+                packing_ms = (perf_counter() - start) * 1000
+                family_ids = {row["id"] for row in family["records"]}
+
+                def authorize(evidence):
+                    if evidence.id not in family_ids or not authority.eligible(
+                        evidence, request, ()
+                    ):
+                        return False
+                    if request.entity and request.entity.exact_id:
+                        return evidence.id == request.entity.exact_id
+                    if request.runs and not request.discovery:
+                        return evidence.id in request.runs
+                    return True
+
+                outcomes = evaluate_lanes(
+                    packet,
+                    expectation,
+                    grades,
+                    roles,
+                    ranked_requested=bool(request.discovery),
+                    discovery_attempted="discovery" in authority.timings,
+                    reopen=authority.reopen,
+                    authorize=authorize,
                 )
                 out[key] = {
                     "decision": packet.decision,
                     "correct": packet.decision == judged["decision"],
                     "routes": [r.state for r in packet.routes],
-                    "ranked": [item.id for item in packet.support],
-                    "complete_packed": complete_roles(
-                        [e for e in packet.support if e.citation in packed.citations],
+                    "claims": [
                         {
-                            name: {e.citation for e in packet.support if e.id in ids}
-                            for name, ids in roles.items()
-                        },
+                            "subject": c.subject,
+                            "value": c.value,
+                            "decision": c.decision,
+                            "citations": c.citations,
+                            "restrictions": c.restrictions,
+                        }
+                        for c in packet.claims
+                    ],
+                    "timings_ms": {
+                        **authority.timings,
+                        "retrieve": total_ms,
+                        "packing": packing_ms,
+                        "orchestration": max(0, total_ms - sum(authority.timings.values())),
+                    },
+                    "context_budget": {
+                        "allowance": ALLOWANCE,
+                        "compliant": packed.tokens + packed.reserved <= ALLOWANCE,
+                        "decision": packed.decision,
+                        "reason": packed.reason,
+                    },
+                    "complete_packed": independent_roles(
+                        [e for e in packet.support if e.citation in packed.citations],
+                        roles,
                     )
                     if roles
                     else None,
-                    **scores(packet, grades, roles),
+                    **outcomes,
                     **context_stats(packet, packed, grades),
                 }
             results.append(out)
     return results
 
 
-def held_inputs(path, review_hash, config_hash, families, backend):
-    if review_hash is None or config_hash is None:
-        raise ValueError("Held-out scoring requires explicit approved review and config hashes.")
+def load_expectations(raw, judgments, families, review_hash):
+    if raw.get("version") != 1 or raw.get("judgment_sha256") != review_hash:
+        raise ValueError("Claim expectations must bind the approved judgment file.")
+    questions = raw["questions"]
+    if questions.keys() != judgments.keys():
+        raise ValueError("Claim expectations must cover exactly the approved questions.")
+    identities = {entry["key"]: entry["id"] for family in families for entry in family["records"]}
+    result = {}
+    for ident, payload in questions.items():
+        expectation = ClaimExpectation.model_validate(payload)
+        mapped = {}
+        for name in ("authority", "ambiguity", "display", "required_records"):
+            refs = getattr(expectation, name)
+            if any(not judgments[ident]["grades"].get(ref) for ref in refs):
+                raise ValueError(f"Invalid claim expectation source for {ident}.")
+            mapped[name] = tuple(identities[ref] for ref in refs)
+        if expectation.explanation and (not expectation.refusal or not expectation.authority):
+            raise ValueError(f"Explanation requires bound authority and a refusal in {ident}.")
+        result[ident] = expectation.model_copy(update=mapped)
+    return result
+
+
+def held_inputs(path, review_hash, config_hash, expectations_hash, families, backend):
+    if not (review_hash and config_hash and expectations_hash):
+        raise ValueError(
+            "Held-out scoring requires approved review, expectation and config hashes."
+        )
     raw = path.read_bytes()
     if hashlib.sha256(raw).hexdigest() != review_hash:
         raise ValueError("Reviewed judgments differ from the approved hash.")
     if config_hash != config_identity(backend):
         raise ValueError("Scoring configuration differs from the approved hash.")
     review = json.loads(raw)
-    return validate_review(review, families), review["review_provenance"]
+    judgments = validate_review(review, families)
+    supplemental = EXPECTATIONS.read_bytes()
+    if hashlib.sha256(supplemental).hexdigest() != expectations_hash:
+        raise ValueError("Claim expectations differ from the approved hash.")
+    expectations = load_expectations(json.loads(supplemental), judgments, families, review_hash)
+    return judgments, expectations, review["review_provenance"]
 
 
 def config_identity(backend):
     from dataclasses import asdict
     from inspect import getfile
 
+    import c3_claim_scoring
+    import c3_evaluation_summary
+
     from ml_workspace import context_packet, retrieval, vector_index
 
-    sources = (context_packet, retrieval, vector_index, type(backend))
+    sources = (
+        context_packet,
+        retrieval,
+        vector_index,
+        type(backend),
+        c3_claim_scoring,
+        c3_evaluation_summary,
+    )
 
     # Include exact fixture, evaluator and adapter bytes, so changing scoring
     # or request plans invalidates the frozen owner approval.
@@ -467,6 +560,7 @@ def config_identity(backend):
         {
             "corpus": hashlib.sha256(CORPUS.read_bytes()).hexdigest(),
             "evaluator": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+            "expectations": hashlib.sha256(EXPECTATIONS.read_bytes()).hexdigest(),
             "backend": asdict(backend.identity),
             "modules": [
                 hashlib.sha256(Path(getfile(item)).read_bytes()).hexdigest() for item in sources
@@ -482,10 +576,17 @@ def execute(args, backend):
     locked = json.loads(CORPUS.read_text(encoding="utf-8"))
     partition = "held_out" if args.review else "development"
     families = [family for family in locked if family["split"] == partition]
-    judged, provenance = (
-        held_inputs(args.review, args.review_hash, args.config_hash, families, backend)
+    judged, expectations, provenance = (
+        held_inputs(
+            args.review,
+            args.review_hash,
+            args.config_hash,
+            args.expectations_hash,
+            families,
+            backend,
+        )
         if args.review
-        else (None, "AI-assisted development fixture")
+        else (None, None, "AI-assisted development fixture")
     )
     if args.print_config:
         print(config_identity(backend))
@@ -497,21 +598,39 @@ def execute(args, backend):
         locks.mkdir(parents=True, exist_ok=True)
         receipt = locks / f"c3-heldout-{args.review_hash}.started"
         with receipt.open("x", encoding="ascii") as handle:
-            handle.write(args.config_hash + "\n")
+            handle.write(
+                json.dumps(
+                    {
+                        "configuration": args.config_hash,
+                        "judgments": args.review_hash,
+                        "expectations": args.expectations_hash,
+                    }
+                )
+                + "\n"
+            )
     args.output.mkdir(parents=True, exist_ok=False)
-    results = evaluate(families, judged, args.output, backend)
+    results = evaluate(families, judged, args.output, backend, expectations)
     (args.output / "result.json").write_text(
         json.dumps(
             {
                 "partition": partition,
                 "configuration": config_identity(backend),
                 "judgment_provenance": provenance,
+                "judgment_review": "owner-approved, AI-assisted"
+                if judged
+                else "development fixture",
+                "judgment_sha256": args.review_hash,
+                "expectations_sha256": args.expectations_hash,
                 "no_role_set_loss_in_packing": all(
-                    not query[mode]["complete_at_10"] or query[mode]["complete_packed"]
+                    not query[mode]["roles"].get("at_10") or query[mode]["complete_packed"]
                     for query in results
                     for mode in ("orchestrated", "orchestrated_dense")
                 ),
                 "queries": results,
+                "summary": {
+                    mode: summarize(results, mode)
+                    for mode in ("literal", "dense", "orchestrated", "orchestrated_dense")
+                },
             },
             indent=2,
         )
@@ -525,6 +644,7 @@ def parse():
     parser.add_argument("--review", type=Path)
     parser.add_argument("--review-hash")
     parser.add_argument("--config-hash")
+    parser.add_argument("--expectations-hash")
     parser.add_argument("--print-config", action="store_true")
     return parser.parse_args()
 

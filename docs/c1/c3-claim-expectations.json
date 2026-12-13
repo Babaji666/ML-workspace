@@ -1,0 +1,203 @@
+{
+  "version": 1,
+  "judgment_sha256": "1ce98affd45a4b811ef4db83139d523d7c1e83b9240d510019691ac8074059eb",
+  "basis": "Supplemental scoring expectations derived from the owner-approved AI-assisted judgments and their recorded reasons. No changes to original grades, decisions, or roles.",
+  "questions": {
+    "H01-Q1": {
+      "required_records": [
+        "H01-A"
+      ]
+    },
+    "H01-Q2": {
+      "required_records": [
+        "H01-A"
+      ]
+    },
+    "H01-Q3": {
+      "required_records": [
+        "H01-A",
+        "H01-C"
+      ]
+    },
+    "H01-Q4": {
+      "reasons": [
+        "entity-missing"
+      ]
+    },
+    "H02-Q1": {
+      "required_records": [
+        "H02-A"
+      ]
+    },
+    "H02-Q2": {
+      "required_records": [
+        "H02-B"
+      ]
+    },
+    "H02-Q3": {
+      "refusal": "damage",
+      "reasons": [
+        "no-match"
+      ]
+    },
+    "H02-Q4": {
+      "refusal": "failure",
+      "reasons": [
+        "no-match"
+      ]
+    },
+    "H03-Q1": {
+      "required_records": [
+        "H03-A",
+        "H03-B"
+      ]
+    },
+    "H03-Q2": {
+      "required_records": [
+        "H03-A",
+        "H03-B"
+      ]
+    },
+    "H03-Q3": {
+      "refusal": "numeric",
+      "reasons": [
+        "no-match"
+      ]
+    },
+    "H03-Q4": {
+      "required_records": [
+        "H03-A",
+        "H03-B"
+      ]
+    },
+    "H04-Q1": {
+      "required_records": [
+        "H04-B"
+      ]
+    },
+    "H04-Q2": {
+      "reasons": [
+        "entity-missing"
+      ]
+    },
+    "H04-Q3": {
+      "refusal": "numeric",
+      "reasons": [
+        "no-match"
+      ]
+    },
+    "H04-Q4": {
+      "required_records": [
+        "H04-D"
+      ]
+    },
+    "H05-Q1": {
+      "ambiguity": [
+        "H05-A",
+        "H05-B"
+      ],
+      "reasons": [
+        "entity-ambiguous"
+      ]
+    },
+    "H05-Q2": {
+      "required_records": [
+        "H05-A"
+      ]
+    },
+    "H05-Q3": {
+      "refusal": "single-score",
+      "authority": [
+        "H05-A",
+        "H05-B"
+      ],
+      "reasons": [
+        "incompatible"
+      ],
+      "explanation": [
+        [
+          "population"
+        ],
+        [
+          "distinct",
+          "different",
+          "incompatible"
+        ]
+      ]
+    },
+    "H05-Q4": {
+      "required_records": [
+        "H05-A",
+        "H05-B"
+      ],
+      "display": [
+        "H05-A",
+        "H05-B"
+      ]
+    },
+    "H06-Q1": {
+      "refusal": "equivalence",
+      "authority": [
+        "H06-A",
+        "H06-B"
+      ],
+      "reasons": [
+        "incompatible"
+      ],
+      "explanation": [
+        [
+          "chronological",
+          "time-ordered",
+          "ordered validation"
+        ],
+        [
+          "shuffled",
+          "randomized"
+        ],
+        [
+          "distinct",
+          "different",
+          "incompatible",
+          "not equivalent",
+          "differs"
+        ]
+      ]
+    },
+    "H06-Q2": {
+      "required_records": [
+        "H06-A"
+      ]
+    },
+    "H06-Q3": {
+      "required_records": [
+        "H06-C"
+      ]
+    },
+    "H06-Q4": {
+      "refusal": "inference",
+      "authority": [
+        "H06-C",
+        "H06-D"
+      ],
+      "reasons": [
+        "no-match"
+      ],
+      "explanation": [
+        [
+          "permutation",
+          "shuffled"
+        ],
+        [
+          "retraining",
+          "refit"
+        ],
+        [
+          "fixed weights",
+          "weights fixed",
+          "does not establish",
+          "does not show"
+        ]
+      ]
+    }
+  }
+}
