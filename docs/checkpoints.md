@@ -1525,3 +1525,13 @@ await owner approval. [Qualification results](c1/c3-results.md) ·
 
 Owner dashboard build `0101612` and schema 5 remain in place. Production
 semantic execution, Stage 9 generation and later stages remain gated.
+
+### C3 held-out judgment review
+
+The owner accepted the development scope and submitted 24 AI-assisted
+judgments. All 96 grades and eight role references passed the existing
+validator. The final comparison remains open because the frozen evaluator
+cannot score claim-level sufficiency independently of role retrieval
+and omits authoritative and ambiguity evidence from ranked metrics.
+The held-out run receipt remains unused.
+[Contract conflicts and recommendation](c1/c3-heldout-review.md)

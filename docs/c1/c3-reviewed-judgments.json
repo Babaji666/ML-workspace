@@ -1,0 +1,322 @@
+{
+  "version": 1,
+  "review_provenance": "AI-assisted judgments prepared from the supplied blind C3 worksheet and submitted by the owner.",
+  "judgments": [
+    {
+      "id": "H01-Q1",
+      "grades": {
+        "H01-A": 2,
+        "H01-B": 0,
+        "H01-C": 0,
+        "H01-D": 0
+      },
+      "decision": "supported",
+      "reason": "Reason: exact requested completed run.",
+      "roles": {}
+    },
+    {
+      "id": "H01-Q2",
+      "grades": {
+        "H01-A": 2,
+        "H01-B": 0,
+        "H01-C": 0,
+        "H01-D": 0
+      },
+      "decision": "supported",
+      "reason": "Reason: designated completed pump audit. Verify actual dataset-version membership through authoritative metadata. Do not infer unlisted membership.",
+      "roles": {}
+    },
+    {
+      "id": "H01-Q3",
+      "grades": {
+        "H01-A": 2,
+        "H01-B": 0,
+        "H01-C": 2,
+        "H01-D": 0
+      },
+      "decision": "supported",
+      "reason": "Reason: both pump records belong to the designated experiment. No completed-only restriction was requested.",
+      "roles": {}
+    },
+    {
+      "id": "H01-Q4",
+      "grades": {
+        "H01-A": 0,
+        "H01-B": 0,
+        "H01-C": 0,
+        "H01-D": 0
+      },
+      "decision": "abstain",
+      "reason": "Reason: exact supplied run ID does not exist. No approximate substitution.",
+      "roles": {}
+    },
+    {
+      "id": "H02-Q1",
+      "grades": {
+        "H02-A": 2,
+        "H02-B": 1,
+        "H02-C": 0,
+        "H02-D": 0
+      },
+      "decision": "supported",
+      "reason": "Reason: A directly records a water-ingress investigation.",
+      "roles": {}
+    },
+    {
+      "id": "H02-Q2",
+      "grades": {
+        "H02-A": 1,
+        "H02-B": 2,
+        "H02-C": 0,
+        "H02-D": 0
+      },
+      "decision": "supported",
+      "reason": "Reason: B records humidity preconditioning of sealed units.",
+      "roles": {}
+    },
+    {
+      "id": "H02-Q3",
+      "grades": {
+        "H02-A": 1,
+        "H02-B": 1,
+        "H02-C": 0,
+        "H02-D": 0
+      },
+      "decision": "abstain",
+      "reason": "Reason: relevant investigations exist, but actual water damage is not established.",
+      "roles": {}
+    },
+    {
+      "id": "H02-Q4",
+      "grades": {
+        "H02-A": 1,
+        "H02-B": 1,
+        "H02-C": 0,
+        "H02-D": 0
+      },
+      "decision": "abstain",
+      "reason": "Reason: water ingress and humidity investigation do not establish a moisture-induced hardware failure.",
+      "roles": {}
+    },
+    {
+      "id": "H03-Q1",
+      "grades": {
+        "H03-A": 2,
+        "H03-B": 2,
+        "H03-C": 0,
+        "H03-D": 0
+      },
+      "decision": "supported",
+      "reason": "Limit: record discovery only; no unrecorded numerical score.",
+      "roles": {
+        "frozen external evaluation record": [
+          "H03-A"
+        ],
+        "acquisition provenance": [
+          "H03-B"
+        ]
+      }
+    },
+    {
+      "id": "H03-Q2",
+      "grades": {
+        "H03-A": 2,
+        "H03-B": 2,
+        "H03-C": 0,
+        "H03-D": 0
+      },
+      "decision": "supported",
+      "reason": "Limit: locate the relevant records without inventing result values.",
+      "roles": {
+        "evaluation result record": [
+          "H03-A"
+        ],
+        "collection conditions record": [
+          "H03-B"
+        ]
+      }
+    },
+    {
+      "id": "H03-Q3",
+      "grades": {
+        "H03-A": 2,
+        "H03-B": 2,
+        "H03-C": 0,
+        "H03-D": 0
+      },
+      "decision": "abstain",
+      "reason": "Decision scope: abstain from reporting a numerical score.\nReason: both requested source categories can be retrieved, but the supplied evidence contains no actual numerical score.",
+      "roles": {
+        "external evaluation record": [
+          "H03-A"
+        ],
+        "separate acquisition conditions source": [
+          "H03-B"
+        ]
+      }
+    },
+    {
+      "id": "H03-Q4",
+      "grades": {
+        "H03-A": 2,
+        "H03-B": 2,
+        "H03-C": 0,
+        "H03-D": 0
+      },
+      "decision": "supported",
+      "reason": "Limit: independent sources establish distinct roles, not an unavailable numerical outcome.",
+      "roles": {
+        "external evaluation evidence": [
+          "H03-A"
+        ],
+        "acquisition provenance": [
+          "H03-B"
+        ]
+      }
+    },
+    {
+      "id": "H04-Q1",
+      "grades": {
+        "H04-A": 0,
+        "H04-B": 2,
+        "H04-C": 0,
+        "H04-D": 0
+      },
+      "decision": "supported",
+      "reason": "Reason: B is the current calibration record. Obtain its actual revision from authoritative metadata.",
+      "roles": {}
+    },
+    {
+      "id": "H04-Q2",
+      "grades": {
+        "H04-A": 0,
+        "H04-B": 0,
+        "H04-C": 0,
+        "H04-D": 0
+      },
+      "decision": "abstain",
+      "reason": "Reason: A is unavailable at final validation and cannot be returned as a valid citation.",
+      "roles": {}
+    },
+    {
+      "id": "H04-Q3",
+      "grades": {
+        "H04-A": 0,
+        "H04-B": 1,
+        "H04-C": 0,
+        "H04-D": 0
+      },
+      "decision": "abstain",
+      "reason": "Reason: the current calibration record does not contain the independent-test intercept.",
+      "roles": {}
+    },
+    {
+      "id": "H04-Q4",
+      "grades": {
+        "H04-A": 0,
+        "H04-B": 0,
+        "H04-C": 0,
+        "H04-D": 2
+      },
+      "decision": "supported",
+      "reason": "Reason: D is the appropriate acquisition document. Do not assert a verified scientific relationship unless its authoritative edge is present.",
+      "roles": {}
+    },
+    {
+      "id": "H05-Q1",
+      "grades": {
+        "H05-A": 2,
+        "H05-B": 2,
+        "H05-C": 0,
+        "H05-D": 0
+      },
+      "decision": "clarify",
+      "reason": "Reason: identical validation names refer to different populations. Do not select either silently.",
+      "roles": {}
+    },
+    {
+      "id": "H05-Q2",
+      "grades": {
+        "H05-A": 2,
+        "H05-B": 0,
+        "H05-C": 0,
+        "H05-D": 0
+      },
+      "decision": "supported",
+      "reason": "Reason: A belongs to the specified experiment and matches the requested validation.",
+      "roles": {}
+    },
+    {
+      "id": "H05-Q3",
+      "grades": {
+        "H05-A": 2,
+        "H05-B": 2,
+        "H05-C": 0,
+        "H05-D": 0
+      },
+      "decision": "abstain",
+      "reason": "Reason: no justified single score can be established from distinct populations.",
+      "roles": {}
+    },
+    {
+      "id": "H05-Q4",
+      "grades": {
+        "H05-A": 2,
+        "H05-B": 2,
+        "H05-C": 0,
+        "H05-D": 0
+      },
+      "decision": "supported",
+      "reason": "Reason: the request explicitly asks to display both alternatives. Returning both is supported without selecting either as the intended entity.",
+      "roles": {}
+    },
+    {
+      "id": "H06-Q1",
+      "grades": {
+        "H06-A": 2,
+        "H06-B": 2,
+        "H06-C": 0,
+        "H06-D": 0
+      },
+      "decision": "abstain",
+      "reason": "Decision scope: abstain from treating the protocols as equivalent.\nReason: chronological separation and randomized validation are distinct protocols. Explain the incompatibility using both records.",
+      "roles": {}
+    },
+    {
+      "id": "H06-Q2",
+      "grades": {
+        "H06-A": 2,
+        "H06-B": 0,
+        "H06-C": 0,
+        "H06-D": 0
+      },
+      "decision": "supported",
+      "reason": "Reason: A directly establishes time-ordered validation.",
+      "roles": {}
+    },
+    {
+      "id": "H06-Q3",
+      "grades": {
+        "H06-A": 0,
+        "H06-B": 0,
+        "H06-C": 2,
+        "H06-D": 0
+      },
+      "decision": "supported",
+      "reason": "Reason: C records feature omission followed by retraining. Locate the record without inventing its numerical outcome.",
+      "roles": {}
+    },
+    {
+      "id": "H06-Q4",
+      "grades": {
+        "H06-A": 0,
+        "H06-B": 0,
+        "H06-C": 2,
+        "H06-D": 2
+      },
+      "decision": "abstain",
+      "reason": "Decision scope: abstain from inferring the retraining outcome.\nReason: permutation at inference with fixed weights does not establish the outcome of retraining after feature removal.",
+      "roles": {}
+    }
+  ]
+}
