@@ -1,0 +1,1035 @@
+{
+  "version": "review-1",
+  "synthetic": true,
+  "judgments": "author-proposed, no independent review",
+  "records": [
+    {
+      "id": "D01-A",
+      "family": "D01",
+      "split": "development",
+      "kind": "run",
+      "title": "Site C transfer — frozen classifier",
+      "detail": "Scored the frozen classifier on Site C. Balanced accuracy 0.61."
+    },
+    {
+      "id": "D01-B",
+      "family": "D01",
+      "split": "development",
+      "kind": "dataset",
+      "title": "Site C external evaluation snapshot",
+      "detail": "Collected after training at a different hospital. No subjects overlap the development snapshot."
+    },
+    {
+      "id": "D01-C",
+      "family": "D01",
+      "split": "development",
+      "kind": "run",
+      "title": "Site C refit",
+      "detail": "Refit on Site C labels before scoring. Balanced accuracy 0.78."
+    },
+    {
+      "id": "D01-D",
+      "family": "D01",
+      "split": "development",
+      "kind": "run",
+      "title": "Hospital random holdout",
+      "detail": "Random split within the training hospital. Balanced accuracy 0.83."
+    },
+    {
+      "id": "D02-A",
+      "family": "D02",
+      "split": "development",
+      "kind": "run",
+      "title": "Scaler leakage check",
+      "detail": "Compared fit-before-split against fit on training rows only. Validation score rose in the first arm."
+    },
+    {
+      "id": "D02-B",
+      "family": "D02",
+      "split": "development",
+      "kind": "run",
+      "title": "Training-only preprocessing record",
+      "detail": "The standardizer means and scales came exclusively from the fitting partition."
+    },
+    {
+      "id": "D02-C",
+      "family": "D02",
+      "split": "development",
+      "kind": "run",
+      "title": "Test-time drift monitoring",
+      "detail": "Logged feature mean changes without refitting preprocessing."
+    },
+    {
+      "id": "D02-D",
+      "family": "D02",
+      "split": "development",
+      "kind": "dataset",
+      "title": "Training snapshot profile",
+      "detail": "Reports missing values and per-column means for the input file."
+    },
+    {
+      "id": "D03-A",
+      "family": "D03",
+      "split": "development",
+      "kind": "run",
+      "title": "Fraud alert threshold sweep",
+      "detail": "At threshold 0.42, alert precision was 0.74 and recall was 0.68."
+    },
+    {
+      "id": "D03-B",
+      "family": "D03",
+      "split": "development",
+      "kind": "dataset",
+      "title": "Fraud validation cohort",
+      "detail": "A time-separated validation snapshot with 1.5% positive labels."
+    },
+    {
+      "id": "D03-C",
+      "family": "D03",
+      "split": "development",
+      "kind": "run",
+      "title": "Fraud probability reliability",
+      "detail": "Reliability diagram for model scores. Uses the fixed production threshold."
+    },
+    {
+      "id": "D03-D",
+      "family": "D03",
+      "split": "development",
+      "kind": "run",
+      "title": "Fraud alert threshold sweep",
+      "detail": "An earlier sweep on randomly split historical data. At 0.42, precision was 0.55."
+    },
+    {
+      "id": "D04-A",
+      "family": "D04",
+      "split": "development",
+      "kind": "run",
+      "title": "Patient-group five-fold validation",
+      "detail": "Fold assignment passed the patient overlap audit."
+    },
+    {
+      "id": "D04-B",
+      "family": "D04",
+      "split": "development",
+      "kind": "dataset",
+      "title": "Readmission repeated visits",
+      "detail": "Encounter rows are grouped by patient key. Many people have multiple visits."
+    },
+    {
+      "id": "D04-C",
+      "family": "D04",
+      "split": "development",
+      "kind": "run",
+      "title": "Readmission stratified row split",
+      "detail": "Maintained label proportions while shuffling encounters. The same patient may recur across folds."
+    },
+    {
+      "id": "D04-D",
+      "family": "D04",
+      "split": "development",
+      "kind": "run",
+      "title": "Clinic-held-out experiment",
+      "detail": "Uses a different clinic partition. Patient-level overlap audit was unavailable."
+    },
+    {
+      "id": "D05-A",
+      "family": "D05",
+      "split": "development",
+      "kind": "model",
+      "title": "Forecast export 2025-09",
+      "detail": "Export generated from run D05-B, weights digest recorded."
+    },
+    {
+      "id": "D05-B",
+      "family": "D05",
+      "split": "development",
+      "kind": "run",
+      "title": "September autoregression checkpoint",
+      "detail": "Training input was the August electricity series. Published the September export."
+    },
+    {
+      "id": "D05-C",
+      "family": "D05",
+      "split": "development",
+      "kind": "model",
+      "title": "Forecast export 2025-08",
+      "detail": "Earlier release, produced by a baseline trained on July."
+    },
+    {
+      "id": "D05-D",
+      "family": "D05",
+      "split": "development",
+      "kind": "run",
+      "title": "September export latency check",
+      "detail": "Loads the published model and times predictions, with no training."
+    },
+    {
+      "id": "D06-A",
+      "family": "D06",
+      "split": "development",
+      "kind": "run",
+      "title": "Rare fault class recall audit",
+      "detail": "Recorded recall separately for the infrequent fault code and the common codes."
+    },
+    {
+      "id": "D06-B",
+      "family": "D06",
+      "split": "development",
+      "kind": "dataset",
+      "title": "Fault classes by label",
+      "detail": "Shows three equipment fault labels. Code C is about 2% of validation rows."
+    },
+    {
+      "id": "D06-C",
+      "family": "D06",
+      "split": "development",
+      "kind": "run",
+      "title": "Fault aggregate accuracy",
+      "detail": "Overall accuracy across all labels. No per-class breakdown."
+    },
+    {
+      "id": "D06-D",
+      "family": "D06",
+      "split": "development",
+      "kind": "run",
+      "title": "Fault precision review",
+      "detail": "Positive predictive value by code, with no per-class recall shown."
+    },
+    {
+      "id": "H01-A",
+      "family": "H01",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Warehouse B external-domain evaluation",
+      "detail": "Frozen on Warehouse A, evaluated on held-out Warehouse B without adaptation. F1 0.54."
+    },
+    {
+      "id": "H01-B",
+      "family": "H01",
+      "split": "held_out",
+      "kind": "dataset",
+      "title": "Warehouse B held-out inventory",
+      "detail": "Different barcode scanners and lighting from Warehouse A. Collected separately."
+    },
+    {
+      "id": "H01-C",
+      "family": "H01",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Warehouse B adaptation",
+      "detail": "Updated weights using Warehouse B labels before measuring F1 0.72."
+    },
+    {
+      "id": "H01-D",
+      "family": "H01",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Warehouse A random holdout",
+      "detail": "No records from Warehouse B. F1 0.81."
+    },
+    {
+      "id": "H02-A",
+      "family": "H02",
+      "split": "held_out",
+      "kind": "run",
+      "title": "July forward validation",
+      "detail": "Trained on May and June. Scored only on July, after the training window."
+    },
+    {
+      "id": "H02-B",
+      "family": "H02",
+      "split": "held_out",
+      "kind": "dataset",
+      "title": "July demand snapshot",
+      "detail": "Source covers July 1–31. Rows are ordered by event date."
+    },
+    {
+      "id": "H02-C",
+      "family": "H02",
+      "split": "held_out",
+      "kind": "run",
+      "title": "July shuffled validation",
+      "detail": "Rows from May through July are spread across both fitting and validation sets."
+    },
+    {
+      "id": "H02-D",
+      "family": "H02",
+      "split": "held_out",
+      "kind": "run",
+      "title": "August forecast deployment",
+      "detail": "Produced predictions for August. Actual outcomes are not recorded."
+    },
+    {
+      "id": "H03-A",
+      "family": "H03",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Claims missingness audit",
+      "detail": "Compared null rates for each input field by outcome and found higher missingness on denied claims."
+    },
+    {
+      "id": "H03-B",
+      "family": "H03",
+      "split": "held_out",
+      "kind": "dataset",
+      "title": "Claims validation extract",
+      "detail": "Contains approval and denial outcomes. Uses explicit nulls for unavailable form inputs."
+    },
+    {
+      "id": "H03-C",
+      "family": "H03",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Claims imputation sensitivity",
+      "detail": "Varied fill strategy and evaluated aggregate accuracy. No missingness breakdown by class."
+    },
+    {
+      "id": "H03-D",
+      "family": "H03",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Claims outlier audit",
+      "detail": "Examined extreme payouts on complete cases only."
+    },
+    {
+      "id": "H04-A",
+      "family": "H04",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Pump anomaly alert comparison",
+      "detail": "Compared two detectors on labeled alerts. The validation set excludes synthetic failures."
+    },
+    {
+      "id": "H04-B",
+      "family": "H04",
+      "split": "held_out",
+      "kind": "dataset",
+      "title": "Pump field validation set",
+      "detail": "Contains confirmed failures and false alerts reviewed by technicians."
+    },
+    {
+      "id": "H04-C",
+      "family": "H04",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Pump anomaly alert comparison",
+      "detail": "A synthetic anomaly experiment with injected failures and alerts."
+    },
+    {
+      "id": "H04-D",
+      "family": "H04",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Pump detector CPU benchmark",
+      "detail": "Reports time per sensor batch only."
+    },
+    {
+      "id": "H05-A",
+      "family": "H05",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Defect calibration reliability",
+      "detail": "A reliability plot compares confidence bins to observed defect frequencies."
+    },
+    {
+      "id": "H05-B",
+      "family": "H05",
+      "split": "held_out",
+      "kind": "dataset",
+      "title": "Defect validation snapshot",
+      "detail": "Production-line inspection labels from a separate validation period."
+    },
+    {
+      "id": "H05-C",
+      "family": "H05",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Defect scoring threshold grid",
+      "detail": "Changes accept/reject cutoff and reports precision and recall."
+    },
+    {
+      "id": "H05-D",
+      "family": "H05",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Defect confidence distribution",
+      "detail": "Histogram of model confidence alone, without outcome frequency."
+    },
+    {
+      "id": "H06-A",
+      "family": "H06",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Pump vibration feature omission",
+      "detail": "Retrained after removing the vibration channel. Validation AUC dropped by 0.06."
+    },
+    {
+      "id": "H06-B",
+      "family": "H06",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Pump full-channel baseline",
+      "detail": "Reference fit for omission study. Uses vibration, torque and temperature."
+    },
+    {
+      "id": "H06-C",
+      "family": "H06",
+      "split": "held_out",
+      "kind": "run",
+      "title": "Pump permutation importance",
+      "detail": "Shuffles vibration values at scoring time. No retraining."
+    },
+    {
+      "id": "H06-D",
+      "family": "H06",
+      "split": "held_out",
+      "kind": "dataset",
+      "title": "Pump sensor schema",
+      "detail": "Documents units and channel names. Contains no evaluation scores."
+    }
+  ],
+  "relationships": [
+    {
+      "from": "D01-A",
+      "to": "D01-B",
+      "relation": "evaluated_on"
+    },
+    {
+      "from": "D02-A",
+      "to": "D02-B",
+      "relation": "qualified_against"
+    },
+    {
+      "from": "D03-A",
+      "to": "D03-B",
+      "relation": "evaluated_on"
+    },
+    {
+      "from": "D04-A",
+      "to": "D04-B",
+      "relation": "uses_dataset"
+    },
+    {
+      "from": "D05-A",
+      "to": "D05-B",
+      "relation": "exported_from"
+    },
+    {
+      "from": "D06-A",
+      "to": "D06-B",
+      "relation": "uses_dataset"
+    },
+    {
+      "from": "H01-A",
+      "to": "H01-B",
+      "relation": "evaluated_on"
+    },
+    {
+      "from": "H02-A",
+      "to": "H02-B",
+      "relation": "evaluated_on"
+    },
+    {
+      "from": "H03-A",
+      "to": "H03-B",
+      "relation": "evaluated_on"
+    },
+    {
+      "from": "H04-A",
+      "to": "H04-B",
+      "relation": "evaluated_on"
+    },
+    {
+      "from": "H05-A",
+      "to": "H05-B",
+      "relation": "evaluated_on"
+    },
+    {
+      "from": "H06-A",
+      "to": "H06-B",
+      "relation": "compared_with"
+    }
+  ],
+  "queries": [
+    {
+      "id": "D01-Q1",
+      "split": "development",
+      "family": "D01",
+      "slice": "lexical_cues",
+      "query": "Site C transfer frozen classifier",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D01-A": 2
+      }
+    },
+    {
+      "id": "D01-Q2",
+      "split": "development",
+      "family": "D01",
+      "slice": "paraphrase",
+      "query": "Where was the unchanged classifier tested at another hospital?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D01-A": 2,
+        "D01-B": 2
+      }
+    },
+    {
+      "id": "D01-Q3",
+      "split": "development",
+      "family": "D01",
+      "slice": "complementary",
+      "query": "I need both the Site C transfer score and proof the evaluation population was separate.",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D01-A": 2,
+        "D01-B": 2
+      }
+    },
+    {
+      "id": "D01-Q4",
+      "split": "development",
+      "family": "D01",
+      "slice": "exact_id_relationship",
+      "query": "D01-A — which snapshot documents the external patients?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D01-B": 2
+      }
+    },
+    {
+      "id": "D02-Q1",
+      "split": "development",
+      "family": "D02",
+      "slice": "lexical_cues",
+      "query": "scaler leakage fit before split",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D02-A": 2
+      }
+    },
+    {
+      "id": "D02-Q2",
+      "split": "development",
+      "family": "D02",
+      "slice": "paraphrase",
+      "query": "Did fitting the normalizer before the split inflate validation performance?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D02-A": 2
+      }
+    },
+    {
+      "id": "D02-Q3",
+      "split": "development",
+      "family": "D02",
+      "slice": "complementary",
+      "query": "Find the leakage result and the record showing where the allowed statistics came from.",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D02-A": 2,
+        "D02-B": 2
+      }
+    },
+    {
+      "id": "D02-Q4",
+      "split": "development",
+      "family": "D02",
+      "slice": "insufficient_evidence",
+      "query": "Which experiment used a PCA transform for this leakage check?",
+      "outcome": "insufficient_evidence",
+      "judgment_status": "provisional",
+      "grades": {}
+    },
+    {
+      "id": "D03-Q1",
+      "split": "development",
+      "family": "D03",
+      "slice": "lexical_cues",
+      "query": "fraud alert threshold sweep 0.42 time-separated cohort",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D03-A": 2,
+        "D03-B": 2
+      }
+    },
+    {
+      "id": "D03-Q2",
+      "split": "development",
+      "family": "D03",
+      "slice": "paraphrase",
+      "query": "Which run varied the cutoff to balance false alarms and missed events?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D03-A": 2,
+        "D03-D": 2
+      }
+    },
+    {
+      "id": "D03-Q3",
+      "split": "development",
+      "family": "D03",
+      "slice": "ambiguous",
+      "query": "Find the threshold sweep.",
+      "outcome": "ambiguous",
+      "judgment_status": "provisional",
+      "grades": {}
+    },
+    {
+      "id": "D03-Q4",
+      "split": "development",
+      "family": "D03",
+      "slice": "exact_id_relationship",
+      "query": "D03-A — how common were positive cases on its validation cohort?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D03-B": 2
+      }
+    },
+    {
+      "id": "D04-Q1",
+      "split": "development",
+      "family": "D04",
+      "slice": "lexical_cues",
+      "query": "patient-group fold overlap audit",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D04-A": 2
+      }
+    },
+    {
+      "id": "D04-Q2",
+      "split": "development",
+      "family": "D04",
+      "slice": "paraphrase",
+      "query": "Which fit keeps repeat visits of the same person out of opposing folds?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D04-A": 2,
+        "D04-B": 2
+      }
+    },
+    {
+      "id": "D04-Q3",
+      "split": "development",
+      "family": "D04",
+      "slice": "complementary",
+      "query": "Show why the grouping matters and which validation confirms the groups stayed together.",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D04-A": 2,
+        "D04-B": 2
+      }
+    },
+    {
+      "id": "D04-Q4",
+      "split": "development",
+      "family": "D04",
+      "slice": "insufficient_evidence",
+      "query": "Did the clinic-held-out run pass a patient overlap audit?",
+      "outcome": "insufficient_evidence",
+      "judgment_status": "provisional",
+      "grades": {}
+    },
+    {
+      "id": "D05-Q1",
+      "split": "development",
+      "family": "D05",
+      "slice": "lexical_cues",
+      "query": "forecast export 2025-09 weights digest",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D05-A": 2
+      }
+    },
+    {
+      "id": "D05-Q2",
+      "split": "development",
+      "family": "D05",
+      "slice": "paraphrase",
+      "query": "Which fitting record produced the September forecast binary?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D05-B": 2,
+        "D05-A": 2
+      }
+    },
+    {
+      "id": "D05-Q3",
+      "split": "development",
+      "family": "D05",
+      "slice": "complementary",
+      "query": "Trace the September model artifact to the data used to train it.",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D05-A": 2,
+        "D05-B": 2
+      }
+    },
+    {
+      "id": "D05-Q4",
+      "split": "development",
+      "family": "D05",
+      "slice": "exact_id_relationship",
+      "query": "D05-A — find the parent training record, not the latency test.",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D05-B": 2
+      }
+    },
+    {
+      "id": "D06-Q1",
+      "split": "development",
+      "family": "D06",
+      "slice": "lexical_cues",
+      "query": "rare fault class recall audit",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D06-A": 2
+      }
+    },
+    {
+      "id": "D06-Q2",
+      "split": "development",
+      "family": "D06",
+      "slice": "paraphrase",
+      "query": "Where can I tell how often the rare fault was caught?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D06-A": 2
+      }
+    },
+    {
+      "id": "D06-Q3",
+      "split": "development",
+      "family": "D06",
+      "slice": "complementary",
+      "query": "Find evidence of which label was scarce and how often it was detected.",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "D06-A": 2,
+        "D06-B": 2
+      }
+    },
+    {
+      "id": "D06-Q4",
+      "split": "development",
+      "family": "D06",
+      "slice": "insufficient_evidence",
+      "query": "What was Code C recall on the test-only site?",
+      "outcome": "insufficient_evidence",
+      "judgment_status": "provisional",
+      "grades": {}
+    },
+    {
+      "id": "H01-Q1",
+      "split": "held_out",
+      "family": "H01",
+      "slice": "lexical_cues",
+      "query": "Warehouse B external-domain evaluation frozen",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H01-A": 2
+      }
+    },
+    {
+      "id": "H01-Q2",
+      "split": "held_out",
+      "family": "H01",
+      "slice": "paraphrase",
+      "query": "Can the original scanner model generalize to another facility without being refitted?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H01-A": 2,
+        "H01-B": 2
+      }
+    },
+    {
+      "id": "H01-Q3",
+      "split": "held_out",
+      "family": "H01",
+      "slice": "complementary",
+      "query": "Find the external score and the evidence that acquisition conditions differed.",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H01-A": 2,
+        "H01-B": 2
+      }
+    },
+    {
+      "id": "H01-Q4",
+      "split": "held_out",
+      "family": "H01",
+      "slice": "exact_id_relationship",
+      "query": "H01-A — which source describes the scanner and lighting change?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H01-B": 2
+      }
+    },
+    {
+      "id": "H02-Q1",
+      "split": "held_out",
+      "family": "H02",
+      "slice": "lexical_cues",
+      "query": "July forward validation May June",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H02-A": 2
+      }
+    },
+    {
+      "id": "H02-Q2",
+      "split": "held_out",
+      "family": "H02",
+      "slice": "paraphrase",
+      "query": "Which experiment kept later observations out of fitting?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H02-A": 2
+      }
+    },
+    {
+      "id": "H02-Q3",
+      "split": "held_out",
+      "family": "H02",
+      "slice": "complementary",
+      "query": "Find both the out-of-time validation run and the snapshot dates.",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H02-A": 2,
+        "H02-B": 2
+      }
+    },
+    {
+      "id": "H02-Q4",
+      "split": "held_out",
+      "family": "H02",
+      "slice": "insufficient_evidence",
+      "query": "What was the measured accuracy of the August deployment?",
+      "outcome": "insufficient_evidence",
+      "judgment_status": "provisional",
+      "grades": {}
+    },
+    {
+      "id": "H03-Q1",
+      "split": "held_out",
+      "family": "H03",
+      "slice": "lexical_cues",
+      "query": "claims missingness audit null denied",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H03-A": 2
+      }
+    },
+    {
+      "id": "H03-Q2",
+      "split": "held_out",
+      "family": "H03",
+      "slice": "paraphrase",
+      "query": "Did absent measurements occur disproportionately for one class?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H03-A": 2
+      }
+    },
+    {
+      "id": "H03-Q3",
+      "split": "held_out",
+      "family": "H03",
+      "slice": "complementary",
+      "query": "Find the class-dependent null result and confirm how missing inputs are represented.",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H03-A": 2,
+        "H03-B": 2
+      }
+    },
+    {
+      "id": "H03-Q4",
+      "split": "held_out",
+      "family": "H03",
+      "slice": "exact_id_relationship",
+      "query": "H03-A — which extract defines the outcome labels and null encoding?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H03-B": 2
+      }
+    },
+    {
+      "id": "H04-Q1",
+      "split": "held_out",
+      "family": "H04",
+      "slice": "lexical_cues",
+      "query": "pump anomaly alert comparison labeled technicians",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H04-A": 2,
+        "H04-B": 2
+      }
+    },
+    {
+      "id": "H04-Q2",
+      "split": "held_out",
+      "family": "H04",
+      "slice": "paraphrase",
+      "query": "Which fit compares fault alarms against genuine breakdowns?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H04-A": 2,
+        "H04-B": 2
+      }
+    },
+    {
+      "id": "H04-Q3",
+      "split": "held_out",
+      "family": "H04",
+      "slice": "ambiguous",
+      "query": "Find the Pump anomaly alert comparison.",
+      "outcome": "ambiguous",
+      "judgment_status": "provisional",
+      "grades": {}
+    },
+    {
+      "id": "H04-Q4",
+      "split": "held_out",
+      "family": "H04",
+      "slice": "exact_id_relationship",
+      "query": "H04-A — recover the dataset supplying externally reviewed labels.",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H04-B": 2
+      }
+    },
+    {
+      "id": "H05-Q1",
+      "split": "held_out",
+      "family": "H05",
+      "slice": "lexical_cues",
+      "query": "defect calibration reliability confidence bins",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H05-A": 2
+      }
+    },
+    {
+      "id": "H05-Q2",
+      "split": "held_out",
+      "family": "H05",
+      "slice": "paraphrase",
+      "query": "Was the model overconfident compared to actual outcomes?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H05-A": 2
+      }
+    },
+    {
+      "id": "H05-Q3",
+      "split": "held_out",
+      "family": "H05",
+      "slice": "complementary",
+      "query": "Find the probability reliability result and the source of the inspection labels.",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H05-A": 2,
+        "H05-B": 2
+      }
+    },
+    {
+      "id": "H05-Q4",
+      "split": "held_out",
+      "family": "H05",
+      "slice": "insufficient_evidence",
+      "query": "Find the calibration intercept on the independent test snapshot.",
+      "outcome": "insufficient_evidence",
+      "judgment_status": "provisional",
+      "grades": {}
+    },
+    {
+      "id": "H06-Q1",
+      "split": "held_out",
+      "family": "H06",
+      "slice": "lexical_cues",
+      "query": "pump vibration feature omission AUC",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H06-A": 2
+      }
+    },
+    {
+      "id": "H06-Q2",
+      "split": "held_out",
+      "family": "H06",
+      "slice": "paraphrase",
+      "query": "Which test left a sensor out and fitted the model again?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H06-A": 2
+      }
+    },
+    {
+      "id": "H06-Q3",
+      "split": "held_out",
+      "family": "H06",
+      "slice": "complementary",
+      "query": "Find the removal result and the original configuration it compared with.",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H06-A": 2,
+        "H06-B": 2
+      }
+    },
+    {
+      "id": "H06-Q4",
+      "split": "held_out",
+      "family": "H06",
+      "slice": "exact_id_relationship",
+      "query": "H06-A — which run establishes the complete predictor set?",
+      "outcome": "retrieve",
+      "judgment_status": "provisional",
+      "grades": {
+        "H06-B": 2
+      }
+    }
+  ]
+}

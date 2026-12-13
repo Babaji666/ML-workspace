@@ -2,7 +2,7 @@
 
 Synthetic experiment titles and detail fields only. Twenty topic families, 200
 queries, balanced 100 per partition, and disjoint source families. Eight
-human-authored semantic formulations per family, one exact identifier case,
+assistant-authored synthetic semantic formulations per family, one exact identifier case,
 and one abstention case. Relevance 2 marks the primary record and 1 marks the
 follow-up. Negatives and controls remain in each partition. Judge strictly
 within each partition. No edits after observing ranking. The exact-metadata
@@ -16,7 +16,8 @@ route exactly. Unsupported operations and underspecified rankings abstain.
 Report raw semantic results separately from the mixed routed score. Metrics
 use binary positives for Recall, MRR and Precision@10 and graded gain
 2^grade-1 with log2 discount for nDCG. Bootstrap paired topic-family means
-with 2,000 draws and seed 8451. Holdout is evaluated once on the frozen
+with 2,000 draws and seed 8451. Relevance judgments were author-proposed
+and did not receive independent human review. Holdout is evaluated once on the frozen
 configuration. Gate on +0.03 absolute semantic nDCG@10 and no Recall@10 regression.
 
 Target Windows AMD64. One CPU session, sequential execution, two intra-op
