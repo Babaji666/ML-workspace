@@ -81,6 +81,8 @@ for (const theme of ["light", "dark"]) {
       (await new AxeBuilder({ page }).include(".intelligence").analyze())
         .violations,
     ).toEqual([]);
+    await page.getByText("Exact sources and analysis", { exact: true }).click();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({
       path: "../.cache/c4/science-" + theme + ".png",
       fullPage: true,

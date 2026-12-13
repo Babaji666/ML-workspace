@@ -11,9 +11,13 @@ The explanation implementation correction passed fresh controlled cases.
 Independent explanation qualification and the historical 0/3 result
 remain open. The held-out FP32 irrelevant excerpt-token share was 42.19%
 over 20 excerpt-bearing packets per FP32 mode. Context relevance remains
-future work and the lexical completeness gap remains open.
+future work, with a separate 35.16% FP32 development finding. Lexical
+complementary evidence completeness remains 1/4. The C4 disposable
+integration verifies application behavior and keeps independent explanation
+qualification open.
 [C3 locked results](c1/c3-heldout-results.md) ·
-[Scientific correction](c1/c3-scientific-explanations.md)
+[Scientific correction](c1/c3-scientific-explanations.md) ·
+[C4 verification](c1/c4-results.md)
 
 - **S10-002 — Hybrid added-value gate failed.** The selected hybrid matched
   FP32 across all 24 questions. FP32 scored .732 nDCG@10 and .750 Recall@10,

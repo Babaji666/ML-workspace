@@ -147,10 +147,10 @@ Start with validation prediction evidence for the two supported Wine recipes, in
   internal orchestration, evidence packets and context packing completed
   the locked comparison within the recorded scope. The focused scientific
   implementation correction is accepted and independent explanation
-  qualification remains open. C4 option C proposes model-free product
-  integration for owner review. [C2 contracts](c1/c2-contract.md) ·
+  qualification remains open. C4 option C now has a model-free installed
+  candidate awaiting owner review. [C2 contracts](c1/c2-contract.md) ·
   [C3 locked qualification](c1/c3-heldout-results.md) ·
-  [C4 decision](c1/c4-integration-decision.md)
+  [C4 decision](c1/c4-integration-decision.md) · [C4 results](c1/c4-results.md)
 
 ### Stage 11 — LLM Fine-Tuning Studio (PEFT, proposed)
 

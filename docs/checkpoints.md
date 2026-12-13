@@ -1573,3 +1573,14 @@ The read-only host assessment found no provisioned qualified embedding
 worker boundary. Recommend C4 option C for owner review. The owner
 dashboard remains at `0101612`, schema 5.
 [C4 decision](c1/c4-integration-decision.md)
+
+### C4 model-free release candidate
+
+Local commits `1b5a5f9` and `9552d0f` freeze and implement the
+integration. Matched installed wheel `6bf8b12` adds the versioned evidence
+packet, citation revalidation, claim-level support and explicit local trace
+export to Workspace Intelligence. The disposable rollback preserved two
+synthetic datasets on schema 5. The owner dashboard remains at `0101612`.
+The historical explanation gate, Registry 15 ms target and semantic
+activation prerequisites remain open. Stage 9 generation stays disabled.
+[C4 verification and limitations](c1/c4-results.md)
