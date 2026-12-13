@@ -179,20 +179,6 @@ function Dashboard() {
       <span>{item.label}</span>
     </a>
   );
-  const search = (placement: string) => (
-    <div className={"search-placement " + placement}>
-      <button
-        className="jump-launch"
-        aria-label="Search workspace"
-        aria-keyshortcuts="Control+K Meta+K"
-        onClick={() => setSearchOpen(true)}
-      >
-        <Icon name="search" size={16} />
-        <span>Search workspace</span>
-      </button>
-      {placement === "sidebar-search" && <kbd aria-hidden="true">Ctrl+K</kbd>}
-    </div>
-  );
   return (
     <div
       className={
@@ -250,7 +236,6 @@ function Dashboard() {
             Close menu <Icon name="x" size={15} />
           </button>
         )}
-        {search("sidebar-search")}
         <nav aria-label="Main navigation">
           <div className="nav-group">Workspace</div>
           {sections.slice(0, 3).map(nav)}
@@ -351,7 +336,19 @@ function Dashboard() {
             <strong>{title}</strong>
           </div>
           <div className="header-actions">
-            {search("header-search")}
+            <div className="header-search">
+              <button
+                className="jump-launch"
+                aria-label="Search workspace"
+                aria-haspopup="dialog"
+                aria-keyshortcuts="Control+K Meta+K"
+                onClick={() => setSearchOpen(true)}
+              >
+                <Icon name="search" size={16} />
+                <span>Search workspace</span>
+              </button>
+              <kbd aria-hidden="true">Ctrl+K</kbd>
+            </div>
             <button
               className="icon-button"
               aria-label={

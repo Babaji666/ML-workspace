@@ -1,14 +1,81 @@
 import { expect, test } from "@playwright/test";
+import { mkdirSync } from "node:fs";
 
 test("workspace search advertises its shortcut and restores focus", async ({
   page,
 }) => {
   await page.goto("/#/runs");
   const search = page.getByRole("button", { name: "Search workspace" });
-  await expect(page.locator(".sidebar-search kbd")).toHaveText("Ctrl+K");
-  await expect(page.locator(".sidebar-search kbd")).toBeVisible();
+  mkdirSync("../.cache/toolbar", { recursive: true });
+  await page.screenshot({
+    path:
+      "../.cache/toolbar/" +
+      (process.env.MLW_TOOLBAR_CAPTURE ?? "after") +
+      "-desktop.png",
+  });
+  const toolbar = page.locator(".header-actions");
+  await expect(
+    toolbar.getByRole("button", { name: "Search workspace" }),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator("#dashboard-nav")
+      .getByRole("button", { name: "Search workspace" }),
+  ).toHaveCount(0);
+  const hint = toolbar.getByText("Ctrl+K", { exact: true });
+  await expect(hint).toBeHidden();
+  const positions = () =>
+    toolbar
+      .locator("button")
+      .evaluateAll((buttons) =>
+        buttons.map((b) => b.getBoundingClientRect().toJSON()),
+      );
+  const before = await positions();
+  await search.hover();
+  await expect(hint).toBeVisible();
+  expect(await positions()).toEqual(before);
+  await page.mouse.move(0, 0);
+  await search.focus();
+  await expect(hint).toBeVisible();
+  expect(await positions()).toEqual(before);
   await search.click();
   await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(search).toBeFocused();
+  await page.keyboard.press("Control+k");
+  await expect(
+    page.getByRole("combobox", { name: "Search workspace" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(search).toBeFocused();
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await expect(search).toBeVisible();
+});
+
+test("toolbar search is reachable by its icon on narrow screens", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto("/#/qa");
+  await expect(
+    page.getByRole("heading", { name: "Workspace Intelligence" }),
+  ).toBeVisible();
+  mkdirSync("../.cache/toolbar", { recursive: true });
+  await page.screenshot({
+    path:
+      "../.cache/toolbar/" +
+      (process.env.MLW_TOOLBAR_CAPTURE ?? "after") +
+      "-mobile.png",
+  });
+  const search = page
+    .locator(".header-actions")
+    .getByRole("button", { name: "Search workspace" });
+  await expect(search.locator("span")).toBeHidden();
+  await search.click();
+  await expect(
+    page.getByRole("combobox", { name: "Search workspace" }),
+  ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(search).toBeFocused();
 });
