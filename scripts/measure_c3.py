@@ -5,6 +5,7 @@ import json
 import math
 import re
 import time
+from importlib.resources import files
 from pathlib import Path
 
 from measure_c2 import peak_commit
@@ -86,12 +87,52 @@ def run(folder):
         with workspace_retrieval(service, index) as source:
             metrics, seconds, memory = peak_commit(lambda: measure(source))
             result = {**metrics, "incremental_private_bytes": memory, "elapsed_s": seconds}
-        trace_args = {"build": "disposable-c3", "configuration": "lexical-scoped-v1"}
+        manifest = files("ml_workspace").joinpath("build-manifest.json")
+        build = (
+            json.loads(manifest.read_text(encoding="utf-8"))["commit"]
+            if manifest.is_file()
+            else "local-source"
+        )
+        trace_args = {"build": build, "configuration": "lexical-scoped-v1"}
         request = Request(fact="how many datasets", discovery="orchard rainfall", kind="all")
         with workspace_retrieval(service, index, durable_trace=True) as source:
             packet = retrieve(request, source)
             assert packet.claims[0].decision == "supported"
-            trace = capture(request, packet, enabled=True, **trace_args)
+            packed = pack_context(
+                packet,
+                tokens,
+                allowance=2048,
+                reserved=256,
+                instructions="Use evidence and cite the source.",
+            )
+            tight = pack_context(
+                packet,
+                tokens,
+                allowance=100,
+                reserved=24,
+                instructions="Use evidence and cite the source.",
+            )
+            assert tight.reason == "context-budget" and tight.packet_decision == packet.decision
+            assert not tight.citations and tight.tokens + tight.reserved <= 100
+            result["tight_budget"] = {
+                "allowance": 100,
+                "reserved": 24,
+                "decision": tight.decision,
+                "reason": tight.reason,
+                "packet_decision": packet.decision,
+            }
+            trace = capture(
+                request,
+                packet,
+                enabled=True,
+                packing={
+                    "tokens": packed.tokens,
+                    "reserved": packed.reserved,
+                    "included": len(packed.citations),
+                    "mandatory": len(packed.mandatory),
+                },
+                **trace_args,
+            )
             assert capture(request, packet, **trace_args) is None
             export(folder / "trace.json", trace)
         with workspace_retrieval(service, index, durable_trace=True) as reopened:
@@ -107,6 +148,7 @@ def run(folder):
             else:
                 raise AssertionError("Stale trace replay was accepted.")
         result["trace_bytes"] = len(trace.encode())
+        result["trace_build"] = build
         result["orchestration_gate_ms"] = 50
         result["orchestration_gate_passed"] = result["orchestration_p95_ms"] <= 50
         return result

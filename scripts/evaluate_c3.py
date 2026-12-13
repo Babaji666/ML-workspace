@@ -24,7 +24,7 @@ from ml_workspace.retrieval import (
     retrieve,
 )
 from ml_workspace.vector_index import Record, Scope, VectorIndex
-from ml_workspace.vector_relationships import Edge
+from ml_workspace.vector_relationships import Edge, complete_roles
 
 CORPUS = Path("docs/c1/c3-fixtures.json")
 WORKSPACE = "c3-synthetic-fixture"
@@ -286,15 +286,50 @@ def scores(packet, grades, roles):
         out[f"ndcg_at_{k}"] = actual / best if best else None
     for k in (3, 5, 10):
         out[f"complete_at_{k}"] = (
-            all(set(ranking[:k]) & set(ids) for ids in roles.values()) if roles else None
+            complete_roles(
+                packet.support[:k],
+                {
+                    role: {e.citation for e in packet.support if e.id in ids}
+                    for role, ids in roles.items()
+                },
+            )
+            if roles
+            else None
         )
     return out
 
 
 def context_stats(packet, packed, grades):
-    rendered = json.loads(packed.text.split("\n\n", 1)[1]) if packed.text else {}
-    raw = [e for e in (*packet.authority, *packet.support)]
-    spans = [(e.id, text) for e in raw for text in (e.title, e.detail)]
+    instructions, _, body = packed.text.partition("\n\n")
+    rendered = json.loads(body) if body else {}
+    raw = (*packet.authority, *packet.resolved, *packet.ambiguity, *packet.support)
+    uncompressed = [
+        {
+            "kind": e.kind,
+            "source": e.id,
+            "revision": e.revision,
+            "citation": e.citation,
+            "spans": [
+                {"field": field, "start": 0, "end": len(text), "text": text}
+                for field in ("title", "detail")
+                if (text := getattr(e, field))
+            ],
+        }
+        for e in raw
+    ]
+    raw_text = (
+        instructions
+        + "\n\n"
+        + json.dumps(
+            {**rendered, "untrusted_excerpts": uncompressed},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+    )
+    raw_tokens = tokens(raw_text)
+    spans = [
+        (record["source"], span["text"]) for record in uncompressed for span in record["spans"]
+    ]
     excerpts = [
         (record["source"], span["text"])
         for record in rendered.get("untrusted_excerpts", ())
@@ -314,6 +349,8 @@ def context_stats(packet, packed, grades):
     return {
         "uncompressed_fields": summarize(spans),
         "packed_fields": summarize(excerpts),
+        "uncompressed_rendered_tokens": raw_tokens,
+        "uncompressed_fits": bool(body and raw_tokens + packed.reserved <= ALLOWANCE),
         "rendered_tokens": packed.tokens,
         "reserved": packed.reserved,
         "mandatory_retention": (
@@ -363,6 +400,7 @@ def evaluate(families, judgments, folder, backend):
                 ("literal", "lexical", False),
                 ("dense", "semantic", False),
                 ("orchestrated", "lexical", True),
+                ("orchestrated_dense", "semantic", True),
             ):
                 request = fixture_request(authority, family, n, channel, expand_roles=expanded)
                 packet = retrieve_fixture(request, authority, family, expanded)
@@ -387,6 +425,15 @@ def evaluate(families, judgments, folder, backend):
                     "correct": packet.decision == judged["decision"],
                     "routes": [r.state for r in packet.routes],
                     "ranked": [item.id for item in packet.support],
+                    "complete_packed": complete_roles(
+                        [e for e in packet.support if e.citation in packed.citations],
+                        {
+                            name: {e.citation for e in packet.support if e.id in ids}
+                            for name, ids in roles.items()
+                        },
+                    )
+                    if roles
+                    else None,
                     **scores(packet, grades, roles),
                     **context_stats(packet, packed, grades),
                 }
@@ -459,6 +506,11 @@ def execute(args, backend):
                 "partition": partition,
                 "configuration": config_identity(backend),
                 "judgment_provenance": provenance,
+                "no_role_set_loss_in_packing": all(
+                    not query[mode]["complete_at_10"] or query[mode]["complete_packed"]
+                    for query in results
+                    for mode in ("orchestrated", "orchestrated_dense")
+                ),
                 "queries": results,
             },
             indent=2,
