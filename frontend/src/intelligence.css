@@ -99,15 +99,15 @@
   color: var(--accent);
   border-color: currentColor;
 }
-.intel-entry {
+.intelligence .intel-entry {
   background: var(--card);
   border: 1px solid var(--control-border);
   padding: 7px 7px 7px 16px;
   border-radius: var(--radius-md);
   color: var(--muted);
 }
-.intel-entry:focus-within {
-  outline: 2px solid var(--accent);
+.intelligence .intel-entry:focus-within {
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 .intelligence .intel-entry input {
@@ -340,7 +340,7 @@
   .intel-tabs button {
     gap: 4px;
   }
-  .intel-entry {
+  .intelligence .intel-entry {
     padding: 5px 5px 5px 10px;
     gap: 5px;
   }

@@ -277,7 +277,7 @@ export function Intelligence({
             go(text);
           }}
         >
-          <div className="intel-entry">
+          <div className="intel-entry searchbox">
             <Search size={20} aria-hidden />
             <input
               type="search"
