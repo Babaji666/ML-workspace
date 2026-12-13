@@ -1510,4 +1510,18 @@ independently reviewed ranking quality. The C1 hybrid gate remains failed.
 
 Port 8010 remains at `0101612`. Stage 9 and production semantic retrieval
 remain gated. [Internal contracts](c1/c2-contract.md) ·
-[C3 proposal awaiting approval](c1/c3-plan.md)
+[C3 plan](c1/c3-plan.md)
+
+## Stage 10 C3 internal qualification — 2026-12-13
+
+C3 adds typed read-only orchestration, revision-bound evidence packets,
+bounded extractive context and optional trace replay. The final disposable
+wheel is `0edfb7e`. Installed rollback to `0101612` passed. The primary
+orchestration control passed at 45.24 ms p95. Development FP32 reached
+four of four complete role sets at rank 5 with all retained during packing.
+The lexical default reached one of four. Held-out judgments and scoring
+await owner approval. [Qualification results](c1/c3-results.md) ·
+[Blind owner worksheet](c1/c3-owner-review.md)
+
+Owner dashboard build `0101612` and schema 5 remain in place. Production
+semantic execution, Stage 9 generation and later stages remain gated.

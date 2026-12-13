@@ -1,6 +1,8 @@
 # C3 retrieval orchestration and evidence context
 
-**Status** Proposed for owner approval · 2026-12-13
+**Status** Implementation approved and completed for internal review.
+Development qualification is recorded. Held-out scoring awaits owner review.
+[C3 results](c3-results.md) · 2026-12-13
 
 Deliver one read-only Python package for routing a request, resolving
 entities and assembling citation-bearing evidence. Exercise semantic

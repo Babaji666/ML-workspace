@@ -14,6 +14,8 @@ import C3. Schema 5 remains the authoritative store.
 
 A request supplies `fact`, `discovery` or both. The fact lane delegates to
 the existing deterministic pattern vocabulary and scientific checks.
+Source-level access filters withhold aggregate and other derived
+citations whose constituent permissions cannot be established.
 Explicit run or model identities constrain the corresponding evidence.
 Dataset and experiment identities apply their exact scope. Discovery
 uses scoped literal BM25 and preserves channel ordering. No-match,
