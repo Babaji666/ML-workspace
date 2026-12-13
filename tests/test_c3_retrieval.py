@@ -191,6 +191,27 @@ def test_workspace_lexical_exact_entity_and_semantic_refusal(tmp_path):
         index.close()
 
 
+def test_partial_workspace_authorization_cannot_expose_global_aggregates(tmp_path):
+    from ml_workspace.api import create_app
+    from ml_workspace.evidence_search import Index
+    from ml_workspace.service import WorkspaceService
+    from ml_workspace.storage import Workspace
+
+    workspace = Workspace.initialize(tmp_path)
+    create_app(workspace.root)
+    service = WorkspaceService(workspace)
+    denied = "d" * 32
+    with service.database.connect() as db:
+        db.execute("INSERT INTO experiments VALUES (?,?)", (denied, "private experiment"))
+    index = Index(service, lambda: False)
+    try:
+        with workspace_retrieval(service, index, authorize=lambda e: e.id != denied) as source:
+            packet = retrieve(Request(fact="how many experiments"), source)
+            assert packet.decision == "abstain" and not packet.authority
+    finally:
+        index.close()
+
+
 def test_directional_provenance_and_required_scientific_role():
     result, provenance, decoy = map(source, ("evaluation", "acquisition", "membership"))
     authority = Authority([result, provenance, decoy])

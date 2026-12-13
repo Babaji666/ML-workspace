@@ -105,7 +105,10 @@ class WorkspaceRetrieval:
             evidence.workspace != self.workspace
             or identities
             and (evidence.kind, evidence.id) not in identities
-            or not self.authorize(evidence)
+            or (
+                self.authorize is not None
+                and (evidence.kind not in SOURCES or not self.authorize(evidence))
+            )
         ):
             return False
         filters = self._filters(query)
@@ -192,7 +195,12 @@ class WorkspaceRetrieval:
 
 
 @contextmanager
-def workspace_retrieval(service, lexical, *, authorize=lambda _: True, durable_trace=False):
+def workspace_retrieval(service, lexical, *, authorize=None, durable_trace=False):
+    """An optional source filter withholds aggregates and other derived evidence.
+
+    Derived citations may summarize rows that a source-level predicate cannot
+    authorize individually. Full-workspace callers use the default.
+    """
     if lexical.service is not service:
         raise ValueError("Lexical index belongs to another service.")
     with service.database.connect(read_only=True) as db:
