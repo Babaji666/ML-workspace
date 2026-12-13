@@ -19,7 +19,10 @@ def test_relationship_fixture_filters_and_limits():
             Edge(b, a, "evaluation"),
             Edge(a, b, "evaluation"),
         ]
-        resolve = lambda x: (e for e in edges if e.source == x)
+
+        def resolve(x):
+            return (e for e in edges if e.source == x)
+
         expanded = expand(
             [a],
             resolve,
