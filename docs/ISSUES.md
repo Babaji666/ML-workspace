@@ -5,6 +5,11 @@ Earlier status summaries are historical. Later scoped decisions apply.
 
 ## Stage 10 owner activation
 
+The locked C3 comparison confirmed a lexical complementary-evidence
+shortfall and three missing scientific explanations across all modes.
+These findings remain open within Stage 10 qualification.
+[C3 locked results](c1/c3-heldout-results.md)
+
 - **S10-002 — Hybrid added-value gate failed.** The selected hybrid matched
   FP32 across all 24 questions. FP32 scored .732 nDCG@10 and .750 Recall@10,
   with three of five complete sets at 10. Keep hybrid out of production

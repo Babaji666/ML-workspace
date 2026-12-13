@@ -1535,3 +1535,14 @@ cannot score claim-level sufficiency independently of role retrieval
 and omits authoritative and ambiguity evidence from ranked metrics.
 The held-out run receipt remains unused.
 [Contract conflicts and recommendation](c1/c3-heldout-review.md)
+
+### C3 final locked comparison
+
+Evaluator amendment `9d95f13` passed 18 focused development tests
+before the single held-out comparison. FP32 reached four of four
+independent evidence sets by rank 5 and lexical expansion reached one.
+All modes passed the measured refusal, citation and context-budget
+checks. None supplied the three required scientific explanations.
+The bounded retrieval results are ready for review. The claim-level
+explanation and production activation gates remain open.
+[Final locked qualification](c1/c3-heldout-results.md)
