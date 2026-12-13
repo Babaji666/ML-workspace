@@ -1,0 +1,331 @@
+{
+  "corpus_sha256": "fb215f98b05fb791d50dd22d67886339c2078aa6f5497c8a388bc4372e28886a",
+  "reviewer": "Owner-approved evaluation judgments",
+  "provenance": "AI-assisted judgments supplied by the owner and explicitly accepted for evaluation. No independent blind human relevance review is claimed.",
+  "cross_family_grade": 0,
+  "judgments": [
+    {
+      "id": "H01-Q1",
+      "outcome": "retrieve",
+      "grades": {
+        "H01-A": 2,
+        "H01-B": 1,
+        "H01-C": 0,
+        "H01-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H01-Q2",
+      "outcome": "retrieve",
+      "grades": {
+        "H01-A": 2,
+        "H01-B": 1,
+        "H01-C": 0,
+        "H01-D": 0
+      },
+      "roles": {},
+      "notes": "Report recorded external F1 without refitting. Do not infer satisfactory generalization without a defined threshold."
+    },
+    {
+      "id": "H01-Q3",
+      "outcome": "retrieve",
+      "grades": {
+        "H01-A": 2,
+        "H01-B": 2,
+        "H01-C": 0,
+        "H01-D": 0
+      },
+      "roles": {
+        "external evaluation score": [
+          "H01-A"
+        ],
+        "acquisition conditions": [
+          "H01-B"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "H01-Q4",
+      "outcome": "retrieve",
+      "grades": {
+        "H01-A": 1,
+        "H01-B": 2,
+        "H01-C": 0,
+        "H01-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H02-Q1",
+      "outcome": "retrieve",
+      "grades": {
+        "H02-A": 2,
+        "H02-B": 1,
+        "H02-C": 0,
+        "H02-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H02-Q2",
+      "outcome": "retrieve",
+      "grades": {
+        "H02-A": 2,
+        "H02-B": 1,
+        "H02-C": 0,
+        "H02-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H02-Q3",
+      "outcome": "retrieve",
+      "grades": {
+        "H02-A": 2,
+        "H02-B": 2,
+        "H02-C": 0,
+        "H02-D": 0
+      },
+      "roles": {
+        "temporal validation procedure": [
+          "H02-A"
+        ],
+        "snapshot dates": [
+          "H02-B"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "H02-Q4",
+      "outcome": "insufficient_evidence",
+      "grades": {
+        "H02-A": 0,
+        "H02-B": 0,
+        "H02-C": 0,
+        "H02-D": 1
+      },
+      "roles": {},
+      "notes": "Actual August outcomes are unavailable."
+    },
+    {
+      "id": "H03-Q1",
+      "outcome": "retrieve",
+      "grades": {
+        "H03-A": 2,
+        "H03-B": 1,
+        "H03-C": 0,
+        "H03-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H03-Q2",
+      "outcome": "retrieve",
+      "grades": {
+        "H03-A": 2,
+        "H03-B": 1,
+        "H03-C": 0,
+        "H03-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H03-Q3",
+      "outcome": "retrieve",
+      "grades": {
+        "H03-A": 2,
+        "H03-B": 2,
+        "H03-C": 0,
+        "H03-D": 0
+      },
+      "roles": {
+        "class-dependent missingness result": [
+          "H03-A"
+        ],
+        "missing-input representation": [
+          "H03-B"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "H03-Q4",
+      "outcome": "retrieve",
+      "grades": {
+        "H03-A": 1,
+        "H03-B": 2,
+        "H03-C": 0,
+        "H03-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H04-Q1",
+      "outcome": "retrieve",
+      "grades": {
+        "H04-A": 2,
+        "H04-B": 2,
+        "H04-C": 0,
+        "H04-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H04-Q2",
+      "outcome": "retrieve",
+      "grades": {
+        "H04-A": 2,
+        "H04-B": 2,
+        "H04-C": 0,
+        "H04-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H04-Q3",
+      "outcome": "ambiguous",
+      "grades": {
+        "H04-A": 2,
+        "H04-B": 1,
+        "H04-C": 2,
+        "H04-D": 0
+      },
+      "roles": {},
+      "notes": "H04-A and H04-C have identical names but different evaluation populations. Present both matches and request clarification before selecting one."
+    },
+    {
+      "id": "H04-Q4",
+      "outcome": "retrieve",
+      "grades": {
+        "H04-A": 1,
+        "H04-B": 2,
+        "H04-C": 0,
+        "H04-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H05-Q1",
+      "outcome": "retrieve",
+      "grades": {
+        "H05-A": 2,
+        "H05-B": 1,
+        "H05-C": 0,
+        "H05-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H05-Q2",
+      "outcome": "insufficient_evidence",
+      "grades": {
+        "H05-A": 1,
+        "H05-B": 1,
+        "H05-C": 0,
+        "H05-D": 0
+      },
+      "roles": {},
+      "notes": "No recorded calibration direction or confidence-to-outcome values establish overconfidence."
+    },
+    {
+      "id": "H05-Q3",
+      "outcome": "retrieve",
+      "grades": {
+        "H05-A": 2,
+        "H05-B": 2,
+        "H05-C": 0,
+        "H05-D": 0
+      },
+      "roles": {
+        "calibration analysis record": [
+          "H05-A"
+        ],
+        "inspection-label provenance": [
+          "H05-B"
+        ]
+      },
+      "notes": "Locate the analysis record without inventing numerical calibration results."
+    },
+    {
+      "id": "H05-Q4",
+      "outcome": "insufficient_evidence",
+      "grades": {
+        "H05-A": 1,
+        "H05-B": 1,
+        "H05-C": 0,
+        "H05-D": 0
+      },
+      "roles": {},
+      "notes": "Calibration intercept and independent test-snapshot evidence are unavailable."
+    },
+    {
+      "id": "H06-Q1",
+      "outcome": "retrieve",
+      "grades": {
+        "H06-A": 2,
+        "H06-B": 1,
+        "H06-C": 0,
+        "H06-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H06-Q2",
+      "outcome": "retrieve",
+      "grades": {
+        "H06-A": 2,
+        "H06-B": 1,
+        "H06-C": 0,
+        "H06-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    },
+    {
+      "id": "H06-Q3",
+      "outcome": "retrieve",
+      "grades": {
+        "H06-A": 2,
+        "H06-B": 2,
+        "H06-C": 0,
+        "H06-D": 0
+      },
+      "roles": {
+        "feature-removal result": [
+          "H06-A"
+        ],
+        "original predictor configuration": [
+          "H06-B"
+        ]
+      },
+      "notes": ""
+    },
+    {
+      "id": "H06-Q4",
+      "outcome": "retrieve",
+      "grades": {
+        "H06-A": 1,
+        "H06-B": 2,
+        "H06-C": 0,
+        "H06-D": 0
+      },
+      "roles": {},
+      "notes": ""
+    }
+  ]
+}

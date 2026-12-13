@@ -82,6 +82,16 @@ def emit():
     )
 
 
+def validate_evidence_response(decision, evidence, scope, selected=None, assertions=()):
+    """The disposable scorer emits evidence references and decisions only."""
+    if decision not in {"retrieve", "clarify", "abstain"}:
+        raise ValueError("Invalid response decision.")
+    if len(evidence) != len(set(evidence)) or not set(evidence) <= set(scope):
+        raise ValueError("Evidence exceeds the resolved scope.")
+    if selected is not None or assertions:
+        raise ValueError("This evaluator cannot select entities or emit factual assertions.")
+
+
 def freeze(input_path, output_path):
     response = load(input_path)
     data = load(SOURCE)
@@ -107,8 +117,10 @@ def freeze(input_path, output_path):
             raise ValueError(f"No direct evidence specified for {q['id']}")
         if outcome == "retrieve" and expected[q["id"]] == "complementary" and len(roles) < 2:
             raise ValueError(f"Review at least two independent evidence roles for {q['id']}")
-        if outcome != "retrieve" and (roles or any(grades.values())):
-            raise ValueError(f"Abstention has retrieval judgments for {q['id']}")
+        if q.get("assertions") or q.get("selected_id") is not None:
+            raise ValueError(f"Factual assertions or entity selections are invalid for {q['id']}")
+        if outcome != "retrieve" and roles:
+            raise ValueError(f"Abstention cannot require complete factual evidence for {q['id']}")
         if any(
             not role.strip()
             or not ids
