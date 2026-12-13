@@ -24,6 +24,9 @@ Earlier status summaries are historical. Later scoped decisions apply.
   recovery. Keep production embedding execution disabled.
   C2 qualified the sidecar and a disposable FP32 replay. It leaves all
   three activation prerequisites open.
+  OS-cold latency, mostly cache-miss incremental updates and interactive
+  retrieval at 100,000 documents remain unqualified. The controlled
+  expansion pilot leaves general retrieval quality open.
   [C2 boundaries](c1/c2-plan.md#activation-boundary) · [Results](c1/c2-results.md)
 
 - **S10-001 — Stale managed launcher record blocks restart.** Open. After an

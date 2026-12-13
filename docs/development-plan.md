@@ -143,7 +143,9 @@ Start with validation prediction evidence for the two supported Wine recipes, in
   Production semantic retrieval requires enforceable filesystem and egress
   boundaries and shared Training Studio admission. C3, generated answers,
   production embedding runtime selection and analyst execution require
-  separate approval. [C2 contracts](c1/c2-contract.md).
+  separate approval. The owner accepted the C2 internal scope. The C3
+  proposal covers read-only orchestration and evidence packets.
+  [C2 contracts](c1/c2-contract.md) · [C3 proposal](c1/c3-plan.md)
 
 ### Stage 11 — LLM Fine-Tuning Studio (PEFT, proposed)
 

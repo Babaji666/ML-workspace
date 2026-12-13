@@ -1500,6 +1500,14 @@ retrieval and update times. The Python and Chromium suites, focused final
 regressions and disposable rollback are documented in the
 [qualification report](c1/c2-results.md). All 35 issue records are retained.
 
+The owner accepted this internal infrastructure scope at `3344fa9` and
+`dc31507`. The verified wheel, its rollback receipt and measurements are
+retained under `.cache/c2/`. Cold sessions used a loaded encoder and
+uncontrolled OS caches. The 100-change primary workload encoded only four
+new vectors. The pre-response-ID stress replay does not establish interactive
+performance, and the controlled relationship fixtures do not establish
+independently reviewed ranking quality. The C1 hybrid gate remains failed.
+
 Port 8010 remains at `0101612`. Stage 9 and production semantic retrieval
-remain gated. Review C2 before production runtime selection or later
-packages. [Internal contracts](c1/c2-contract.md)
+remain gated. [Internal contracts](c1/c2-contract.md) ·
+[C3 proposal awaiting approval](c1/c3-plan.md)
