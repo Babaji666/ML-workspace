@@ -106,3 +106,21 @@ Invoke-RestMethod http://127.0.0.1:8010/api/v1/build
 
 Confirm commit `9205ff2`, matched verification and schema 5.
 The rollback uses the same owner workspace.
+
+## Global search toolbar activation
+
+The managed launcher refreshed port 8010 to verified wheel `0101612`.
+All 13 served files matched and every owner database table fingerprint stayed
+the same. Schema 5 and storage integrity passed. Live Chromium verified the
+toolbar trigger, Ctrl+K, Escape, focus restoration and Workspace Intelligence.
+The owner Laboratory reported generation disabled. A disposable wheel
+rehearsal also exercised direct rejection with inherited qualification settings.
+Evidence is under `.cache/toolbar/`.
+
+The retained rollback runtime is `4881089`. From the Stage 7 checkout:
+
+```powershell
+& .\scripts\Start-OwnerReview.ps1 -Action Refresh `
+    -Runtime '.cache/stage10/wheel-release/runtime' `
+    -RollbackRuntime '.cache/toolbar/wheel/runtime'
+```
