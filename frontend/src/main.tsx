@@ -1,14 +1,13 @@
 import { BuildInformation, useBuildInformation } from "./BuildInformation";
 import { wrapFocus } from "./focus";
 import "@fontsource-variable/dm-sans/wght.css";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { TrainingStudio } from "./TrainingStudio";
 import { LLMLaboratory } from "./LLMLaboratory";
 import { ModelRegistry } from "./ModelRegistry";
 import { Catalog } from "./Catalog";
 import { Explorer } from "./Explorer";
-import { Help } from "./Help";
 import { Comparison } from "./runs/Comparison";
 import { runTab, shortId } from "./runs/presentation";
 import { RunDetail } from "./runs/RunDetail";
@@ -21,6 +20,10 @@ import "./theme.css";
 import "./style.css";
 import "./workbench.css";
 import "./intelligence.css";
+
+const Help = lazy(() =>
+  import("./Help").then(({ Help }) => ({ default: Help })),
+);
 
 const sections = [
   { id: "runs", label: "Run explorer", icon: "telescope" },
@@ -451,13 +454,17 @@ function Dashboard() {
               revision={revision}
             />
           ) : section === "help" || section === "qa" ? (
-            <Help
-              key={section + qs}
-              qa={section === "qa"}
-              params={params}
-              overview={overview.data}
-              revision={revision}
-            />
+            <Suspense
+              fallback={<p role="status">Opening workspace resources…</p>}
+            >
+              <Help
+                key={section + qs}
+                qa={section === "qa"}
+                params={params}
+                overview={overview.data}
+                revision={revision}
+              />
+            </Suspense>
           ) : (
             <section className="panel empty-state">
               <h1>Page unavailable</h1>
