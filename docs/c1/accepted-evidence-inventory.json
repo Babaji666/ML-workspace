@@ -1,0 +1,192 @@
+[
+  {
+    "path": "docs/c1/acquisition.json",
+    "bytes": 16083,
+    "sha256": "7c091b53713f333a0338d0cb64411ef1b376b735c91ee6bdb68a3f4eb2982dc0"
+  },
+  {
+    "path": "docs/c1/corpus.json",
+    "bytes": 59616,
+    "sha256": "7936ae3f968505ed5a5b7e1b27ae8fba948e5f935856d875cd3fb77643f34013"
+  },
+  {
+    "path": "docs/c1/protocol.md",
+    "bytes": 2090,
+    "sha256": "1b3d9b9363d225c627807845e5e856537a5be6c29f49aeef915907adaa8003a5"
+  },
+  {
+    "path": "docs/c1/results.md",
+    "bytes": 5902,
+    "sha256": "3ed7b8052d99e5fca82d7c1ce691a015a50437e6644e3b3d8d3b6c89c27a0b4e"
+  },
+  {
+    "path": "docs/c1/supplement-review.json",
+    "bytes": 28037,
+    "sha256": "fb215f98b05fb791d50dd22d67886339c2078aa6f5497c8a388bc4372e28886a"
+  },
+  {
+    "path": "docs/c1/approved-judgments.json",
+    "bytes": 6619,
+    "sha256": "e0b2d85e46fff06f6f360cd4be0289c8167b5c8341f97272de446188eb7c5825"
+  },
+  {
+    "path": "docs/c1/judgments.lock.json",
+    "bytes": 6619,
+    "sha256": "7093e4372f5d2d9f4dfe3d69e4551779845e4e83e1c9de2c8278bf3ded52261b"
+  },
+  {
+    "path": "docs/c1/selection.lock.json",
+    "bytes": 5140,
+    "sha256": "78d277eef648ff73b1597cc649c04417d2051d6a51731866d316c736f26d5ece"
+  },
+  {
+    "path": "docs/c1/supplement-results.md",
+    "bytes": 6507,
+    "sha256": "818c4392a7a51b7b663ad25eba4219808b93a4e58c6a53a95eeb52b0e4fea9c7"
+  },
+  {
+    "path": "docs/c1/supplement-resource-results.md",
+    "bytes": 4920,
+    "sha256": "406ee9b9e6145943643b49d039bf15a3d72bc52f16407345e67a27a7d6f4b980"
+  },
+  {
+    "path": ".cache/c1/cancel.json",
+    "bytes": 175,
+    "sha256": "16a7b9132375f3fadecc34040a0c3d7b262f998d2690861c8477017f8aedcf7a"
+  },
+  {
+    "path": ".cache/c1/development.json",
+    "bytes": 207757,
+    "sha256": "a19b2de7146f2f7d452defa9bae1f084d36eb0f8f2151809a6ed9db97c566374"
+  },
+  {
+    "path": ".cache/c1/held-out.json",
+    "bytes": 205493,
+    "sha256": "8959ae6ef8e4fa568788b197b6d75999e0bbb95b51b562936fd00c7bf9309a80"
+  },
+  {
+    "path": ".cache/c1/runtime-only.json",
+    "bytes": 207141,
+    "sha256": "e0451856ce508a63cb4dfe5c5abf137c8d82a31cc9bf84e746d5dda19871b067"
+  },
+  {
+    "path": ".cache/c1/supplement-holdout.json",
+    "bytes": 136770,
+    "sha256": "733d2897fb2683d3af889d3845d0623df6f31293b06ed8a82eb1f3d857bbfaa6"
+  },
+  {
+    "path": ".cache/c1/supplement-holdout.receipt.json",
+    "bytes": 183,
+    "sha256": "834b41952ef0ca863d4218cb79c92b4d0feb3e768820caa603739ebd1e5bdd1c"
+  },
+  {
+    "path": ".cache/c1/vector-fp16-development.json",
+    "bytes": 205721,
+    "sha256": "7b7100f7941d4dbedf96d87dd5d1d93db1e91dc68e68965ec61cbacfbac936cf"
+  },
+  {
+    "path": ".cache/c1/vector-int8-development.json",
+    "bytes": 205687,
+    "sha256": "e26537455d693ab89836f5b2e3fe6861a44189ff474ba04c9bf8b1b67818898f"
+  },
+  {
+    "path": ".cache/c1/weights-development.json",
+    "bytes": 205748,
+    "sha256": "d6a31fd0543907d499a6d6f52d9f2c0302dacef248b1d042ecddd85c4a363a0c"
+  },
+  {
+    "path": ".cache/c1/resource-matched/1-fp32/boundary.json",
+    "bytes": 419,
+    "sha256": "be6ddd20b787e8290539de7bcfebf0a616b0b8a9a595ecc8e8a6f26c961e9110"
+  },
+  {
+    "path": ".cache/c1/resource-matched/1-fp32/result.json",
+    "bytes": 1464,
+    "sha256": "f8bd08e14126f8030b8670b2781dcc16f6ef4ae16a2fc037bf20c7b40d15a104"
+  },
+  {
+    "path": ".cache/c1/resource-matched/2-int8/boundary.json",
+    "bytes": 402,
+    "sha256": "666431a0e7ddadb42af7c4b60f0461f938a9be22ca9216c9d5b1d9324c02e43c"
+  },
+  {
+    "path": ".cache/c1/resource-matched/2-int8/result.json",
+    "bytes": 1581,
+    "sha256": "85e4f4e90df316ad13aae80e3342f4a06c609c185537793f6a46bfeaa3536973"
+  },
+  {
+    "path": ".cache/c1/resource-matched/3-int8/boundary.json",
+    "bytes": 414,
+    "sha256": "7f21ebdc17f4f536def3dce26f9ae49964acd56e318ed500a96876d0c6f7596f"
+  },
+  {
+    "path": ".cache/c1/resource-matched/3-int8/result.json",
+    "bytes": 1687,
+    "sha256": "89ecd365c81494d17289b50d944f10eceecf20a4c60e901e72b4544518d3e6c2"
+  },
+  {
+    "path": ".cache/c1/resource-matched/4-fp32/boundary.json",
+    "bytes": 413,
+    "sha256": "0bd5eb3dca0d28e2b4abdacaa29822cad000c4e330da91576e756f1542343217"
+  },
+  {
+    "path": ".cache/c1/resource-matched/4-fp32/result.json",
+    "bytes": 1526,
+    "sha256": "4afcdbdf87a509ccb524276887a312b760aecdebde62dff08bffa821d5a8ab61"
+  },
+  {
+    "path": ".cache/c1/resource-matched/cancel/boundary.json",
+    "bytes": 427,
+    "sha256": "997556de40b901b8db8fada752b1482a98a0b219a442bb6d759da4aea87b0ffb"
+  },
+  {
+    "path": ".cache/c1/resource-matched/cancel/tree.json",
+    "bytes": 86,
+    "sha256": "648459853d92a2eddde52f3e1574366dc6222793b45158c6df167de000500ef7"
+  },
+  {
+    "path": ".cache/c1/resource-matched/crash/tree.json",
+    "bytes": 86,
+    "sha256": "2cd5275e19ea8bf401d610d55865e6ddb471948914fc0b4dd78599f0786e1120"
+  },
+  {
+    "path": ".cache/c1/resource-matched/crash-confirmed/tree.json",
+    "bytes": 150,
+    "sha256": "dc7f0063f0ad24517c9307c994b29e155163e255226a8174a79e3afb0cbb0546"
+  },
+  {
+    "path": ".cache/c1/resource-matched/crash-result.json",
+    "bytes": 74,
+    "sha256": "cf9d6745331f2700b8176cf66400afa63c8e15a1f87f2efb2932f6e5934e6203"
+  },
+  {
+    "path": ".cache/c1/resource-matched/ledger-checkpoint/boundary.json",
+    "bytes": 427,
+    "sha256": "16226202f911b85942fc2aadf9f0a07a7e8ca88ca738aacdd7d5bb54c5746185"
+  },
+  {
+    "path": ".cache/c1/resource-matched/ledger-checkpoint/tree.json",
+    "bytes": 149,
+    "sha256": "25a992597ee6d6a1dec02dfa9c0d13db285f57c9b94321d242bf49a098e725e9"
+  },
+  {
+    "path": ".cache/c1/resource-matched/ledger-resume/boundary.json",
+    "bytes": 415,
+    "sha256": "9c043af49bd2cef2cb5d03796175085f9de3eea5686e9f22235ca2022bfb1125"
+  },
+  {
+    "path": ".cache/c1/resource-matched/ledger-resume/recovery.json",
+    "bytes": 64,
+    "sha256": "460bcbbe5505f57da8b3b45234ae022d4cd8e3c27bafc10d4c7406beb8394d68"
+  },
+  {
+    "path": ".cache/c1/resource-matched/memory-limit/boundary.json",
+    "bytes": 413,
+    "sha256": "d2487b46a99ca0bf368e7ba0059fe956ff2653c361e35fa3b361819c4218d327"
+  },
+  {
+    "path": ".cache/c1/resource-matched/memory-limit/limit.json",
+    "bytes": 29,
+    "sha256": "b4b24829eda1b1e7ea9452f31c5a3c2aaf717dcba6f6bbb4204949418f540a73"
+  }
+]

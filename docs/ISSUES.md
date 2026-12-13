@@ -1,9 +1,28 @@
 # ML Workspace issue register
 
-All 31 prior records remain below. The launcher recovery issue brings the total to 32.
+All 32 prior records remain below. Three C1 findings bring the total to 35.
 Earlier status summaries are historical. Later scoped decisions apply.
 
 ## Stage 10 owner activation
+
+- **S10-002 — Hybrid added-value gate failed.** The selected hybrid matched
+  FP32 across all 24 questions. FP32 scored .732 nDCG@10 and .750 Recall@10,
+  with three of five complete sets at 10. Keep hybrid out of production
+  defaults. Any later proposal must clear the recorded added-value gate
+  on fresh, frozen evidence. [C1 results](c1/supplement-results.md)
+- **S10-003 — INT8 changes embeddings across batch shapes.** The
+  singleton-to-mixed-batch maximum component delta was 0.02262. Retain
+  FP32. Requiring repeatable resource gain does not waive numerical
+  integrity or held-out retrieval qualification.
+  [Resource results](c1/supplement-resource-results.md)
+- **S10-004 — Embedding runtime activation prerequisites remain open.**
+  The disposable worker could read a synthetic file outside its assigned
+  directory. Native egress and shared Training Studio admission remain
+  independently unqualified. Require demonstrated least-privilege
+  filesystem denial, descendant and brokered egress containment, and
+  bidirectional admission with confirmed process-tree exit and durable
+  recovery. Keep production embedding execution disabled.
+  [C2 boundaries](c1/c2-plan.md#activation-boundary)
 
 - **S10-001 — Stale managed launcher record blocks restart.** Open. After an
   abrupt exit leaves `active.json` without its managed listener, Start refuses

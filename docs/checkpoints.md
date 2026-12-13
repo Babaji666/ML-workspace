@@ -1475,3 +1475,15 @@ The Registry's existing 15 ms target remains open. Search above the approved
 dashboard awaits explicit review. The separate Stage 9 generation gates
 remain closed. [Qualification results](intelligence-qualification.md#candidate-results--2026-12-13)
 and [API and storage contract](api.md#workspace-intelligence).
+
+## Stage 10 C1 research closure
+
+The owner accepted `f6bcc7f` and `ff0069c` within their demonstrated scope.
+FP32 is the reference at .732 nDCG@10, .750 Recall@10 and three of five
+complete sets at rank 10. The hybrid tied FP32 exactly and failed its
+added-value gate. INT8 remains experimental. Embedding filesystem
+isolation, native egress and shared admission remain open.
+The AI-assisted owner-approved judgments and frozen results are intact.
+See the [evidence inventory](c1/accepted-evidence-inventory.json),
+[issue register](ISSUES.md#stage-10-owner-activation) and
+[read-only C2 proposal](c1/c2-plan.md). No production code was changed.
