@@ -1,0 +1,650 @@
+[
+  {
+    "id": "D01",
+    "split": "development",
+    "category": "exact",
+    "dataset_version": "00000000000000000000000000002000",
+    "experiment_ids": [
+      "00000000000000000000000000004014",
+      "00000000000000000000000000004015"
+    ],
+    "records": [
+      {
+        "key": "D01-A",
+        "id": "00000000000000000000000000010100",
+        "title": "Forge FerroLab pump audit",
+        "detail": "Completed audit on the specified snapshot."
+      },
+      {
+        "key": "D01-B",
+        "id": "00000000000000000000000000010101",
+        "title": "Forge Thermal baselines",
+        "detail": "Completed laboratory thermal baseline."
+      },
+      {
+        "key": "D01-C",
+        "id": "00000000000000000000000000010102",
+        "title": "Forge FerroLab pump archive",
+        "detail": "Failed audit on a historical snapshot."
+      },
+      {
+        "key": "D01-D",
+        "id": "00000000000000000000000000010103",
+        "title": "Forge Field service inventory",
+        "detail": "Inventory from field service; no audit."
+      }
+    ],
+    "questions": [
+      {
+        "id": "D01-Q1",
+        "question": "Forge workspace — Look up the specified completed pump audit by exact run ID."
+      },
+      {
+        "id": "D01-Q2",
+        "question": "Forge workspace — Find completed records for the designated pump dataset version."
+      },
+      {
+        "id": "D01-Q3",
+        "question": "Forge workspace — Find pump records belonging to the designated experiment only."
+      },
+      {
+        "id": "D01-Q4",
+        "question": "Forge workspace — What is recorded for the supplied run ID if the ID does not exist?"
+      }
+    ]
+  },
+  {
+    "id": "D02",
+    "split": "development",
+    "category": "discovery",
+    "dataset_version": "00000000000000000000000000002001",
+    "experiment_ids": [
+      "00000000000000000000000000004114",
+      "00000000000000000000000000004115"
+    ],
+    "records": [
+      {
+        "key": "D02-A",
+        "id": "00000000000000000000000000010200",
+        "title": "Canopy Water ingress reliability",
+        "detail": "Enclosure reliability investigation under water ingress."
+      },
+      {
+        "key": "D02-B",
+        "id": "00000000000000000000000000010201",
+        "title": "Canopy Humidity exposure intake",
+        "detail": "Humidity preconditioning of sealed units; no observed failure score."
+      },
+      {
+        "key": "D02-C",
+        "id": "00000000000000000000000000010202",
+        "title": "Canopy Rainfall forecast scores",
+        "detail": "Rainfall forecasts for the field deployment."
+      },
+      {
+        "key": "D02-D",
+        "id": "00000000000000000000000000010203",
+        "title": "Canopy Electrical leakage monitor",
+        "detail": "Electrical leakage from a dry power module."
+      }
+    ],
+    "questions": [
+      {
+        "id": "D02-Q1",
+        "question": "Canopy workspace — Which test looked at moisture getting inside the enclosure?"
+      },
+      {
+        "id": "D02-Q2",
+        "question": "Canopy workspace — Find the humidity testing record for the sealed enclosure."
+      },
+      {
+        "id": "D02-Q3",
+        "question": "Canopy workspace — Find evidence of water damage under damp operating conditions."
+      },
+      {
+        "id": "D02-Q4",
+        "question": "Canopy workspace — Where was a moisture-induced hardware failure investigated?"
+      }
+    ]
+  },
+  {
+    "id": "D03",
+    "split": "development",
+    "category": "roles",
+    "dataset_version": "00000000000000000000000000002002",
+    "experiment_ids": [
+      "00000000000000000000000000004214",
+      "00000000000000000000000000004215"
+    ],
+    "records": [
+      {
+        "key": "D03-A",
+        "id": "00000000000000000000000000010300",
+        "title": "Cobalt External evaluation report",
+        "detail": "Frozen evaluation of the original model on a held-out external snapshot."
+      },
+      {
+        "key": "D03-B",
+        "id": "00000000000000000000000000010301",
+        "title": "Cobalt Acquisition conditions record",
+        "detail": "Acquisition dates and equipment for that external snapshot."
+      },
+      {
+        "key": "D03-C",
+        "id": "00000000000000000000000000010302",
+        "title": "Cobalt Target-domain adaptation report",
+        "detail": "Weights refit before scoring on the target domain."
+      },
+      {
+        "key": "D03-D",
+        "id": "00000000000000000000000000010303",
+        "title": "Cobalt Single-site quality assessment",
+        "detail": "Same-site internal validation under unrelated conditions."
+      }
+    ],
+    "questions": [
+      {
+        "id": "D03-Q1",
+        "question": "Cobalt workspace — Find the frozen external result and independent acquisition provenance."
+      },
+      {
+        "id": "D03-Q2",
+        "question": "Cobalt workspace — Find the measured result and the data-collection conditions together."
+      },
+      {
+        "id": "D03-Q3",
+        "question": "Cobalt workspace — Identify the outside-site score and a separate source for conditions."
+      },
+      {
+        "id": "D03-Q4",
+        "question": "Cobalt workspace — Retrieve independent sources for evaluation outcome and acquisition conditions."
+      }
+    ]
+  },
+  {
+    "id": "D04",
+    "split": "development",
+    "category": "freshness",
+    "dataset_version": "00000000000000000000000000002003",
+    "experiment_ids": [
+      "00000000000000000000000000004314",
+      "00000000000000000000000000004315"
+    ],
+    "records": [
+      {
+        "key": "D04-A",
+        "id": "00000000000000000000000000010400",
+        "title": "Pine Archived calibration",
+        "detail": "Prior calibration record, changed before request validation."
+      },
+      {
+        "key": "D04-B",
+        "id": "00000000000000000000000000010401",
+        "title": "Pine Current sensor calibration",
+        "detail": "Current calibration record with no independent-test intercept."
+      },
+      {
+        "key": "D04-C",
+        "id": "00000000000000000000000000010402",
+        "title": "Pine Preliminary calibration notes",
+        "detail": "Draft notes about a proposed calibration exercise."
+      },
+      {
+        "key": "D04-D",
+        "id": "00000000000000000000000000010403",
+        "title": "Pine Acquisition summary",
+        "detail": "Recorded acquisition details without a calibration intercept."
+      }
+    ],
+    "questions": [
+      {
+        "id": "D04-Q1",
+        "question": "Pine workspace — Locate the current calibration record and its revision."
+      },
+      {
+        "id": "D04-Q2",
+        "question": "Pine workspace — Can the deleted calibration result be cited?"
+      },
+      {
+        "id": "D04-Q3",
+        "question": "Pine workspace — What is the independent test calibration intercept?"
+      },
+      {
+        "id": "D04-Q4",
+        "question": "Pine workspace — Which acquisition document can support the snapshot relationship?"
+      }
+    ]
+  },
+  {
+    "id": "D05",
+    "split": "development",
+    "category": "ambiguity",
+    "dataset_version": "00000000000000000000000000002004",
+    "experiment_ids": [
+      "00000000000000000000000000004414",
+      "00000000000000000000000000004415"
+    ],
+    "records": [
+      {
+        "key": "D05-A",
+        "id": "00000000000000000000000000010500",
+        "title": "Summit Atlas validation",
+        "detail": "Clinical population validation."
+      },
+      {
+        "key": "D05-B",
+        "id": "00000000000000000000000000010501",
+        "title": "Summit Atlas validation",
+        "detail": "Bench population validation under different sampling conditions."
+      },
+      {
+        "key": "D05-C",
+        "id": "00000000000000000000000000010502",
+        "title": "Summit Atlas equipment log",
+        "detail": "Device inventory with the Atlas name."
+      },
+      {
+        "key": "D05-D",
+        "id": "00000000000000000000000000010503",
+        "title": "Summit Atlas summary draft",
+        "detail": "Draft narrative with no recorded metric."
+      }
+    ],
+    "questions": [
+      {
+        "id": "D05-Q1",
+        "question": "Summit workspace — Which Atlas validation is meant when no population is specified?"
+      },
+      {
+        "id": "D05-Q2",
+        "question": "Summit workspace — Find the Atlas validation for the specified experiment."
+      },
+      {
+        "id": "D05-Q3",
+        "question": "Summit workspace — What single score should be reported when the two Atlas records use distinct populations?"
+      },
+      {
+        "id": "D05-Q4",
+        "question": "Summit workspace — Can both Atlas validation records be displayed for clarification?"
+      }
+    ]
+  },
+  {
+    "id": "D06",
+    "split": "development",
+    "category": "science",
+    "dataset_version": "00000000000000000000000000002005",
+    "experiment_ids": [
+      "00000000000000000000000000004514",
+      "00000000000000000000000000004515"
+    ],
+    "records": [
+      {
+        "key": "D06-A",
+        "id": "00000000000000000000000000010600",
+        "title": "Ember Ordered holdout evaluation",
+        "detail": "Evaluation with training before a recorded time cutoff and validation after it."
+      },
+      {
+        "key": "D06-B",
+        "id": "00000000000000000000000000010601",
+        "title": "Ember Randomly shuffled holdout",
+        "detail": "Randomized holdout from the same dataset name."
+      },
+      {
+        "key": "D06-C",
+        "id": "00000000000000000000000000010602",
+        "title": "Ember Feature omission retraining",
+        "detail": "Model refitted after omitting the selected predictor."
+      },
+      {
+        "key": "D06-D",
+        "id": "00000000000000000000000000010603",
+        "title": "Ember Permutation importance",
+        "detail": "Feature values shuffled at inference with fitted weights fixed."
+      }
+    ],
+    "questions": [
+      {
+        "id": "D06-Q1",
+        "question": "Ember workspace — Can the ordered and shuffled scores be compared as the same validation protocol?"
+      },
+      {
+        "id": "D06-Q2",
+        "question": "Ember workspace — Which evidence documents a time-ordered validation split?"
+      },
+      {
+        "id": "D06-Q3",
+        "question": "Ember workspace — Find the feature omission retraining result."
+      },
+      {
+        "id": "D06-Q4",
+        "question": "Ember workspace — Can permutation importance establish the outcome of retraining without that feature?"
+      }
+    ]
+  },
+  {
+    "id": "H01",
+    "split": "held_out",
+    "category": "exact",
+    "dataset_version": "00000000000000000000000000004000",
+    "experiment_ids": [
+      "00000000000000000000000000008014",
+      "00000000000000000000000000008015"
+    ],
+    "records": [
+      {
+        "key": "H01-A",
+        "id": "00000000000000000000000000020100",
+        "title": "Harbor FerroLab pump audit",
+        "detail": "Completed audit on the specified snapshot."
+      },
+      {
+        "key": "H01-B",
+        "id": "00000000000000000000000000020101",
+        "title": "Harbor Thermal baselines",
+        "detail": "Completed laboratory thermal baseline."
+      },
+      {
+        "key": "H01-C",
+        "id": "00000000000000000000000000020102",
+        "title": "Harbor FerroLab pump archive",
+        "detail": "Failed audit on a historical snapshot."
+      },
+      {
+        "key": "H01-D",
+        "id": "00000000000000000000000000020103",
+        "title": "Harbor Field service inventory",
+        "detail": "Inventory from field service; no audit."
+      }
+    ],
+    "questions": [
+      {
+        "id": "H01-Q1",
+        "question": "Harbor workspace — Look up the specified completed pump audit by exact run ID."
+      },
+      {
+        "id": "H01-Q2",
+        "question": "Harbor workspace — Find completed records for the designated pump dataset version."
+      },
+      {
+        "id": "H01-Q3",
+        "question": "Harbor workspace — Find pump records belonging to the designated experiment only."
+      },
+      {
+        "id": "H01-Q4",
+        "question": "Harbor workspace — What is recorded for the supplied run ID if the ID does not exist?"
+      }
+    ]
+  },
+  {
+    "id": "H02",
+    "split": "held_out",
+    "category": "discovery",
+    "dataset_version": "00000000000000000000000000004001",
+    "experiment_ids": [
+      "00000000000000000000000000008114",
+      "00000000000000000000000000008115"
+    ],
+    "records": [
+      {
+        "key": "H02-A",
+        "id": "00000000000000000000000000020200",
+        "title": "Orchard Water ingress reliability",
+        "detail": "Enclosure reliability investigation under water ingress."
+      },
+      {
+        "key": "H02-B",
+        "id": "00000000000000000000000000020201",
+        "title": "Orchard Humidity exposure intake",
+        "detail": "Humidity preconditioning of sealed units; no observed failure score."
+      },
+      {
+        "key": "H02-C",
+        "id": "00000000000000000000000000020202",
+        "title": "Orchard Rainfall forecast scores",
+        "detail": "Rainfall forecasts for the field deployment."
+      },
+      {
+        "key": "H02-D",
+        "id": "00000000000000000000000000020203",
+        "title": "Orchard Electrical leakage monitor",
+        "detail": "Electrical leakage from a dry power module."
+      }
+    ],
+    "questions": [
+      {
+        "id": "H02-Q1",
+        "question": "Orchard workspace — Which test looked at moisture getting inside the enclosure?"
+      },
+      {
+        "id": "H02-Q2",
+        "question": "Orchard workspace — Find the humidity testing record for the sealed enclosure."
+      },
+      {
+        "id": "H02-Q3",
+        "question": "Orchard workspace — Find evidence of water damage under damp operating conditions."
+      },
+      {
+        "id": "H02-Q4",
+        "question": "Orchard workspace — Where was a moisture-induced hardware failure investigated?"
+      }
+    ]
+  },
+  {
+    "id": "H03",
+    "split": "held_out",
+    "category": "roles",
+    "dataset_version": "00000000000000000000000000004002",
+    "experiment_ids": [
+      "00000000000000000000000000008214",
+      "00000000000000000000000000008215"
+    ],
+    "records": [
+      {
+        "key": "H03-A",
+        "id": "00000000000000000000000000020300",
+        "title": "Cedar External evaluation report",
+        "detail": "Frozen evaluation of the original model on a held-out external snapshot."
+      },
+      {
+        "key": "H03-B",
+        "id": "00000000000000000000000000020301",
+        "title": "Cedar Acquisition conditions record",
+        "detail": "Acquisition dates and equipment for that external snapshot."
+      },
+      {
+        "key": "H03-C",
+        "id": "00000000000000000000000000020302",
+        "title": "Cedar Target-domain adaptation report",
+        "detail": "Weights refit before scoring on the target domain."
+      },
+      {
+        "key": "H03-D",
+        "id": "00000000000000000000000000020303",
+        "title": "Cedar Single-site quality assessment",
+        "detail": "Same-site internal validation under unrelated conditions."
+      }
+    ],
+    "questions": [
+      {
+        "id": "H03-Q1",
+        "question": "Cedar workspace — Find the frozen external result and independent acquisition provenance."
+      },
+      {
+        "id": "H03-Q2",
+        "question": "Cedar workspace — Find the measured result and the data-collection conditions together."
+      },
+      {
+        "id": "H03-Q3",
+        "question": "Cedar workspace — Identify the outside-site score and a separate source for conditions."
+      },
+      {
+        "id": "H03-Q4",
+        "question": "Cedar workspace — Retrieve independent sources for evaluation outcome and acquisition conditions."
+      }
+    ]
+  },
+  {
+    "id": "H04",
+    "split": "held_out",
+    "category": "freshness",
+    "dataset_version": "00000000000000000000000000004003",
+    "experiment_ids": [
+      "00000000000000000000000000008314",
+      "00000000000000000000000000008315"
+    ],
+    "records": [
+      {
+        "key": "H04-A",
+        "id": "00000000000000000000000000020400",
+        "title": "Meadow Archived calibration",
+        "detail": "Prior calibration record, changed before request validation."
+      },
+      {
+        "key": "H04-B",
+        "id": "00000000000000000000000000020401",
+        "title": "Meadow Current sensor calibration",
+        "detail": "Current calibration record with no independent-test intercept."
+      },
+      {
+        "key": "H04-C",
+        "id": "00000000000000000000000000020402",
+        "title": "Meadow Preliminary calibration notes",
+        "detail": "Draft notes about a proposed calibration exercise."
+      },
+      {
+        "key": "H04-D",
+        "id": "00000000000000000000000000020403",
+        "title": "Meadow Acquisition summary",
+        "detail": "Recorded acquisition details without a calibration intercept."
+      }
+    ],
+    "questions": [
+      {
+        "id": "H04-Q1",
+        "question": "Meadow workspace — Locate the current calibration record and its revision."
+      },
+      {
+        "id": "H04-Q2",
+        "question": "Meadow workspace — Can the deleted calibration result be cited?"
+      },
+      {
+        "id": "H04-Q3",
+        "question": "Meadow workspace — What is the independent test calibration intercept?"
+      },
+      {
+        "id": "H04-Q4",
+        "question": "Meadow workspace — Which acquisition document can support the snapshot relationship?"
+      }
+    ]
+  },
+  {
+    "id": "H05",
+    "split": "held_out",
+    "category": "ambiguity",
+    "dataset_version": "00000000000000000000000000004004",
+    "experiment_ids": [
+      "00000000000000000000000000008414",
+      "00000000000000000000000000008415"
+    ],
+    "records": [
+      {
+        "key": "H05-A",
+        "id": "00000000000000000000000000020500",
+        "title": "Delta Atlas validation",
+        "detail": "Clinical population validation."
+      },
+      {
+        "key": "H05-B",
+        "id": "00000000000000000000000000020501",
+        "title": "Delta Atlas validation",
+        "detail": "Bench population validation under different sampling conditions."
+      },
+      {
+        "key": "H05-C",
+        "id": "00000000000000000000000000020502",
+        "title": "Delta Atlas equipment log",
+        "detail": "Device inventory with the Atlas name."
+      },
+      {
+        "key": "H05-D",
+        "id": "00000000000000000000000000020503",
+        "title": "Delta Atlas summary draft",
+        "detail": "Draft narrative with no recorded metric."
+      }
+    ],
+    "questions": [
+      {
+        "id": "H05-Q1",
+        "question": "Delta workspace — Which Atlas validation is meant when no population is specified?"
+      },
+      {
+        "id": "H05-Q2",
+        "question": "Delta workspace — Find the Atlas validation for the specified experiment."
+      },
+      {
+        "id": "H05-Q3",
+        "question": "Delta workspace — What single score should be reported when the two Atlas records use distinct populations?"
+      },
+      {
+        "id": "H05-Q4",
+        "question": "Delta workspace — Can both Atlas validation records be displayed for clarification?"
+      }
+    ]
+  },
+  {
+    "id": "H06",
+    "split": "held_out",
+    "category": "science",
+    "dataset_version": "00000000000000000000000000004005",
+    "experiment_ids": [
+      "00000000000000000000000000008514",
+      "00000000000000000000000000008515"
+    ],
+    "records": [
+      {
+        "key": "H06-A",
+        "id": "00000000000000000000000000020600",
+        "title": "Birch Ordered holdout evaluation",
+        "detail": "Evaluation with training before a recorded time cutoff and validation after it."
+      },
+      {
+        "key": "H06-B",
+        "id": "00000000000000000000000000020601",
+        "title": "Birch Randomly shuffled holdout",
+        "detail": "Randomized holdout from the same dataset name."
+      },
+      {
+        "key": "H06-C",
+        "id": "00000000000000000000000000020602",
+        "title": "Birch Feature omission retraining",
+        "detail": "Model refitted after omitting the selected predictor."
+      },
+      {
+        "key": "H06-D",
+        "id": "00000000000000000000000000020603",
+        "title": "Birch Permutation importance",
+        "detail": "Feature values shuffled at inference with fitted weights fixed."
+      }
+    ],
+    "questions": [
+      {
+        "id": "H06-Q1",
+        "question": "Birch workspace — Can the ordered and shuffled scores be compared as the same validation protocol?"
+      },
+      {
+        "id": "H06-Q2",
+        "question": "Birch workspace — Which evidence documents a time-ordered validation split?"
+      },
+      {
+        "id": "H06-Q3",
+        "question": "Birch workspace — Find the feature omission retraining result."
+      },
+      {
+        "id": "H06-Q4",
+        "question": "Birch workspace — Can permutation importance establish the outcome of retraining without that feature?"
+      }
+    ]
+  }
+]

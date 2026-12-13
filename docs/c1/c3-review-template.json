@@ -1,0 +1,294 @@
+{
+  "version": 1,
+  "review_provenance": "",
+  "judgments": [
+    {
+      "id": "H01-Q1",
+      "grades": {
+        "H01-A": null,
+        "H01-B": null,
+        "H01-C": null,
+        "H01-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H01-Q2",
+      "grades": {
+        "H01-A": null,
+        "H01-B": null,
+        "H01-C": null,
+        "H01-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H01-Q3",
+      "grades": {
+        "H01-A": null,
+        "H01-B": null,
+        "H01-C": null,
+        "H01-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H01-Q4",
+      "grades": {
+        "H01-A": null,
+        "H01-B": null,
+        "H01-C": null,
+        "H01-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H02-Q1",
+      "grades": {
+        "H02-A": null,
+        "H02-B": null,
+        "H02-C": null,
+        "H02-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H02-Q2",
+      "grades": {
+        "H02-A": null,
+        "H02-B": null,
+        "H02-C": null,
+        "H02-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H02-Q3",
+      "grades": {
+        "H02-A": null,
+        "H02-B": null,
+        "H02-C": null,
+        "H02-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H02-Q4",
+      "grades": {
+        "H02-A": null,
+        "H02-B": null,
+        "H02-C": null,
+        "H02-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H03-Q1",
+      "grades": {
+        "H03-A": null,
+        "H03-B": null,
+        "H03-C": null,
+        "H03-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H03-Q2",
+      "grades": {
+        "H03-A": null,
+        "H03-B": null,
+        "H03-C": null,
+        "H03-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H03-Q3",
+      "grades": {
+        "H03-A": null,
+        "H03-B": null,
+        "H03-C": null,
+        "H03-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H03-Q4",
+      "grades": {
+        "H03-A": null,
+        "H03-B": null,
+        "H03-C": null,
+        "H03-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H04-Q1",
+      "grades": {
+        "H04-A": null,
+        "H04-B": null,
+        "H04-C": null,
+        "H04-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H04-Q2",
+      "grades": {
+        "H04-A": null,
+        "H04-B": null,
+        "H04-C": null,
+        "H04-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H04-Q3",
+      "grades": {
+        "H04-A": null,
+        "H04-B": null,
+        "H04-C": null,
+        "H04-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H04-Q4",
+      "grades": {
+        "H04-A": null,
+        "H04-B": null,
+        "H04-C": null,
+        "H04-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H05-Q1",
+      "grades": {
+        "H05-A": null,
+        "H05-B": null,
+        "H05-C": null,
+        "H05-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H05-Q2",
+      "grades": {
+        "H05-A": null,
+        "H05-B": null,
+        "H05-C": null,
+        "H05-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H05-Q3",
+      "grades": {
+        "H05-A": null,
+        "H05-B": null,
+        "H05-C": null,
+        "H05-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H05-Q4",
+      "grades": {
+        "H05-A": null,
+        "H05-B": null,
+        "H05-C": null,
+        "H05-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H06-Q1",
+      "grades": {
+        "H06-A": null,
+        "H06-B": null,
+        "H06-C": null,
+        "H06-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H06-Q2",
+      "grades": {
+        "H06-A": null,
+        "H06-B": null,
+        "H06-C": null,
+        "H06-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H06-Q3",
+      "grades": {
+        "H06-A": null,
+        "H06-B": null,
+        "H06-C": null,
+        "H06-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    },
+    {
+      "id": "H06-Q4",
+      "grades": {
+        "H06-A": null,
+        "H06-B": null,
+        "H06-C": null,
+        "H06-D": null
+      },
+      "decision": null,
+      "reason": "",
+      "roles": {}
+    }
+  ]
+}
