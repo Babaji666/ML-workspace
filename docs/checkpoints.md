@@ -1555,3 +1555,21 @@ wheel passed. Orchestration measured 39.03 ms p95 on the accepted control.
 The historical held-out result remains unchanged. Independent explanation
 qualification and production activation remain open.
 [Scientific correction report](c1/c3-scientific-explanations.md)
+
+### C3 accepted closure and C4 decision
+
+The owner accepted `6903504` and `1beec3e`. The 43 focused tests verify
+separate evidence-bound observations, negative explanations and
+refusals. Orchestration measured 39.03 ms p95 on the accepted control.
+Scientific-path p95 remains unmeasured. The preserved locked run
+contains 0/3 explanations, 1/4 complete lexical sets at rank 5, and
+42.19% irrelevant FP32 excerpt tokens across 20 excerpt-bearing packets
+per FP32 mode. Independent explanation qualification stays open.
+The C1 hybrid benefit gate remains failed. Registry 15 ms remains open.
+
+The 38 C1 inventory hashes, three retained C2/C3 wheel hashes and
+single C3 held-out receipt were verified. All 35 issue records remain.
+The read-only host assessment found no provisioned qualified embedding
+worker boundary. Recommend C4 option C for owner review. The owner
+dashboard remains at `0101612`, schema 5.
+[C4 decision](c1/c4-integration-decision.md)

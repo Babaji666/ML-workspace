@@ -37,7 +37,9 @@ future work and the lexical completeness gap remains open.
   OS-cold latency, mostly cache-miss incremental updates and interactive
   retrieval at 100,000 documents remain unqualified. The controlled
   expansion pilot leaves general retrieval quality open.
-  [C2 boundaries](c1/c2-plan.md#activation-boundary) · [Results](c1/c2-results.md)
+  The read-only C4 inventory found no available qualified embedding guest
+  or broker. Model-free integration can advance independently after review.
+  [C2 boundaries](c1/c2-plan.md#activation-boundary) · [C4 decision](c1/c4-integration-decision.md)
 
 - **S10-001 — Stale managed launcher record blocks restart.** Open. After an
   abrupt exit leaves `active.json` without its managed listener, Start refuses

@@ -144,9 +144,13 @@ Start with validation prediction evidence for the two supported Wine recipes, in
   boundaries and shared Training Studio admission. C3, generated answers,
   production embedding runtime selection and analyst execution require
   separate approval. The owner accepted the C2 internal scope. C3's
-  internal orchestration, evidence packets and context packing are ready
-  for held-out review. [C2 contracts](c1/c2-contract.md) ·
-  [C3 qualification](c1/c3-results.md)
+  internal orchestration, evidence packets and context packing completed
+  the locked comparison within the recorded scope. The focused scientific
+  implementation correction is accepted and independent explanation
+  qualification remains open. C4 option C proposes model-free product
+  integration for owner review. [C2 contracts](c1/c2-contract.md) ·
+  [C3 locked qualification](c1/c3-heldout-results.md) ·
+  [C4 decision](c1/c4-integration-decision.md)
 
 ### Stage 11 — LLM Fine-Tuning Studio (PEFT, proposed)
 
