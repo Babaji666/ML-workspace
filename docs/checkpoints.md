@@ -1655,3 +1655,68 @@ If rollback is required, review the inverse of the STAB-01A commit on a clean
 checkout of the development branch. Apply it with `git revert --no-commit`,
 inspect the staged diff and run the applicable checks before creating the
 revert commit. A source revert leaves the installed owner runtime in place.
+
+## STAB-01B scientific evidence classification
+
+AUD-003 was reproduced before production edits using the clean
+`e2d484c6797cf0849ff34db945a21810de1c544a` source wheel
+`b3fce2a23b7109969a3729c0a99cf5fdd94896787996d2cf408f118262c7574e`.
+The temporary Wine pair returned a supported compatibility observation and an
+abstaining pooled-score refusal, with the structured route and reason both
+`incompatible`. The full response and failing regression are retained under
+`.cache/stab-01b/red-run` and `.cache/stab-01b/red.log`.
+
+The scientific producer now returns `unavailable` for that verified-compatible
+pooling refusal. Both claims, the packet's `abstain` decision, citation token
+and ordered source link are preserved. A verified protocol conflict over
+otherwise comparable rows retains `incompatible`. Missing, invalid, stale,
+unauthorized and unsupported requests retain their existing safeguards.
+Equivalent evidence produced the same citations before and after the change.
+OpenAPI was identical, and SDK, legacy comparison and all frontend assets
+retained their existing bytes. Context packing preserved both claim decisions.
+The historical trace was preserved. Replay passed on each matching build and
+rejected the prior receipt on the candidate. A probe using a copy with only
+the build identity rebound also rejected the obsolete packet identity.
+
+The offline disposable candidate wheel from the sdist has SHA-256
+`28154515881050548418c60a40463272f2bcb5cb6a5d8b8261bb3db569d34f4c`.
+Its manifest records a dirty development snapshot at the starting commit.
+Both wheels matched their installed manifests, schema 5 and all 13 served
+static asset hashes. The Ask route made the same three startup API requests.
+Direct semantic and generation requests remained refused.
+
+The final installed candidate passed 63 focused Python tests and 18 Chromium
+checks with no skips. The baseline passed 61 unchanged-behavior Python
+checks with two remediation-specific tests deselected. Typed pooling still
+sent one deterministic packet and zero legacy comparison requests. An early
+context-packing test used a service different from the app index's service.
+The harness was corrected to use the app-owned service. An initial benchmark
+attempt seeded before migrations, and a trace probe initially matched both
+pytest's physical folder and its current-folder alias. Those attempts are
+separate from the final results. Ruff lint and scoped formatting passed.
+Repository-wide Ruff formatting retains the accepted unrelated failure in
+`tests/test_api_contracts.py`.
+
+The matched 10,000-run in-process control used 40 measurements per lane after
+five warmups in each A/B/B/A leg on Windows, Python 3.12.10, AC power and
+Balanced mode. Orchestration overhead p95 was 9.25/14.99 ms on the baseline
+and 12.54/16.65 ms on the candidate, within the 50 ms gate. Compatible
+pooling HTTP p95 was 15.52/17.63 ms on the baseline versus the higher
+18.55/19.78 ms on the candidate. Host variability and causal attribution
+remain unresolved. Each instrumented pooling request had 32 SELECTs and
+12 artifact reads on all four legs. Repeated evidence access is a STAB-09
+investigation that requires separate authorization. Startup gzip remained
+116,985 bytes, below 120 KiB. The raw samples are retained in
+`.cache/stab-01b/{A1-retry,B1,B2,A2}/results.json`. OS-cold and owner-service
+latency were outside the measured scope.
+
+The owner accepted the demonstrated disposable scope and authorized a local
+commit. The reviewed wheel predates that commit. Its scientific producer bytes
+match the committed source, and its build manifest still identifies the
+uncommitted snapshot. Live owner acceptance and applicable installed
+qualification of a new clean committed-source wheel remain pending.
+AUD-004 and AUD-007 remain open.
+
+For source rollback, apply the inverse with `git revert --no-commit` on a
+clean development checkout. Review and test the staged diff before committing
+the revert. Any installed owner runtime stays in place during a source revert.

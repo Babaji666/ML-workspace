@@ -1,16 +1,25 @@
 """Public model-free packet tests using fresh disposable evidence."""
 
 import json
+import runpy
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from ml_workspace.api import create_app
+from ml_workspace.comparison import compare
+from ml_workspace.context_packet import pack_context
+from ml_workspace.intelligence_packets import PacketRequest
+from ml_workspace.retrieval_sources import workspace_retrieval
+from ml_workspace.retrieval_trace import replay
+from ml_workspace.sdk import Client
 from ml_workspace.service import WorkspaceService
 from ml_workspace.storage import Workspace
-from tests.test_c3_science import sample
+from tests.test_c3_science import put, sample
 
 BASE = "/api/v1/intelligence/"
+POOL = "Can these validation scores be pooled?"
 
 
 @pytest.fixture
@@ -26,6 +35,33 @@ def bench(tmp_path):
 
 def send(client, trace=False, **request):
     return client.post(BASE + "packet", json={"version": 1, "request": request, "trace": trace})
+
+
+def test_compatible_wine_pooling_abstains_without_marking_evaluations_incompatible(tmp_path):
+    workspace = Workspace.initialize(tmp_path / "workspace")
+    train = runpy.run_path("examples/classification/train.py")["train"]
+    with (
+        TestClient(create_app(workspace.root)) as client,
+        Client(transport=httpx.MockTransport(client.send)) as sdk,
+    ):
+        train(sdk, tmp_path)
+        runs = [row["id"] for row in sdk.list_runs()["items"]]
+        assert len(runs) == 2
+        compare = send(client, fact="Can these runs be compared?", runs=runs).raise_for_status()
+        assert compare.json()["packet"]["decision"] == "supported"
+        response = send(client, mode="structured", fact=POOL, runs=runs).raise_for_status()
+        (tmp_path / "pooling-packet.json").write_bytes(response.content)
+        packet = response.json()["packet"]
+        assert packet["decision"] == "abstain"
+        assert [(c["reason_code"], c["decision"]) for c in packet["claims"]] == [
+            ("compatible-recorded-evaluations", "supported"),
+            ("pooled-score-unavailable", "abstain"),
+        ]
+        (source,) = packet["authority"]
+        assert source["href"] == f"#/compare?left={runs[0]}&right={runs[1]}"
+        assert client.get(BASE + "evidence/" + source["citation"]).json() == source
+        assert packet["routes"][0]["state"] == "unavailable"
+        assert packet["reasons"] == ["unavailable"]
 
 
 def test_packet_preserves_factual_answer_and_rejects_execution_modes(bench):
@@ -64,6 +100,90 @@ def test_science_claims_reopen_and_partial_support_survives_no_matches(bench):
             "DELETE FROM artifacts WHERE run_id=? AND name=?", (left, "scientific-evidence.v1.json")
         )
     assert client.get(BASE + "evidence/" + citation).status_code == 409
+
+
+def test_verified_protocol_difference_takes_precedence_over_comparable_report(bench):
+    client, _, service, left, right = bench
+    runs = [service.run(run) for run in (left, right)]
+    assert compare(*runs, service.read_artifact)["comparable"]
+    packet = send(client, fact=POOL, runs=[left, right]).raise_for_status().json()["packet"]
+    assert packet["routes"][0]["state"] == "incompatible"
+    assert packet["decision"] == "abstain"
+    assert packet["reasons"] == ["incompatible"]
+    assert [claim["reason_code"] for claim in packet["claims"]] == [
+        "different-validation-methods",
+        "pooled-score-unavailable",
+    ]
+
+
+@pytest.mark.parametrize("condition", ["missing", "invalid", "damaged"])
+def test_unverified_pooling_evidence_does_not_establish_compatibility(bench, condition):
+    client, _, service, left, right = bench
+    if condition == "missing":
+        with service.database.connect() as db:
+            db.execute("DELETE FROM artifacts WHERE run_id=? AND name='manifest.json'", (left,))
+    elif condition == "invalid":
+        put(service, left, "manifest.json", {"invalid": True})
+    else:
+        artifact = next(a for a in service.run(left)["artifacts"] if a["name"] == "manifest.json")
+        service.store.path(artifact["digest"]).write_bytes(b"damaged")
+    packet = send(client, fact=POOL, runs=[left, right]).raise_for_status().json()["packet"]
+    assert packet["decision"] == "abstain"
+    assert packet["reasons"] == ["no-match"]
+    assert not packet["claims"] and not packet["authority"]
+
+
+def test_pooling_respects_scope_and_keeps_unrelated_requests_fail_closed(bench):
+    client, app, _, left, right = bench
+    for request, decision, reason in (
+        ({"fact": POOL, "runs": [left]}, "clarify", "ambiguous"),
+        ({"fact": POOL, "runs": [left, left]}, "clarify", "ambiguous"),
+        ({"fact": POOL, "runs": [left, "0" * 32]}, "abstain", "no-match"),
+        ({"fact": POOL, "runs": [left, right], "kind": "model"}, "clarify", "ambiguous"),
+        ({"fact": "Can these scores be extrapolated?"}, "abstain", "unsupported"),
+        (
+            {"fact": "Can these scores be extrapolated?", "runs": [left, right]},
+            "clarify",
+            "ambiguous",
+        ),
+    ):
+        packet = send(client, **request).raise_for_status().json()["packet"]
+        assert (packet["decision"], packet["reasons"]) == (decision, [reason])
+        assert not packet["claims"] and not packet["authority"]
+    app.state.intelligence_authorize = lambda item: item.id != left
+    packet = send(client, fact=POOL, runs=[left, right]).raise_for_status().json()["packet"]
+    assert packet["reasons"] == ["unavailable"]
+    assert not packet["claims"] and not packet["authority"]
+
+
+def test_compatible_pooling_replays_and_packs_the_observation_and_refusal(bench):
+    client, app, service, left, _ = bench
+    right = sample(service, 134, method="chronological")
+    for runs in ([left, right], [right, left]):
+        request = {"fact": POOL, "runs": runs}
+        result = send(client, trace=True, **request).raise_for_status().json()
+        trace = result["trace"]
+        receipt = json.loads(trace)
+        index = app.state.intelligence
+        with workspace_retrieval(index.service, index, durable_trace=True) as source:
+            packet = replay(
+                trace,
+                PacketRequest(**request),
+                source,
+                build=receipt["build"],
+                configuration=receipt["configuration"],
+            )
+        assert packet.reasons == ("unavailable",)
+        (item,) = packet.authority
+        assert item.href == f"#/compare?left={runs[0]}&right={runs[1]}"
+        packed = pack_context(packet, len, allowance=8192, reserved=256, instructions="Evidence")
+        context = json.loads(packed.text.split("\n\n", 1)[1])["context"]
+        assert context["decision"] == "abstain"
+        assert context["reasons"] == ["unavailable"]
+        assert [(c["reason_code"], c["decision"], c["citations"]) for c in context["claims"]] == [
+            ("compatible-recorded-evaluations", "supported", [item.citation]),
+            ("pooled-score-unavailable", "abstain", [item.citation]),
+        ]
 
 
 def test_ambiguity_exact_selection_and_navigation(bench):

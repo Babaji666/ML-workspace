@@ -288,6 +288,16 @@ carry their own decisions and evidence references. An unresolved identity,
 missing evidence, a paused index and a changed workspace each have explicit
 outcomes. Open applicable citations through the existing evidence endpoint.
 
+For a structured-only pooling question with verified compatible evaluations
+and no authoritative pooled evaluation, the structured route is
+`unavailable` and the packet returns `decision: "abstain"` with
+`reasons: ["unavailable"]`. The cited `compatible-recorded-evaluations`
+observation remains supported, and `pooled-score-unavailable` withholds the
+requested score. A verified protocol conflict can still return
+`incompatible`. Raw packet clients will observe the change from
+`incompatible` to `unavailable` for the compatible pooling case. The
+version-1 response shape is unchanged.
+
 Setting `"trace":true` reruns the request and returns a bounded, versioned
 receipt as text. Receipts omit raw question text and excerpts, but do
 include source identifiers and retrieval metadata. Export stays local.

@@ -193,7 +193,14 @@ def scientific_answer(service, key, topic, run_ids):
     if not claims:
         return missing
 
-    refused = any(c.decision == "abstain" for c in claims)
+    state = "answered"
+    if any(c.decision == "abstain" for c in claims):
+        # Pooling can lack evidence even when the recorded evaluations agree.
+        # A verified protocol difference replaces the compatibility finding above.
+        if topic == "pool" and claims[0].reason_code == "compatible-recorded-evaluations":
+            state = "unavailable"
+        else:
+            state = "incompatible"
     identity = "-".join((topic, *run_ids))
     binding = [
         [
@@ -219,7 +226,7 @@ def scientific_answer(service, key, topic, run_ids):
         [topic, binding, report, [c.reason_code for c in claims]],
     )
     return ScientificAnswer(
-        state="incompatible" if refused else "answered",
+        state=state,
         message=item.detail,
         items=[item],
         claims=tuple(replace(c, citations=(item.citation,)) for c in claims),

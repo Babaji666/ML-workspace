@@ -123,6 +123,8 @@ def test_distinct_observed_populations_supply_explanation_without_combined_score
     b = sample(workspace, 2, validation=(2, 3))
     result = packet(workspace, "can these validation scores be pooled", a, b)
     assert result.decision == "abstain"
+    assert result.routes[0].state == "incompatible"
+    assert result.reasons == ("incompatible",)
     assert [(c.category, c.decision) for c in result.claims] == [
         ("negative-explanation", "supported"),
         ("refusal", "abstain"),
@@ -142,6 +144,7 @@ def test_split_method_is_read_from_bound_record_and_legacy_api_stays_compatible(
     b = sample(workspace, 4, method="randomized")
     result = packet(workspace, "are these validation protocols equivalent", a, b)
     assert result.decision == "abstain"
+    assert result.reasons == ("incompatible",)
     assert result.claims[0].reason_code == "different-validation-methods"
     assert "chronological" in result.claims[0].value and "randomized" in result.claims[0].value
     legacy = answer(workspace, Query(q="can these runs be compared", runs=[a, b]))
@@ -154,6 +157,7 @@ def test_fixed_weights_support_a_negative_explanation_without_retraining_outcome
         workspace, "can permutation importance establish the outcome of retraining", run
     )
     assert result.decision == "abstain"
+    assert result.reasons == ("incompatible",)
     assert result.claims[0].reason_code == "fixed-weight-permutation"
     assert result.claims[0].decision == "supported" and "fixed weights" in result.claims[0].value
     assert result.claims[1].decision == "abstain"
@@ -187,11 +191,20 @@ def test_compatible_runs_and_matching_methods_are_positive_controls(workspace):
     assert pooled.decision == "abstain" and pooled.claims[-1].category == "refusal"
 
 
-def test_scientific_support_disappears_if_bound_artifact_changes_during_reopen(workspace):
+@pytest.mark.parametrize(
+    ("question", "right_method"),
+    [
+        ("are these validation protocols equivalent", "randomized"),
+        ("can these validation scores be pooled", "chronological"),
+    ],
+)
+def test_scientific_support_disappears_if_bound_artifact_changes_during_reopen(
+    workspace, question, right_method
+):
     a = sample(workspace, 12, method="chronological")
-    b = sample(workspace, 13, method="randomized")
+    b = sample(workspace, 13, method=right_method)
     index = Index(workspace, lambda: False)
-    fact = Request(fact="are these validation protocols equivalent", runs=(a, b))
+    fact = Request(fact=question, runs=(a, b))
     try:
         with workspace_retrieval(workspace, index) as source:
             reopen = source.reopen

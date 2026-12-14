@@ -3,6 +3,23 @@
 All 32 prior records remain below. Three C1 findings bring the total to 35.
 Earlier status summaries are historical. Later scoped decisions apply.
 
+## STAB-01B final disposition
+
+- **AUD-003 — Scientific evidence classification.** Remediated and qualified
+  within the tested disposable installed-candidate scope. A
+  verified compatible pair without authoritative pooled evidence returns
+  `unavailable` and abstains, while preserving the cited observation and
+  pooled-score refusal. Verified protocol conflicts retain `incompatible`.
+  Raw version-1 packet consumers see the corrected state and reason.
+  See the [verification checkpoint](checkpoints.md#stab-01b-scientific-evidence-classification).
+  Live owner acceptance and qualification of a clean committed-source wheel
+  remain pending. AUD-004 and AUD-007 remain open.
+- **STAB-09 performance backlog.** Investigate repeated pooling evidence
+  access in a separately authorized optimization task. All four instrumented
+  runs recorded 32 SELECTs and 12 artifact reads per request. Candidate
+  pooling HTTP p95 was higher in both measured legs. Host variability and
+  causal attribution remain unresolved.
+
 ## STAB-01A final disposition
 
 - **AUD-002 — Scientific question routing.** Remediated and qualified within
