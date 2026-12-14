@@ -1596,3 +1596,62 @@ completeness, FP32 context, hybrid, INT8, Registry and containment findings.
 Production semantic execution and Laboratory generation remain gated.
 Stage 10D awaits owner review.
 [Activation and rollback](owner-review.md#stage-10-c4-owner-activation)
+
+## 2026-12-15 — STAB-01A scientific intent routing
+
+AUD-002 scope started from `40faf60c3f5abb05d914eeb00a352701cf4e45c8`.
+The qualified C4 wheel SHA-256 is
+`e570be47a5d69be0f67fb79b2cf3094dce6d14de163f06885a42c6a997fd6ddb`.
+The initial regression harness selected a search input by the wrong role.
+After fixing its selector and before production edits, the Wine fixture
+reproduced the legacy answer with pairwise deltas and a missing pooled-score
+refusal. The transcript and browser snapshot are in the ignored
+`.cache/stab-01a-routing-red*` files.
+
+The frontend resolves an allowlisted scientific operation and exact ordered
+scope before choosing an answer path. It retains the original question in the
+interface and sends the existing canonical operation to the packet. The
+regression observed one packet and zero legacy comparison requests for typed
+pooling. Genuine comparisons and contextual links retained their journeys.
+The packet reason contract and schema 5 were preserved.
+
+Focused Python verification passed 39 tests with the existing Starlette
+warning. The final disposable installed Chromium run passed all 18 selected
+checks with no skips. An earlier frontend run had 11 passes and one harness
+failure caused by closing an already expanded scientific control panel. The
+final run verified the controls after the harness correction. Prettier, Ruff
+lint, TypeScript and the Vite build passed. Ruff formatting flagged
+`tests/test_api_contracts.py` at the same assertion in the archived starting
+tree. That result initially blocked the local commit. The owner subsequently
+accepted the failure as a temporary baseline exception for STAB-01A only.
+Resolve the separate formatting issue before STAB-11.
+
+The wheel built from the sdist and qualified on a disposable local listener
+has SHA-256 `55ed98cb127e5e5c94ed8f41469badc0a8c4b7f6767826ce37039f995d4c74e4`.
+The development manifest identifies the reviewed dirty snapshot. The packaged
+Python and SQL bytes match qualified C4, all 13 served assets match the
+installed package, schema is 5, and direct semantic and generation packet
+requests were refused. The build, overview and Intelligence capabilities were
+the only three startup API calls on the Ask route for both versions.
+
+The matched 10,000-run A/B/B/A control used 40 measured samples per leg after
+five warmups. Orchestration overhead p95 was 9.22 and 8.89 ms on C4 versus
+10.03 and 8.74 ms on the candidate, below 50 ms. Scientific packet HTTP p95
+was 11.82 and 11.85 ms on C4 versus 12.67 and 11.98 ms on the candidate.
+Startup gzip was 116,984 versus 116,985 bytes, below 120 KiB. These are
+same-host in-process control measurements. OS-cold and owner-service latency
+were not measured. Raw results and build logs are in the ignored
+`.cache/stab-01a-*` directories.
+
+The STAB-01A commit records the reviewed application and test content and
+generated bundle of the qualified snapshot, with final review documentation.
+The existing wheel predates the commit and still identifies its source as a
+dirty snapshot based on the starting revision. A new wheel built from clean
+committed source and its applicable installed qualification are required before
+owner activation. Live owner acceptance is pending. AUD-003, AUD-004 and
+AUD-007 remain open.
+
+If rollback is required, review the inverse of the STAB-01A commit on a clean
+checkout of the development branch. Apply it with `git revert --no-commit`,
+inspect the staged diff and run the applicable checks before creating the
+revert commit. A source revert leaves the installed owner runtime in place.

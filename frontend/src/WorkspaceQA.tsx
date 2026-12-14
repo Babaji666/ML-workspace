@@ -2,6 +2,7 @@ import { blankColumns, quantity } from "./dataset-quality";
 import { metricValue } from "./MetricColumns";
 import { useState } from "react";
 import { Intelligence } from "./Intelligence";
+import { legacyPair, needsPacket } from "./scientificRouting";
 import {
   ErrorBox,
   Icon,
@@ -257,7 +258,37 @@ function comparisonAnswer(q: string, report: Report): Answer {
   );
 }
 
-export function WorkspaceQA({
+export function WorkspaceQA(props: {
+  params: URLSearchParams;
+  overview?: Overview;
+  revision: number;
+}) {
+  const { params } = props;
+  const contextual = ["run", "dataset", "left", "right"].some((key) =>
+    params.has(key),
+  );
+  const question = params.get("contextQuestion") || "";
+  const pair = legacyPair(question);
+  const conflictingPair =
+    pair &&
+    (pair[0] !== params.get("left") ||
+      pair[1] !== params.get("right") ||
+      params.has("run") ||
+      params.has("dataset"));
+  if (
+    !contextual ||
+    params.has("q") ||
+    needsPacket(question) ||
+    conflictingPair
+  ) {
+    const query = new URLSearchParams(params);
+    if (!query.has("q") && question) query.set("q", question);
+    return <Intelligence key={query.toString()} {...props} params={query} />;
+  }
+  return <ContextualQA {...props} />;
+}
+
+function ContextualQA({
   params,
   overview,
   revision,
@@ -268,16 +299,9 @@ export function WorkspaceQA({
 }) {
   const [input, setInput] = useState(params.get("contextQuestion") || ""),
     [question, ask] = useState(params.get("contextQuestion") || "");
-  const ids = question.match(/\b[0-9a-f]{32}\b/gi) ?? [];
-  const pair =
-    ids.length === 2 ? ids : [params.get("left"), params.get("right")];
-  const datasetId =
-    params.get("dataset") ||
-    (/\b(?:snapshot|dataset)(?: version)?\s+[0-9a-f]{32}\b/i.test(question)
-      ? ids[0]
-      : null);
-  const runId =
-    params.get("run") || (!datasetId && ids.length === 1 ? ids[0] : null);
+  const pair = [params.get("left"), params.get("right")];
+  const datasetId = params.get("dataset");
+  const runId = params.get("run");
   const hasPair = Boolean(pair[0] && pair[1]);
   const kind = hasPair
     ? "pair"
@@ -351,15 +375,6 @@ export function WorkspaceQA({
   }
   const result = getAnswer();
   const error = run.error || dataset.error || profile.error || report.error;
-  if (!["run", "dataset", "left", "right"].some((k) => params.has(k)))
-    return (
-      <Intelligence
-        key={params.toString()}
-        params={params}
-        revision={revision}
-        overview={overview}
-      />
-    );
   return (
     <>
       <div className="page-heading">
@@ -397,7 +412,13 @@ export function WorkspaceQA({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (input.trim()) ask(input.trim());
+              const next = input.trim();
+              if (!next) return;
+              if (needsPacket(next) || legacyPair(next)) {
+                const query = new URLSearchParams(params);
+                query.set("contextQuestion", next);
+                location.hash = "#/qa?" + query;
+              } else ask(next);
             }}
           >
             <label htmlFor="question">Your question</label>

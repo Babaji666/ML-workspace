@@ -3,6 +3,22 @@
 All 32 prior records remain below. Three C1 findings bring the total to 35.
 Earlier status summaries are historical. Later scoped decisions apply.
 
+## STAB-01A final disposition
+
+- **AUD-002 — Scientific question routing.** Remediated and qualified within
+  the tested disposable installed-candidate scope. Live owner acceptance is
+  pending. The browser regression distinguishes typed or contextual
+  pooling, the dedicated scientific controls and an ordinary comparison.
+  Typed pooling sends one deterministic packet with the ordered run IDs and
+  zero legacy comparison requests. Conflicting scope or unsupported wording
+  requires clarification. See the [verification checkpoint](checkpoints.md#2026-12-15--stab-01a-scientific-intent-routing).
+  AUD-003 machine classification, AUD-004 resolution and AUD-007 presentation
+  remain open.
+- **Formatting maintenance before STAB-11.** The owner accepted the existing
+  Ruff formatting failure in `tests/test_api_contracts.py` as a temporary
+  baseline exception for STAB-01A. Resolve it in a separately authorized
+  maintenance task.
+
 ## Stage 10 owner activation
 
 The locked C3 comparison confirmed a lexical complementary-evidence

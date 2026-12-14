@@ -174,6 +174,13 @@ function Source({
     </article>
   );
 }
+import {
+  legacyPair,
+  needsPacket,
+  scienceQuestions,
+  scientificScope,
+} from "./scientificRouting";
+
 export function Intelligence({
   params,
   revision,
@@ -216,6 +223,14 @@ export function Intelligence({
     revision + retry + (response ? 1 : 0),
   );
   const result = useRef<HTMLHeadingElement>(null);
+  const science = !search && q ? scientificScope(q, params) : undefined;
+  const routingError =
+    !search && q
+      ? science?.error ||
+        (!science && (needsPacket(q) || legacyPair(q))
+          ? "This question is outside the supported patterns."
+          : "")
+      : "";
   function go(
     next: string,
     mode = search,
@@ -224,20 +239,16 @@ export function Intelligence({
     page = 0,
   ) {
     const p = new URLSearchParams();
-    const ids =
-      next.match(/\b[0-9a-f]{32}\b/gi)?.map((id) => id.toLowerCase()) || [];
+    const pair = !mode && legacyPair(next);
+    const contextual = ["run", "dataset", "left", "right"];
     if (
-      !mode &&
-      !scopeDraft.runA &&
-      !scopeDraft.entityName &&
-      !scopeDraft.entityId &&
-      (ids.length === 1 || ids.length === 2)
+      pair &&
+      pair[0] !== pair[1] &&
+      !configuration.some((key) => key !== "support" && scopeDraft[key]) &&
+      !contextual.some((key) => params.has(key))
     ) {
-      if (ids.length === 2) {
-        p.set("left", ids[0]);
-        p.set("right", ids[1]);
-      } else
-        p.set(/\b(snapshot|dataset)\b/i.test(next) ? "dataset" : "run", ids[0]);
+      p.set("left", pair[0]);
+      p.set("right", pair[1]);
       p.set("contextQuestion", next.trim());
       location.hash = "#/qa?" + p;
       return;
@@ -251,6 +262,11 @@ export function Intelligence({
     if (next.trim() && mode === search)
       for (const key of configuration)
         if (scopeDraft[key]) p.set(key, scopeDraft[key]);
+    if (!mode && next.trim())
+      for (const key of contextual) {
+        const value = params.get(key);
+        if (value !== null) p.set(key, value);
+      }
     if (page) p.set("offset", String(page));
     const target = "#/qa" + (p.size ? "?" + p : "");
     if (location.hash === target) setRetry((n) => n + 1);
@@ -262,7 +278,7 @@ export function Intelligence({
     version: 1,
     request: {
       mode: search ? "lexical" : "auto",
-      [search ? "discovery" : "fact"]: q,
+      [search ? "discovery" : "fact"]: science?.fact || q,
       ...(!search && params.get("support")
         ? { discovery: params.get("support") }
         : {}),
@@ -271,9 +287,11 @@ export function Intelligence({
       offset,
       limit: 10,
       dataset: snapshot,
-      runs: model
-        ? [model]
-        : [params.get("runA"), params.get("runB")].filter(Boolean),
+      runs:
+        science?.runs ||
+        (model
+          ? [model]
+          : [params.get("runA"), params.get("runB")].filter(Boolean)),
       ...(lookup || entityName
         ? {
             entity: {
@@ -285,7 +303,7 @@ export function Intelligence({
     },
   });
   useEffect(() => {
-    if (!q) return;
+    if (!q || routingError) return;
     const controller = new AbortController();
     setResponse(undefined);
     setError("");
@@ -297,10 +315,11 @@ export function Intelligence({
         if (!controller.signal.aborted) setError(e.message);
       });
     return () => controller.abort();
-  }, [q, requestBody, revision, retry]);
+  }, [q, requestBody, revision, retry, routingError]);
   useEffect(() => {
-    if (response || error) result.current?.focus({ preventScroll: true });
-  }, [response, error]);
+    if (response || error || routingError)
+      result.current?.focus({ preventScroll: true });
+  }, [response, error, routingError, retry]);
   async function exportTrace() {
     const start = location.hash;
     setExporting(true);
@@ -611,12 +630,7 @@ export function Intelligence({
             )}
             {!search && (
               <div className="intel-actions">
-                {[
-                  "Can these runs be compared?",
-                  "Can these validation scores be pooled?",
-                  "Are these validation protocols equivalent?",
-                  "Can permutation importance establish the outcome of retraining?",
-                ].map((question) => (
+                {scienceQuestions.map((question) => (
                   <button
                     key={question}
                     type="button"
@@ -648,7 +662,9 @@ export function Intelligence({
           <h2 tabIndex={-1} ref={result}>
             {search ? "Evidence search" : "Deterministic answer"}
           </h2>
-          {!response && !error ? (
+          {routingError ? (
+            <p role="status">{routingError}</p>
+          ) : !response && !error ? (
             <p>Reading local records…</p>
           ) : (
             <>

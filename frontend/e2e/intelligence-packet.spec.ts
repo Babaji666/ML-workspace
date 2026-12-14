@@ -1,5 +1,192 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type APIRequestContext } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+
+async function winePair(request: APIRequestContext) {
+  const runs = (
+    await (await request.get("/api/v1/runs?sort=oldest&limit=100")).json()
+  ).items.filter(
+    (run: { experiment_name: string }) =>
+      run.experiment_name === "wine-classification",
+  );
+  return runs as { id: string; dataset_version_id: string }[];
+}
+
+test("typed pooling submits one scoped packet and no legacy comparison", async ({
+  page,
+  request,
+}) => {
+  const [first, second] = await winePair(request);
+  const question = `Can the validation scores of runs ${first.id} and ${second.id} be pooled?`;
+  const packets: unknown[] = [];
+  const comparisons: string[] = [];
+  page.on("request", (sent) => {
+    const path = new URL(sent.url()).pathname;
+    if (path === "/api/v1/intelligence/packet")
+      packets.push(sent.postDataJSON().request);
+    if (path === "/api/v1/comparisons") comparisons.push(sent.url());
+  });
+  await page.goto("/#/qa");
+  const input = page.getByRole("searchbox", { name: "Workspace question" });
+  await input.fill(question);
+  await input.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Conclusions withheld" }),
+  ).toBeVisible();
+  await expect(input).toHaveValue(question);
+  await expect(
+    page
+      .locator(".intel-claims")
+      .first()
+      .getByText(/same validation rows/),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByText(
+        /single combined score requires an authoritative pooled evaluation/i,
+      )
+      .first(),
+  ).toBeVisible();
+  await expect(page.getByText(/Candidate minus baseline/)).toHaveCount(0);
+  expect(packets).toEqual([
+    expect.objectContaining({
+      fact: "Can these validation scores be pooled?",
+      runs: [first.id, second.id],
+    }),
+  ]);
+  expect(comparisons).toEqual([]);
+  await expect(
+    page.getByRole("heading", { name: "Deterministic answer" }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Inspect source 1" }).click();
+  await expect(page.getByText("Matches the current record")).toBeVisible();
+  const link = page.getByRole("link", { name: "Open original record" });
+  await expect(link).toHaveAttribute(
+    "href",
+    new RegExp(`left=${first.id}&right=${second.id}`),
+  );
+  await page.reload();
+  await expect(input).toHaveValue(question);
+  await page.goBack();
+  await expect(input).toHaveValue("");
+});
+
+test("legacy bookmarks and typed comparisons retain their routes", async ({
+  page,
+  request,
+}) => {
+  const [first, second] = await winePair(request);
+  const input = page.getByRole("searchbox", { name: "Workspace question" });
+  await page.goto("/#/qa");
+  await input.fill(`Compare runs ${first.id} and ${second.id}`);
+  await input.press("Enter");
+  await expect(page.getByText(/Candidate minus baseline/)).toBeVisible();
+  for (const [scope, suggestion] of [
+    [{ run: first.id }, "Which dataset trained this model?"],
+    [{ dataset: first.dataset_version_id }, "Which runs used this data?"],
+    [{ left: second.id, right: first.id }, "Which scores changed?"],
+  ] as const) {
+    await page.goto("/#/qa?" + new URLSearchParams(scope));
+    await expect(page.getByRole("button", { name: suggestion })).toBeVisible();
+  }
+  const context = page.getByRole("textbox", { name: "Your question" });
+  await context.fill("Can these validation scores be pooled?");
+  const packet = page.waitForRequest("**/api/v1/intelligence/packet");
+  await context.press("Enter");
+  expect((await packet).postDataJSON().request.runs).toEqual([
+    second.id,
+    first.id,
+  ]);
+  await expect(
+    page.getByRole("heading", { name: "Conclusions withheld" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(context).toBeVisible();
+});
+
+test("scientific controls use their exact operation and ordered scope", async ({
+  page,
+  request,
+}) => {
+  const [first, second] = await winePair(request);
+  for (const [fact, runs] of [
+    ["Can these validation scores be pooled?", [second.id, first.id]],
+    ["Can these runs be compared?", [first.id, second.id]],
+    ["Are these validation protocols equivalent?", [first.id, second.id]],
+    [
+      "Can permutation importance establish the outcome of retraining?",
+      [first.id],
+    ],
+  ] as const) {
+    const scope = new URLSearchParams({ runA: runs[0] });
+    if (runs.length === 2) scope.set("runB", runs[1]);
+    await page.goto("/#/qa?" + scope);
+    await page.getByRole("button", { name: fact, exact: true }).click();
+    const packet = page.waitForRequest("**/api/v1/intelligence/packet");
+    await page.getByRole("button", { name: "Ask", exact: true }).click();
+    expect((await packet).postDataJSON().request).toMatchObject({ fact, runs });
+    await expect(
+      page.getByRole("heading", { name: "Deterministic answer" }),
+    ).toBeFocused();
+  }
+});
+
+test("ambiguous intent and conflicting scope fail closed", async ({
+  page,
+  request,
+}) => {
+  const [first, second] = await winePair(request);
+  const pool = (a: string, b: string) =>
+    `Can the validation scores of runs ${a} and ${b} be pooled?`;
+  const unsupported = "This question is outside the supported patterns.";
+  const scopeError = "Choose the exact run scope for this question.";
+  const answerPaths: string[] = [];
+  page.on("request", (sent) => {
+    const path = new URL(sent.url()).pathname;
+    if (
+      path === "/api/v1/intelligence/packet" ||
+      path === "/api/v1/comparisons"
+    )
+      answerPaths.push(path);
+  });
+  for (const [question, message, scope] of [
+    [pool(first.id, first.id), scopeError, {}],
+    [pool(first.id, "bad"), unsupported, {}],
+    [`Do not pool scores for ${first.id} and ${second.id}.`, unsupported, {}],
+    [
+      `Which unrelated scores were inflated, ${first.id} and ${second.id}?`,
+      unsupported,
+      {},
+    ],
+    [pool(first.id, second.id) + " Compare them too.", unsupported, {}],
+    [
+      pool(first.id, second.id),
+      scopeError,
+      { runA: second.id, runB: first.id },
+    ],
+    [
+      pool(first.id, second.id),
+      scopeError,
+      { left: second.id, right: first.id },
+    ],
+  ] as const) {
+    await page.goto("/#/qa?" + new URLSearchParams({ ...scope, q: question }));
+    await expect(page.getByText(message, { exact: true })).toBeVisible();
+  }
+  expect(answerPaths).toEqual([]);
+  const sent = page.waitForRequest("**/api/v1/intelligence/packet");
+  const missing = "0".repeat(32);
+  await page.goto(
+    "/#/qa?" + new URLSearchParams({ q: pool(first.id, missing) }),
+  );
+  expect((await sent).postDataJSON().request.runs).toEqual([first.id, missing]);
+  await expect(
+    page.getByRole("heading", { name: "Deterministic answer" }),
+  ).toBeFocused();
+  await expect(
+    page.getByText(/same validation rows|Candidate minus baseline/),
+  ).toHaveCount(0);
+  expect(answerPaths).toEqual(["/api/v1/intelligence/packet"]);
+});
 
 test("packet asks and focuses the answer before explicit trace export", async ({
   page,
