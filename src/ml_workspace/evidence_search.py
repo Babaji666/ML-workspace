@@ -15,10 +15,24 @@ from ml_workspace.intelligence import (
     Answer,
     RequestQuery,
     metadata,
-    rows,
     workspace_key,
 )
 from ml_workspace.model_registry import FITTED_ARTIFACTS
+
+
+def index_projection(kind):
+    """Project search aliases separately from revision-bound citation metadata."""
+    sql = SOURCES[kind][0]
+    if kind not in ("run", "model"):
+        return f"SELECT source.*, '' AS aliases FROM ({sql}) AS source"
+    return f"""SELECT source.*, CASE p.value_json
+        WHEN '"sgd"' THEN 'sgd classifier log loss'
+        WHEN '"tree"' THEN 'tree decision tree'
+        WHEN '"decision-tree"' THEN 'decision tree'
+        WHEN '"logistic"' THEN 'logistic regression'
+        ELSE '' END AS aliases
+        FROM ({sql}) AS source
+        LEFT JOIN parameters p ON p.run_id=source.id AND p.name='model'"""
 
 
 class Status(BaseModel):
@@ -66,9 +80,10 @@ class Index:
             PRAGMA temp_store=FILE;
             PRAGMA user_version=1;
             CREATE TABLE docs(kind TEXT,id TEXT,title TEXT,detail TEXT,dataset TEXT,
-                experiment TEXT,status TEXT,digest TEXT,PRIMARY KEY(kind,id));
+                experiment TEXT,status TEXT,digest TEXT,aliases TEXT,PRIMARY KEY(kind,id));
             CREATE INDEX scope ON docs(dataset,experiment,status);
-            CREATE INDEX by_text ON docs(title,detail);
+            CREATE INDEX by_text ON docs(title,
+                CASE WHEN aliases='' THEN detail ELSE detail || ' ' || aliases END);
             CREATE TABLE content(title TEXT,detail TEXT,UNIQUE(title,detail));
             CREATE VIRTUAL TABLE terms USING fts5(title,detail,content='content');
             CREATE TRIGGER removed AFTER DELETE ON content BEGIN
@@ -107,7 +122,8 @@ class Index:
     def update(self, db):
         # Compare exact projected tuples (including nullable fields) rather than
         # approximating revision with a timestamp. Only changed documents touch FTS.
-        for kind, (sql, _, _) in SOURCES.items():
+        for kind in SOURCES:
+            sql = index_projection(kind)
             if self.busy():
                 raise sqlite3.OperationalError("paused")
             # First publication has no old rows to compare or stage.
@@ -119,7 +135,7 @@ class Index:
                 (kind, *tuple(FITTED_ARTIFACTS)) if kind == "model" else (kind,),
             )
             n, size = db.execute(
-                "SELECT count(*),sum(length(title)+length(detail)) FROM "
+                "SELECT count(*),sum(length(title)+length(detail)+length(aliases)) FROM "
                 + target
                 + " WHERE kind=?",
                 (kind,),
@@ -139,8 +155,11 @@ class Index:
         # Keep a single posting per distinct text, retaining all source identities.
         if self.stamp:
             db.execute("""DELETE FROM content WHERE NOT EXISTS
-                (SELECT 1 FROM docs d WHERE d.title=content.title AND d.detail=content.detail)""")
-        db.execute("""INSERT OR IGNORE INTO content SELECT DISTINCT title,detail FROM docs""")
+                (SELECT 1 FROM docs d WHERE d.title=content.title
+                    AND (CASE WHEN d.aliases='' THEN d.detail ELSE d.detail || ' ' || d.aliases END)
+                    =content.detail)""")
+        db.execute("""INSERT OR IGNORE INTO content SELECT DISTINCT title,
+            CASE WHEN aliases='' THEN detail ELSE detail || ' ' || aliases END FROM docs""")
 
     def search(self, query):
         return self.lookup(query)[1]
@@ -213,7 +232,9 @@ class Index:
                 params.append(value)
         matches = db.execute(
             """SELECT d.* FROM terms JOIN content c ON c.rowid=terms.rowid
-                JOIN docs d ON d.title=c.title AND d.detail=c.detail WHERE """
+                JOIN docs d ON d.title=c.title
+                  AND (CASE WHEN d.aliases='' THEN d.detail ELSE d.detail || ' ' || d.aliases END)
+                  =c.detail WHERE """
             + " AND ".join(clauses)
             + " ORDER BY bm25(terms,4,1),d.kind,d.id LIMIT ? OFFSET ?",
             (*params, query.limit + 1, query.offset),
@@ -221,14 +242,21 @@ class Index:
         live = {}
         for kind in {r["kind"] for r in matches}:
             ids = [r["id"] for r in matches if r["kind"] == kind]
-            for row in rows(db, kind, "WHERE id IN (" + ",".join("?" for _ in ids) + ")", ids):
+            sql = index_projection(kind)
+            params = tuple(FITTED_ARTIFACTS) if kind == "model" else ()
+            for row in db.execute(
+                "SELECT * FROM (" + sql + ") WHERE id IN (" + ",".join("?" for _ in ids) + ")",
+                (*params, *ids),
+            ):
                 live[kind, row["id"]] = row
         hits = []
         for r in matches:
             source = live.get((r["kind"], r["id"]))
             if source is None or tuple(source) != tuple(r)[1:]:
                 raise sqlite3.DataError("stale evidence")
-            hits.append(metadata(key, r["kind"], source))
+            canonical = dict(source)
+            del canonical["aliases"]
+            hits.append(metadata(key, r["kind"], canonical))
         return Answer(
             state="matches" if hits else "insufficient_evidence",
             message="Ranked by keyword relevance"

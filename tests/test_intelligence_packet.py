@@ -274,3 +274,60 @@ def test_exact_name_page_is_bounded_on_large_match_set(bench):
     assert packet["decision"] == "clarify" and not packet["resolved"]
     assert [item["id"] for item in packet["ambiguity"]] == [f"{n:032x}" for n in range(2481, 2500)]
     assert not packet["routes"][0]["more"]
+
+
+def test_sgd_recipe_search_finds_completed_and_failed_runs(bench):
+    client, _, service, completed, failed = bench
+    with service.database.connect() as db:
+        db.executemany(
+            "INSERT INTO parameters(run_id,name,value_json) VALUES (?, 'model', ?)",
+            [(completed, '"sgd"'), (failed, '"sgd"')],
+        )
+        db.execute("UPDATE runs SET status='FAILED' WHERE id=?", (failed,))
+    for status, expected in (
+        (None, {completed, failed}),
+        ("FAILED", {failed}),
+        ("COMPLETED", {completed}),
+    ):
+        result = send(client, discovery="sgd", kind="run", status=status).raise_for_status()
+        assert {item["id"] for item in result.json()["packet"]["support"]} == expected
+    alias = send(client, discovery="SGD classifier", kind="run").raise_for_status()
+    hits = alias.json()["packet"]["support"]
+    assert {item["id"] for item in hits} == {completed, failed}
+    for item in hits:
+        assert client.get(BASE + "evidence/" + item["citation"]).json() == item
+    with service.database.connect() as db:
+        db.execute("UPDATE parameters SET value_json='null' WHERE run_id=?", (failed,))
+    refreshed = send(client, discovery="sgd", kind="run").raise_for_status()
+    assert [item["id"] for item in refreshed.json()["packet"]["support"]] == [completed]
+
+
+def test_pause_and_opt_in_trace(bench, monkeypatch):
+    client, app, *_ = bench
+    monkeypatch.setattr(app.state.intelligence, "busy", lambda: True)
+    paused = send(client, fact="how many datasets", discovery="local").raise_for_status().json()
+    assert paused["packet"]["routes"][1]["state"] == "busy"
+    assert paused["packet"]["claims"][0]["decision"] == "supported"
+    monkeypatch.setattr(app.state.intelligence, "supported", False)
+    result = send(client, discovery="private_query_marker").raise_for_status().json()
+    assert result["packet"]["routes"][0]["state"] == "unavailable"
+    trace = (
+        send(client, trace=True, discovery="private_query_marker")
+        .raise_for_status()
+        .json()["trace"]
+    )
+    assert "private_query_marker" not in trace and len(trace.encode()) <= 48 * 1024
+    assert json.loads(trace)["version"] == 1
+
+
+def test_source_filtered_access_withholds_aggregate_and_citations(bench):
+    client, app, _, left, right = bench
+    science = (
+        send(client, fact="are these validation protocols equivalent", runs=[left, right])
+        .raise_for_status()
+        .json()["packet"]
+    )
+    app.state.intelligence_authorize = lambda e: e.id != left
+    filtered = send(client, fact="how many datasets").raise_for_status().json()["packet"]
+    assert filtered["decision"] == "abstain" and not filtered["authority"]
+    assert client.get(BASE + "evidence/" + science["authority"][0]["citation"]).status_code == 404
