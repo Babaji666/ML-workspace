@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { api, Icon, useData, type Overview } from "./shared";
+import { Copy } from "./runs/presentation";
 
 type Evidence = {
   kind: string;
@@ -82,6 +83,14 @@ function Source({
     open ? "/intelligence/evidence/" + record.citation : null,
     revision,
   );
+  const scientific = record.kind === "scientific";
+  const members =
+    check.data?.kind === "scientific"
+      ? /^(?:compare|pool|protocol|permutation)-([0-9a-f]{32})(?:-([0-9a-f]{32}))?$/
+          .exec(check.data.id)
+          ?.slice(1)
+          .filter(Boolean) || []
+      : [];
   return (
     <article className="intel-source">
       <div className="intel-row">
@@ -92,14 +101,14 @@ function Source({
             {record.id.length === 32 &&
               " · " + record.id.slice(0, 8).toUpperCase()}
           </div>
-          {record.href.startsWith("#/") ? (
+          {!scientific && record.href.startsWith("#/") ? (
             <a href={record.href}>
               {record.title} <ArrowUpRight size={15} aria-hidden />
             </a>
           ) : (
             <strong>{record.title}</strong>
           )}
-          <div>{record.detail}</div>
+          {!scientific && <div>{record.detail}</div>}
         </div>
         <button
           type="button"
@@ -129,7 +138,33 @@ function Source({
                   <dt>Source fingerprint</dt>
                   <dd>
                     <code>{check.data.revision}</code>
+                    {scientific && (
+                      <Copy
+                        text={check.data.revision}
+                        name="Copy source fingerprint"
+                        compact
+                      />
+                    )}
                   </dd>
+                  {members.map((member, position) => (
+                    <div key={member}>
+                      <dt>
+                        {members.length === 1
+                          ? "Run ID"
+                          : position === 0
+                            ? "First run ID"
+                            : "Second run ID"}
+                      </dt>
+                      <dd>
+                        <code>{member}</code>
+                        <Copy
+                          text={member}
+                          name={`Copy run ${position + 1} ID`}
+                          compact
+                        />
+                      </dd>
+                    </div>
+                  ))}
                   {check.data.digest && (
                     <>
                       <dt>Registered digest</dt>

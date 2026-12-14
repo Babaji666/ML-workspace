@@ -257,8 +257,33 @@ for (const theme of ["light", "dark"]) {
     await expect(
       page.getByRole("heading", { name: "Conclusions withheld" }),
     ).toBeVisible();
+    const evidenceReads: string[] = [];
+    page.on("request", (request) => {
+      if (
+        new URL(request.url()).pathname.startsWith(
+          "/api/v1/intelligence/evidence/",
+        )
+      )
+        evidenceReads.push(request.url());
+    });
+    const scientificSource = page.locator(".intel-source").filter({
+      hasText: "Recorded scientific evidence",
+    });
+    await expect(
+      scientificSource.getByText(/different validation rows/),
+    ).toHaveCount(0);
     await page.getByRole("button", { name: "Inspect source 1" }).click();
     await expect(page.getByText("Matches the current record")).toBeVisible();
+    await expect(
+      scientificSource.getByText(original.id, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      scientificSource.getByText(changed.id, { exact: true }),
+    ).toBeVisible();
+    await expect(
+      scientificSource.getByRole("button", { name: "Copy source fingerprint" }),
+    ).toBeVisible();
+    expect(evidenceReads).toHaveLength(1);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
