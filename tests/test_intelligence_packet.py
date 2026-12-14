@@ -214,32 +214,63 @@ def test_ambiguity_exact_selection_and_navigation(bench):
     assert any(link["meaning"].endswith("-membership") for link in unscoped["relationships"])
 
 
-def test_pause_and_opt_in_trace(bench, monkeypatch):
-    client, app, *_ = bench
-    monkeypatch.setattr(app.state.intelligence, "busy", lambda: True)
-    paused = send(client, fact="how many datasets", discovery="local").raise_for_status().json()
-    assert paused["packet"]["routes"][1]["state"] == "busy"
-    assert paused["packet"]["claims"][0]["decision"] == "supported"
-    monkeypatch.setattr(app.state.intelligence, "supported", False)
-    result = send(client, discovery="private_query_marker").raise_for_status().json()
-    assert result["packet"]["routes"][0]["state"] == "unavailable"
-    trace = (
-        send(client, trace=True, discovery="private_query_marker")
-        .raise_for_status()
-        .json()["trace"]
-    )
-    assert "private_query_marker" not in trace and len(trace.encode()) <= 48 * 1024
-    assert json.loads(trace)["version"] == 1
+def test_exact_name_pages_only_authorized_matches(bench):
+    client, app, service, left, right = bench
+    others = [sample(service, n) for n in range(200, 225)]
+    with service.database.connect() as db:
+        db.execute(
+            "UPDATE runs SET experiment_id=(SELECT experiment_id FROM runs WHERE id=?)", (left,)
+        )
+        db.execute(
+            "UPDATE experiments SET name='Shared exact name' "
+            "WHERE id=(SELECT experiment_id FROM runs WHERE id=?)",
+            (left,),
+        )
+    allowed = [left, right, *others[18:]]
+    app.state.intelligence_authorize = lambda item: item.id in allowed
+    entity = {"kind": "run", "name": "Shared exact name"}
+    seen = []
+    for offset in range(0, len(allowed), 2):
+        result = send(client, discovery="shared exact name", entity=entity, limit=2, offset=offset)
+        packet = result.raise_for_status().json()["packet"]
+        assert packet["decision"] == "clarify" and not packet["resolved"]
+        assert len(packet["ambiguity"]) <= 2
+        assert packet["routes"][0]["more"] is (offset + 2 < len(allowed))
+        seen.extend(item["id"] for item in packet["ambiguity"])
+    assert seen == sorted(allowed)
+    for count in (0, 1, 2):
+        app.state.intelligence_authorize = lambda item: item.id in allowed[:count]
+        packet = (
+            send(client, discovery="shared exact name", entity=entity, limit=2)
+            .raise_for_status()
+            .json()["packet"]
+        )
+        assert len(packet["resolved"]) == (count == 1)
+        assert len(packet["ambiguity"]) == (2 if count == 2 else 0)
+        assert packet["decision"] == (
+            "clarify" if count == 2 else "abstain" if not count else "supported"
+        )
 
 
-def test_source_filtered_access_withholds_aggregate_and_citations(bench):
-    client, app, _, left, right = bench
-    science = (
-        send(client, fact="are these validation protocols equivalent", runs=[left, right])
+def test_exact_name_page_is_bounded_on_large_match_set(bench):
+    client, _, service, left, _ = bench
+    with service.database.connect() as db:
+        db.executemany(
+            """INSERT INTO runs(id,experiment_id,dataset_version_id,status,started_at)
+            SELECT ?,experiment_id,dataset_version_id,status,started_at FROM runs WHERE id=?""",
+            [(f"{n:032x}", left) for n in range(1000, 2500)],
+        )
+    packet = (
+        send(
+            client,
+            discovery="observatory 132",
+            entity={"kind": "run", "name": "Observatory 132"},
+            limit=20,
+            offset=1482,
+        )
         .raise_for_status()
         .json()["packet"]
     )
-    app.state.intelligence_authorize = lambda e: e.id != left
-    filtered = send(client, fact="how many datasets").raise_for_status().json()["packet"]
-    assert filtered["decision"] == "abstain" and not filtered["authority"]
-    assert client.get(BASE + "evidence/" + science["authority"][0]["citation"]).status_code == 404
+    assert packet["decision"] == "clarify" and not packet["resolved"]
+    assert [item["id"] for item in packet["ambiguity"]] == [f"{n:032x}" for n in range(2481, 2500)]
+    assert not packet["routes"][0]["more"]

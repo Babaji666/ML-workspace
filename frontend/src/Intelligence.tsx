@@ -352,6 +352,7 @@ export function Intelligence({
     next.set("entityId", record.id);
     next.set("entityKind", record.kind);
     next.delete("entityName");
+    next.delete("offset");
     location.hash = "#/qa?" + next;
   }
   const show = !!q;
@@ -706,7 +707,7 @@ export function Intelligence({
               {!!packet?.resolved.length && (
                 <p>Exact source: {packet.resolved[0].title}</p>
               )}
-              {!!packet?.ambiguity.length && (
+              {packet?.reasons.includes("entity-ambiguous") && (
                 <section className="intel-claims">
                   <h3>Choose the intended record</h3>
                   {packet.ambiguity.map((e, i) => (
@@ -721,6 +722,35 @@ export function Intelligence({
                       </button>
                     </div>
                   ))}
+                  {(offset > 0 ||
+                    packet.routes.some(
+                      (route) => route.state === "ambiguous" && route.more,
+                    )) && (
+                    <div className="intel-actions">
+                      <button
+                        className="button"
+                        disabled={!offset}
+                        onClick={() =>
+                          go(q, search, kind, status, Math.max(0, offset - 10))
+                        }
+                      >
+                        Previous exact matches
+                      </button>
+                      <button
+                        className="button"
+                        disabled={
+                          offset >= 100000 ||
+                          !packet.routes.some(
+                            (route) =>
+                              route.state === "ambiguous" && route.more,
+                          )
+                        }
+                        onClick={() => go(q, search, kind, status, offset + 10)}
+                      >
+                        Next exact matches
+                      </button>
+                    </div>
+                  )}
                 </section>
               )}
               {sources.length > 0 && (

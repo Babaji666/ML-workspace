@@ -79,6 +79,7 @@ class Request(BaseModel):
 class Resolved:
     state: Literal["resolved", "missing", "ambiguous"]
     choices: tuple[Evidence, ...] = ()
+    more: bool = False
 
 
 @dataclass(frozen=True)
@@ -352,6 +353,7 @@ def retrieve(
                 raise _Reject("stale")
             check(fresh=True)
             if resolved.state == "ambiguous":
+                routes.append(Route("ambiguous", more=resolved.more))
                 return packet("clarify", ["entity-ambiguous"], ambiguous=current)
             if (
                 resolved.state != "resolved"

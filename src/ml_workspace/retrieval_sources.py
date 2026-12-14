@@ -129,23 +129,37 @@ class WorkspaceRetrieval:
         clause = "id=?" if entity.exact_id else "title=? COLLATE NOCASE"
         filters = self._filters(query)
         where = " AND ".join((clause, *(f"{field}=?" for field, _ in filters)))
+        offset = 0 if entity.exact_id else query.offset
+        page_size = 2 if entity.exact_id else query.limit
+        # Restricted callers page over eligible identities. A SQL offset over
+        # hidden rows would expose their existence through the page boundaries.
+        sql_offset = offset if self.authorize is None else 0
+        scan_limit = max(2, page_size) + 1 if self.authorize is None else 110001
         candidates = rows(
             self.db,
             entity.kind,
-            "WHERE " + where + " ORDER BY id,digest LIMIT 21",
-            (entity.exact_id or entity.name, *(value for _, value in filters)),
+            "WHERE " + where + " ORDER BY id,digest LIMIT ? OFFSET ?",
+            (
+                entity.exact_id or entity.name,
+                *(value for _, value in filters),
+                scan_limit,
+                sql_offset,
+            ),
         )
         matches = []
         for n, row in enumerate(candidates):
+            if self.stopped() or n == 110000:
+                raise TimeoutError("Exact-name lookup exceeded its bounded scan.")
             evidence = metadata(self.workspace, entity.kind, row)
             if self.eligible(evidence, query, ()):
+                if sql_offset < offset:
+                    sql_offset += 1
+                    continue
                 matches.append(evidence)
-                if len(matches) >= 2:
+                if len(matches) > page_size:
                     break
-            if n == 20:
-                return Resolved("ambiguous")
-        if len(matches) > 1:
-            return Resolved("ambiguous", tuple(matches))
+        if len(matches) > 1 or offset:
+            return Resolved("ambiguous", tuple(matches[:page_size]), len(matches) > page_size)
         return Resolved("resolved", tuple(matches)) if matches else Resolved("missing")
 
     def reopen(self, evidence):
