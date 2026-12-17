@@ -184,7 +184,12 @@ Stage 11A is approved as a disabled-by-default, non-executing planning preview
 in an isolated development/test entry. It can be tested before Stage 9 or 10
 activation and supplies no runtime or deployment authority. It adds no public
 API, persisted workspace state, migration, or released static assets.
-Complete Stage 9, then Stage 10 before Stage 11B or 11C. Those packages require
+The first Stage 11B checkpoint is approved for fixture-only development before
+Stage 9 and Stage 10 activation. Scope is versioned identities and receipts,
+synthetic adapter metadata, and in-process mocked lifecycle and evaluation.
+It adds no subprocess execution, model or tokenizer loading, runtime integration,
+production API, migration, dependency or dashboard change. Complete Stage 9,
+then Stage 10 before Stage 11B execution or Stage 11C. Those packages require
 separate implementation review and owner approval. Extend Training Studio and the
 Model Registry with task-aware contracts that can support different
 model families and qualified training backends.
@@ -206,7 +211,8 @@ model families and qualified training backends.
   Safetensors dependencies in a separate bounded training environment.
   Existing Laboratory inference stays separate from this training stack.
 
-See the [Stage 11 architecture and acceptance gates](stage11-architecture.md).
+See the [Stage 11 architecture and acceptance gates](stage11-architecture.md)
+and the [Stage 11B checkpoint plan](stage11b-implementation-plan.md).
 
 ## Time planning
 
