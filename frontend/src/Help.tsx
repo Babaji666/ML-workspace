@@ -30,6 +30,24 @@ const topics = [
       "Execution status describes whether a training attempt finished. Validation accuracy and macro-F1 measure performance on a particular validation split. Inspect the sample count, class labels and preprocessing before interpreting either score. Recorded scores do not establish deployment readiness, robustness or generalization.",
   },
   {
+    id: "studio",
+    title: "How do I find saved Studio results?",
+    answer:
+      "Start from an exact dataset snapshot and select a target and input features in Training Studio. For a completed job, open its recorded validation evaluation, Model Registry entry, or Compare as baseline. The test partition is held out and unscored. The Registry shows available analysis actions beside the fitted artifact.",
+  },
+  {
+    id: "intelligence",
+    title: "How do I ask about workspace evidence?",
+    answer:
+      "Open Workspace Intelligence from a run, dataset snapshot or ordered comparison. Search finds recorded sources. Ask uses the supported structured evidence and can withhold an answer when required evidence is absent. Open a citation to check the source. Semantic or generated capabilities depend on separate runtime qualification.",
+  },
+  {
+    id: "lab-readiness",
+    title: "Why is Laboratory generation unavailable?",
+    answer:
+      "A discovered model is a local inventory result. Runtime access, model qualification and any required offline verification are separate checks. Resource admission is decided when execution is requested. Keep restricted capabilities disabled until their required checks are met.",
+  },
+  {
     id: "quality",
     title: "How is data quality measured?",
     answer:

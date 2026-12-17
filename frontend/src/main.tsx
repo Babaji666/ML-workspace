@@ -1,3 +1,4 @@
+import { sections } from "./navigation";
 import { completedStudioPhases, useStudioJob } from "./studioJob";
 import { BuildInformation, useBuildInformation } from "./BuildInformation";
 import { wrapFocus } from "./focus";
@@ -33,17 +34,6 @@ const Help = lazy(() =>
   import("./Help").then(({ Help }) => ({ default: Help })),
 );
 
-const sections = [
-  { id: "runs", label: "Run explorer", icon: "telescope" },
-  { id: "experiments", label: "Experiments", icon: "layers" },
-  { id: "datasets", label: "Datasets", icon: "data" },
-  { id: "models", label: "Model Registry", icon: "layers" },
-  { id: "compare", label: "Compare runs", icon: "compare" },
-  { id: "studio", label: "Training Studio", icon: "flask" },
-  { id: "lab", label: "LLM Laboratory", icon: "flask" },
-  { id: "help", label: "Help center", icon: "book" },
-  { id: "qa", label: "Workspace Intelligence", icon: "intelligence" },
-] as const;
 function Brand() {
   return (
     <span className="brand-badge" aria-hidden="true">
@@ -199,7 +189,11 @@ function Dashboard() {
       aria-current={section === item.id ? "page" : undefined}
       className={"nav-link " + (section === item.id ? "active" : "")}
       href={"#/" + item.id}
-      onClick={() => setMobile(false)}
+      onClick={() => {
+        setMobile(false);
+        if (mobile && location.hash === "#/" + item.id)
+          requestAnimationFrame(() => navToggle.current?.focus());
+      }}
     >
       <Icon name={item.icon} size={18} />
       <span>{item.label}</span>
@@ -267,9 +261,13 @@ function Dashboard() {
           {sections.slice(0, 3).map(nav)}
           <div className="nav-group secondary-group">Model analysis</div>
           {sections.slice(3, 5).map(nav)}
+          <div className="nav-group secondary-group">Experimentation</div>
+          {sections.slice(5, 7).map(nav)}
+          <div className="nav-group secondary-group">Resources</div>
+          {sections.slice(7).map(nav)}
           {selected && (
-            <section className="selected-run-nav">
-              <div className="nav-group">Selected run</div>
+            <details className="selected-run-nav">
+              <summary>Selected run</summary>
               <strong>{selected.model}</strong>
               <small>
                 {selected.experiment} · {shortId(selected.id)}
@@ -294,12 +292,8 @@ function Dashboard() {
                   </a>
                 ))}
               </div>
-            </section>
+            </details>
           )}
-          <div className="nav-group secondary-group">Experimentation</div>
-          {sections.slice(5, 7).map(nav)}
-          <div className="nav-group secondary-group">Resources</div>
-          {sections.slice(7).map(nav)}
         </nav>
         <div className="sidebar-foot">
           <span className="local-icon">

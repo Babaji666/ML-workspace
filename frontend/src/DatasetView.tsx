@@ -288,7 +288,7 @@ export function DatasetView({
               className="button"
               href={"#/studio?dataset_version_id=" + encodeURIComponent(id)}
             >
-              Train on this snapshot
+              Open this snapshot in Training Studio
             </a>
             <a className="button" href={"/api/v1" + path + "/content"} download>
               <Icon name="data" size={16} />

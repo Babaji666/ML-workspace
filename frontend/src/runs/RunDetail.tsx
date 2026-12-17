@@ -646,12 +646,21 @@ function LoadedRun({
   return (
     <div className="rv-view">
       <a className="rv-back" href="#/runs">
-        ← Experiment explorer
+        ← Run explorer
       </a>
       <div className="rv-titlebar">
         <div>
           <div className="rv-context">
-            {run.experiment_name} <Status value={run.status} />
+            <a
+              className="rv-textlink"
+              href={
+                "#/runs?" +
+                new URLSearchParams({ experiment_id: run.experiment_id })
+              }
+            >
+              {run.experiment_name}
+            </a>{" "}
+            <Status value={run.status} />
           </div>
           <h1 className="page-title">{labelModel(run, run.manifest)}</h1>
           <div>

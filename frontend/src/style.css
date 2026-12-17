@@ -101,6 +101,14 @@ svg {
   display: flex;
   flex-direction: column;
   z-index: 30;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sidebar > * {
+  flex-shrink: 0;
+}
+.sidebar :focus-visible {
+  outline-offset: -3px;
 }
 .brand {
   display: flex;

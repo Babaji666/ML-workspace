@@ -1,3 +1,4 @@
+import { sections } from "./navigation";
 import { wrapFocus } from "./focus";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -16,51 +17,20 @@ type Destination = {
   href: string;
   icon: Parameters<typeof Icon>[0]["name"];
 };
-const pages: Destination[] = [
-  {
-    title: "Run explorer",
-    detail: "Browse and filter training runs",
-    href: "#/runs",
-    icon: "telescope",
-  },
-  {
-    title: "Compare runs",
-    detail: "Choose a baseline and a candidate",
-    href: "#/compare",
-    icon: "compare",
-  },
-  {
-    title: "Dataset library",
-    detail: "Find a saved snapshot",
-    href: "#/datasets",
-    icon: "data",
-  },
-  {
-    title: "Experiments",
-    detail: "Browse experiment groups",
-    href: "#/experiments",
-    icon: "layers",
-  },
-  {
-    title: "Help center",
-    detail: "Guides and definitions",
-    href: "#/help",
-    icon: "book",
-  },
-  {
-    title: "Workspace Intelligence",
-    detail: "Workspace Q&A and evidence search",
-    href: "#/qa",
-    icon: "chat",
-  },
-];
+const normalize = (text: string) => text.trim().replace(/\s+/g, " ");
+const pages: Destination[] = sections.map((item) => ({
+  title: item.label,
+  detail: "alias" in item ? item.alias : "Page",
+  href: "#/" + item.id,
+  icon: item.icon,
+}));
 
 export function CommandPalette({ close }: { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(""),
     [query, setQuery] = useState(""),
-    [active, setActive] = useState(0);
+    [active, setActive] = useState<string>();
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const el = dialog.current!;
@@ -74,7 +44,7 @@ export function CommandPalette({ close }: { close: () => void }) {
     };
   }, []);
   useEffect(() => {
-    const timer = setTimeout(() => setQuery(text.trim()), 120);
+    const timer = setTimeout(() => setQuery(normalize(text)), 120);
     return () => clearTimeout(timer);
   }, [text]);
   const params = "?" + new URLSearchParams({ q: query, limit: "4" });
@@ -86,12 +56,19 @@ export function CommandPalette({ close }: { close: () => void }) {
   const experiments = useData<
     Page<{ id: string; name: string; run_count: number }>
   >("/experiments" + params, revision);
-  const pending = text.trim() !== query;
-  const options = pages.filter((item) =>
-    (item.title + " " + item.detail)
-      .toLowerCase()
-      .includes(text.trim().toLowerCase()),
-  );
+  const term = normalize(text);
+  const pending = term !== query;
+  const key = term.toLowerCase();
+  const exact = (item: Destination) =>
+    [item.title, item.detail === "Page" ? "" : item.detail].some(
+      (name) => name.toLowerCase() === key,
+    );
+  const options = pages
+    .filter((item) =>
+      (item.title + " " + item.detail).toLowerCase().includes(key),
+    )
+    .sort((a, b) => Number(exact(b)) - Number(exact(a)));
+  const pageCount = options.length;
   if (!pending) {
     for (const r of runs.data?.items ?? [])
       options.push({
@@ -117,7 +94,12 @@ export function CommandPalette({ close }: { close: () => void }) {
         icon: "layers",
       });
   }
-  const index = Math.min(active, options.length - 1);
+  const index = options.length
+    ? Math.max(
+        0,
+        options.findIndex((item) => item.href === active),
+      )
+    : -1;
   const error = runs.error || datasets.error || experiments.error;
   const loading =
     pending || [runs, datasets, experiments].some((s) => !s.data && !s.error);
@@ -169,7 +151,7 @@ export function CommandPalette({ close }: { close: () => void }) {
           maxLength={200}
           onChange={(e) => {
             setText(e.target.value);
-            setActive(0);
+            setActive(undefined);
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -181,9 +163,9 @@ export function CommandPalette({ close }: { close: () => void }) {
               (e.key === "ArrowDown" || e.key === "ArrowUp")
             ) {
               e.preventDefault();
+              const step = e.key === "ArrowDown" ? 1 : -1;
               setActive(
-                (index + (e.key === "ArrowDown" ? 1 : -1) + options.length) %
-                  options.length,
+                options[(index + step + options.length) % options.length].href,
               );
             }
           }}
@@ -197,34 +179,50 @@ export function CommandPalette({ close }: { close: () => void }) {
         </button>
       </div>
       <div className="jump-body" tabIndex={-1}>
-        <div className="jump-label">
-          {text.trim() ? "Search results" : "Pages and recent records"}
-        </div>
         <div id="jump-list" role="listbox" aria-label="Destinations">
-          {options.map((item, i) => (
-            <div
-              role="option"
-              aria-label={
-                item.runId
-                  ? `${item.title} · ${item.detail} · ${item.runId}`
-                  : undefined
-              }
-              aria-selected={index === i}
-              id={"jump-option-" + i}
-              key={item.href}
-              onMouseDown={(e) => e.preventDefault()}
-              onMouseMove={() => setActive(i)}
-              onClick={() => go(item)}
-            >
-              <span className="jump-icon">
-                <Icon name={item.icon} size={17} />
-              </span>
-              <div>
-                <strong>{item.title}</strong>
-                <small>{item.detail}</small>
+          {(
+            [
+              ["Pages", 0, pageCount],
+              ["Workspace records", pageCount, options.length],
+            ] as const
+          ).map(([label, start, end]) =>
+            start === end ? null : (
+              <div role="group" aria-label={label} key={label}>
+                <div className="jump-label" aria-hidden="true">
+                  {label}
+                </div>
+                {options
+                  .slice(Number(start), Number(end))
+                  .map((item, offset) => {
+                    const i = start + offset;
+                    return (
+                      <div
+                        role="option"
+                        aria-label={
+                          item.runId
+                            ? `${item.title} · ${item.detail} · ${item.runId}`
+                            : undefined
+                        }
+                        aria-selected={index === i}
+                        id={"jump-option-" + i}
+                        key={item.href}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onMouseMove={() => setActive(item.href)}
+                        onClick={() => go(item)}
+                      >
+                        <span className="jump-icon">
+                          <Icon name={item.icon} size={17} />
+                        </span>
+                        <div>
+                          <strong>{item.title}</strong>
+                          <small>{item.detail}</small>
+                        </div>
+                      </div>
+                    );
+                  })}
               </div>
-            </div>
-          ))}
+            ),
+          )}
         </div>
         {loading && <p role="status">Searching local records…</p>}
         {error && (
@@ -246,7 +244,7 @@ export function CommandPalette({ close }: { close: () => void }) {
               className="button"
               onClick={() => {
                 setText("");
-                setActive(0);
+                setActive(undefined);
                 input.current?.focus();
               }}
             >

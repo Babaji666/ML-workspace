@@ -191,7 +191,10 @@ export function LLMLaboratory() {
 
   const offline = models?.offline_verification_required;
   const canGenerate =
-    model?.qualified && !busy && !verifying && (!offline || offlineToken);
+    model?.qualified &&
+    !busy &&
+    !verifying &&
+    (offline ? offlineToken : models?.enabled);
   useEffect(() => {
     if (!offlineToken) return;
     const timer = window.setTimeout(() => {
@@ -420,21 +423,47 @@ export function LLMLaboratory() {
       <section className="lab-status" aria-label="Generation readiness">
         <div role="status">
           <strong>
-            {offline
-              ? offlineState
-              : !models
-                ? "Checking runtime readiness…"
-                : models.enabled
-                  ? "Dedicated Ollama runtime ready"
-                  : "Generation disabled"}
+            {canGenerate
+              ? "Ready to request generation"
+              : "Generation unavailable"}
           </strong>
-          {models && !models.enabled && !offline && (
-            <p className="rv-sub">
-              {models.models.length
-                ? "A local model is available. Model and network isolation qualification are required before generation."
-                : "No complete local model was found in the configured model directory."}
-            </p>
-          )}
+          <p>
+            Model discovery:{" "}
+            {models
+              ? models.models.length
+                ? models.models.length + " local model(s) found"
+                : "No complete local model was found"
+              : "Unknown"}
+            .
+          </p>
+          <p>
+            Runtime access:{" "}
+            {offline
+              ? "Offline verification required"
+              : models?.enabled
+                ? "Reported available"
+                : models
+                  ? "Unavailable"
+                  : "Unknown"}
+            .
+          </p>
+          <p>
+            Selected model qualification:{" "}
+            {model
+              ? model.qualified
+                ? "Offline profile qualified"
+                : "Unqualified"
+              : "No model selected"}
+            .
+          </p>
+          <p>
+            Resource admission:{" "}
+            {busy
+              ? "Request in progress"
+              : "Checked when generation is requested"}
+            .
+          </p>
+          {offline && <p>{offlineState}</p>}
         </div>
         {offline && (
           <>
