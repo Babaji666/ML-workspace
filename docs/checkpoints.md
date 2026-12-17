@@ -1944,3 +1944,39 @@ work starts with canonical multiclass integer labels and per-class fixtures.
 Arbitrary string labels need API review. Installed workflows, additional
 recipes, reruns, Playground and explanations retain separate qualification.
 Revert the documentation and implementation commits in reverse order.
+
+## S8-001 classification comparison and dashboard handoff
+
+Accepted b9b6f48 and ba01c79. Backend 95e83bc and dashboard 7a337c1 extend
+recorded Studio comparison to three revision 1 recipes and exact integer
+and string classes. The opt-in label map preserves default response shapes.
+Multiclass fixtures cover canonical negative and multi-digit values, the
+distinct strings 01 and 1, Unicode, history validation and metric-only
+availability. See the [API contract](api.md#s8-001-recorded-studio-classification-comparison).
+
+Two new cases failed on the pre-edit baseline. The recorded results in
+.cache/s8001-batch cover 41 Python tests and one Chromium test against a
+disposable offline-built wheel. The browser used a 375 px viewport,
+keyboard activation, Back, exact run IDs and original string labels.
+Wheel SHA-256 is
+616ad6a1fe2462927542e563dd7a21b68642213d39c16a7abd878614ee8d4d61.
+Scoped Ruff, TypeScript, Vite and staged whitespace checks passed.
+No live installation, model training, independent evaluation, or latency
+measurement was part of the batch.
+
+Self-review 7.11→8.47/10 at 95/100 coverage. Function 6→9 and science
+7→8 reflect the new label identity and metric checks, with incomplete
+multiclass macro-F1 reconciliation for absent rows. Security 8→8 and
+recovery 8→8 reflect claim and digest checks with disposable evidence
+and no interrupted live workload. Tests 7→9, compatibility 8→9,
+UX 5→9 and docs 7→9 reflect the installed fixture and recorded contract.
+Maintainability stayed 8 due to the Studio-specific adapter and
+compatibility handling. Performance unmeasured.
+
+Roadmap review leaves verified reruns, Playground and explanations as
+separate S8-001 execution and analysis slices. The next original
+model-free milestone is the independent Stage 10D reviewer freeze and
+installed scoring, which needs reviewer-authored judgments. The student
+classification installation and participant pilot remain open. Runtime
+freeze and activation gates continue. Historical optimization and the
+Evolution redesign remain deferred.

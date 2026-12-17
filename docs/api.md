@@ -302,21 +302,30 @@ Setting `"trace":true` reruns the request and returns a bounded, versioned
 receipt as text. Receipts omit raw question text and excerpts, but do
 include source identifiers and retrieval metadata. Export stays local.
 
-## S8-001 recorded Studio decision-tree comparison
+## S8-001 recorded Studio classification comparison
 
-The existing comparisons, predictions and paired row GET routes accept two
-completed Studio decision-tree revision 1 runs with exact class strings
-"0" and "1". They map losslessly to the existing integer response fields.
-Require a Studio claim, matching immutable version and digest, features,
-target, seed, ordered partitions and classes. Depth and environment may
-differ. The recorded studio-evaluation.v1.json must bind run, snapshot,
-model artifact digest and recorded validation accuracy and macro-F1.
-The reader verifies snapshot and evaluation bytes and never opens model
-binaries. Current Studio publication requires predictions.
+The existing comparison GET routes compare completed revision 1 Studio
+decision-tree, logistic, and SGD classification records. Runs may use
+different supported recipes. Both records must bind the Studio claim,
+dataset version and digest, features, target, split seed, ordered partitions,
+exact classes, model artifact identity, and recorded metrics. SGD must also
+pass its saved history checks. Readers verify snapshot and evaluation bytes.
+Model artifacts are bound through their registered digest.
 
-A missing predictions field in otherwise verified evaluation metadata
-permits feasible recorded metrics only, with unavailable paired rows.
-Missing evaluation metadata or invalid rows suppress comparisons. Physical
-blob corruption remains a storage integrity error. Differences are right
-minus left on the recorded validation sample. They establish neither
-statistical significance nor expected performance on unseen data.
+Paired list and row GET requests accept the optional query parameter
+`include_class_labels=true`. A successful Studio response with this parameter
+includes `class_labels`, a map from the integer values in row and probability
+fields to their original class strings. Canonical integers in the safe
+JavaScript range keep their numeric values. Other class sets use the recorded
+class order to assign integer codes, with the exact strings in the map.
+Requests without the parameter keep the original response shape and receive
+the existing unavailable result when a pair requires that map.
+
+A missing prediction field permits metrics only if the saved protocol and
+denominator checks pass. Binary records must admit feasible accuracy and
+macro-F1 counts. Multiclass records must pass accuracy granularity and
+necessary macro-F1 bounds, with precise macro-F1 reconciliation available
+when validated rows exist. Missing evaluation metadata or invalid rows
+withhold comparisons. Physical blob corruption remains a storage integrity
+error. Differences describe the recorded validation data in candidate minus
+baseline order.
