@@ -1746,3 +1746,35 @@ candidate against the 50 ms ceiling. Exact-name clarification p95 rose from
 still measured 32 SELECTs and 12 artifact reads, retained in the STAB-09
 backlog. OpenAPI and the three Ask startup requests matched. Owner-service
 latency and corpus-wide ranking remain outside this run.
+
+## Essential launcher stabilization
+
+STAB-02 adds explicit stale-record recovery and records runtime and launch
+environment identity for verified rollback. Recovery requires an absent PID
+and listener, three workspace locks, an exclusive loopback bind and a stable
+launch record. Launcher health and asset checks use direct local requests and
+reject redirects. Read-only integrity snapshots now close their SQLite handles.
+
+The disposable rehearsal reused a verified installed C4 wheel and ran the
+current launcher against an isolated workspace and an ephemeral port. It
+verified startup, rollback after an injected candidate validation failure,
+rollback environment, successful refresh, recovery after abrupt process exit,
+restart and clean shutdown. Schema 5 and the four launcher table fingerprints
+matched. Laboratory discovery remained disabled. The first rehearsal reached
+its functional assertions but failed cleanup because a SQLite handle remained
+open. The final rehearsal completed cleanup. Raw output and the pre-fix
+regressions are in `.cache/essential/`.
+
+The targeted security review covered loopback authority and browser request
+guards, artifact path and digest verification, Studio admission and Windows
+worker limits, bounded numeric model loading, and prompt and citation evidence
+boundaries. Installed dependency metadata was consistent. Adversarial dataset
+coverage and dependency advisory status were not independently established.
+Passes on these fixtures do not qualify isolation from arbitrary local code.
+
+STAB-03–08 presentation and refresh work remains deferred. Existing Studio
+contract holdbacks and historical evidence are preserved. Stage 10D moves to
+offline evaluation preparation. The independent AUD-010 run and AUD-009
+filesystem, egress, recovery and admission gates remain open. Stage 9 physical
+reconnection and native online isolation remain gated. Live owner launcher
+acceptance and any capability activation require separate approval.

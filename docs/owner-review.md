@@ -65,12 +65,25 @@ $previous = (Resolve-Path '.cache/owner-review/runtimes/07cfea5').Path
 Invoke-RestMethod http://127.0.0.1:8010/api/v1/build
 ```
 
-Set the next verified runtime before refreshing to a later checkpoint. Use the previous runtime only to restore the previously verified application. Refresh requires the
-running application's previous verified wheel before it signals shutdown.
-The tool checks the owner workspace database and artifact identities before
-and after the switch. Recovery switches application runtimes using the same
-workspace in place. A missing workspace, unknown listener or stale record
-requires inspection.
+Refresh verifies the candidate and the currently running rollback slot before
+requesting shutdown. It checks database integrity and selected table fingerprints
+around the switch, and checks referenced content through the storage API. Start
+and Refresh accept `-Models` for an explicit local model directory, with the
+current `OLLAMA_MODELS` and then `~/.ollama/models` as fallbacks. The managed
+record stores the resolved directory and the two Laboratory environment values.
+Rollback restores those recorded values. Directory selection alone grants no
+runtime or model qualification. A live record without environment identity
+requires a separately approved Stop and Start before managed Refresh is available.
+
+If the managed process exited abruptly, supply the original verified runtime
+from the launch record to `-Action Recover -Runtime $runtime`. Recovery checks
+the workspace, slot and installed runtime inventory, requires an absent PID and
+listener, acquires all three workspace locks and reserves the loopback port
+exclusively. It rechecks the record and archives it as `active.stale-*.json`,
+leaving application data intact. A live PID, including a reused one, or any
+uncertain ownership causes refusal. Recovery never starts or signals a process.
+For a legacy stale record with no backend identity, the comparison is limited
+to the recorded slot and assets and the explicitly supplied verified runtime.
 
 ## Stage 10 activation
 
@@ -80,7 +93,7 @@ The initial preflight found a stale launch record with an absent PID and
 listener. Under all three workspace locks and an exclusive loopback bind,
 the operator verified the record and workspace, then archived the marker.
 The managed launcher restored `9205ff2` and verified its live build before
-performing the authorized Refresh. The current launcher has no recovery
+performing the authorized Refresh. That archive preceded the managed recovery
 operation. See [S10-001](ISSUES.md#stage-10-owner-activation).
 
 The activation record is in `.cache/stage10/activation/`. Before and after

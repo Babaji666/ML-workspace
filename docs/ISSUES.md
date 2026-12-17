@@ -92,19 +92,19 @@ qualification open.
   or broker. Model-free integration can advance independently after review.
   [C2 boundaries](c1/c2-plan.md#activation-boundary) · [C4 decision](c1/c4-integration-decision.md)
 
-- **S10-001 — Stale managed launcher record blocks restart.** Open. After an
+- **S10-001 / AUD-001 — Stale managed launcher record blocks restart.**
+  Remediated and verified with a disposable installed runtime. Owner acceptance
+  remains pending. After an
   abrupt exit leaves `active.json` without its managed listener, Start refuses
   the existing marker and Stop cannot match it to a listener. The earlier
   archive and the recurrence during Stage 10 activation remain in
   `.cache/owner-review/active.stale-*.json`. Local recovery details are in
   [the owner activation record](owner-review.md#stage-10-activation).
-  Propose an explicit managed recovery operation. Validate the canonical
-  workspace and runtime identities, check process creation identity to handle
-  PID reuse, acquire the relevant workspace locks, exclude any listener and
-  confirm exclusive port availability. Recheck the marker before archiving it
-  atomically. Refuse when identity is uncertain, a lock is held, an unrelated
-  listener exists or the marker changes. Cover abrupt shutdown and each
-  refusal case with disposable tests. Leave workspace data unchanged.
+  Managed recovery checks the canonical workspace and runtime, refuses all live
+  recorded PIDs including reused ones, and checks workspace locks and exclusive
+  loopback port availability. The launcher rechecks the marker before archiving
+  it atomically. Refresh restores the previous recorded launch environment on
+  rollback. Readiness presentation and live owner qualification remain open.
 
 ## Stage 9 stopping decision
 
