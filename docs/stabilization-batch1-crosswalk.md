@@ -1,0 +1,111 @@
+# Stabilization Batch 1 audit crosswalk
+
+Baseline 2856cb7 on development/stage-7. This reconciliation covers all
+38 independent UX findings, 10 Codex findings and 35 historical records.
+Severity and observation qualifiers come from the original register.
+Unspecified means the issue entry supplies no severity. Historical
+measurements and acceptance thresholds remain in the original records.
+Status reflects scoped source and checkpoint evidence, not live owner
+acceptance or fresh qualification of every row.
+
+Sources are the ignored master plan and independent audit register under
+.cache/audit-review, the original AUDIT.md, [issue register](ISSUES.md),
+[checkpoints](checkpoints.md) and [runtime freeze](runtime-freeze.md).
+STAB-01A/B and B1 provide routing, pooling, ambiguity, lexical and citation
+evidence. STAB-02 covers disposable launcher recovery. Stage 10D capture
+leaves independent scoring open. Stage 11A is an isolated preview and
+11B is fixture-only. Neither closes runtime findings. S8-001 extends
+recorded classification comparisons and Studio navigation only.
+
+Shared work groups are the Studio job observer and overview (UX-036),
+comparison and verified Studio evidence (UX-008/015/019/021 and S8-001),
+run metadata, logs and navigation (UX-004/016/017/020/024),
+and citations (AUD-007/UX-013). UX-017 spans STAB-04 and 06.
+AUD-001/S10-001 share launcher work, AUD-009/S10-004 share a gate,
+and the contrast findings AUD-005/S7-021 cover different surfaces.
+
+| Original ID | Original severity and qualifiers | Surface | Current disposition |
+| --- | --- | --- | --- |
+| UX-001 | Medium / observed | Run Explorer | Deferred; friendly tree and SGD labels added, original identity retained. |
+| UX-002 | Medium / observed | Run Explorer | Deferred; metric units exist, broad column review pending. |
+| UX-003 | Evaluate / proposed | Run Explorer | Deferred proposal; no cross-protocol ranking. |
+| UX-004 | Medium / observed | Run Explorer | Implemented for failed Studio runs; recipe, target and seed disambiguate alongside ID and time. |
+| UX-005 | Medium / observed labels; assistive technology untested | Run Explorer | Deferred; existing ID checkbox names retained, human test outstanding. |
+| UX-006 | Evaluate / proposed | Run Explorer | Deferred proposed summary affordances. |
+| UX-007 | Medium / observed | Compare | Deferred shortened comparison identities. |
+| UX-008 | Medium / observed | Compare | Partial; structured object differences and raw JSON, missing entries remain unrecorded; no inferred settings. |
+| UX-009 | Low / observed | Compare | Deferred metric precision and display review. |
+| UX-010 | Pending / not confirmed defect | Compare | Unverified pagination concern; keep current paired limits. |
+| UX-011 | Medium / proposed | Compare row inspector | Deferred exact table retained; probability bars optional. |
+| UX-012 | Low / observed raw names | Row inspector | Deferred raw feature labels retained. |
+| UX-013 | Medium / observed text | Row inspector | Partial/duplicate AUD-007; scientific citations verified in B1, prediction sources separate. |
+| UX-014 | Medium / proposed | Row inspector | Deferred row navigation proposals. |
+| UX-015 | Medium / observed; cause unverified | Incompatible Compare | Implemented; insufficient configuration uses explicit unknown wording. Scoped browser regression. |
+| UX-016 | Medium / observed overview; failure reason confirmed in logs | Failed run overview | Implemented; latest recorded ERROR on failed detail, logs link, no diagnosis inferred. |
+| UX-017 | Medium / logistic withheld UI verified; failed-run destinations pending | Capability-aware run navigation | Partial; evidence-aware Studio and Playground destinations, broader navigation deferred to STAB-06. |
+| UX-018 | Medium / failure and selected target observed; exact class counts and preflight behavior unverified | Studio admission / failed SGD | Deferred; Studio validation authoritative, target preflight expansion separate. |
+| UX-019 | Medium / observed presentation; functional impact unverified | Studio run configuration (failed and completed) | Implemented; Studio configuration, evidence registration and correct artifact family; no assertion of legacy requirements. |
+| UX-020 | Low / observed; no scientific defect | Completed run overview | Implemented; explicit held-out test split. |
+| UX-021 | Medium / observed raw labels, comma-separated feature list; proposed refinement | Completed run configuration | Implemented scoped structure, ordered features, friendly and original keys, raw exact values; no sentinel inference. |
+| UX-022 | Low / observed label and artifact declaration | Prediction Explorer | Deferred prediction artifact declaration review. |
+| UX-023 | Medium / observed controls; warning absence in retrieved text | Artifacts | Deferred artifact warning; integrity and safe-loading boundaries retained. |
+| UX-024 | Medium / observed sparse displayed history; cause and completeness unverified | Run logs | Partial; consistent readable and exact UTC timestamps with recorded-only logs, future events deferred. |
+| UX-025 | Medium / duplicate display names observed; capability summary is proposed, not a missing backend contract | Model Registry list | Deferred Registry identity and capabilities. |
+| UX-026 | Medium / observed omission in extracted panel; verify visual/source contract and row binding before correction | Registry decision path | Unverified Registry row binding; no inferred correctness. |
+| UX-027 | Medium / displayed labels and differing identities observed; no incorrect digest computation established | Model Playground | Deferred Playground fingerprint presentation; no runtime changes. |
+| UX-028 | Medium / observed limited metadata and generic filter label | Dataset library / linked runs | Deferred exact dataset and linked-run usability. |
+| UX-029 | Medium / histogram behavior observed; additional statistics proposed | Dataset statistics / distribution | Deferred optional statistics; existing histogram contract retained. |
+| UX-030 | Evaluate / absence observed in extracted text; source and visual verification pending | Dataset preview | Unverified raw preview proposal. |
+| UX-031 | Medium / observed numeric typing; role-aware UI proposed | Dataset modelling roles | Deferred modelling-role control proposal. |
+| UX-032 | Medium / limited list metadata observed; detail behavior pending | Experiment library | Deferred Experiment navigation and metadata. |
+| UX-033 | Medium / individual controls observed; bulk controls proposed | Studio feature selection | Deferred Studio bulk feature selection. |
+| UX-034 | Medium / observed in supplied images; source and contrast qualification pending | Chart export | Unverified chart export and overlap. |
+| UX-035 | Medium / observed page content; visual and source verification pending | Studio saved evaluation | Partial; S8-001 adds Studio comparison navigation, saved-work usability separate. |
+| UX-036 | Medium / observed mismatch; cause and persistence pending | Workspace summary after training | Implemented terminal refresh from observed job responses; cross-route and failed/cancelled browser regressions; restart and live owner reconciliation unverified. |
+| UX-037 | Medium / observed message; proposed refinement | LLM Laboratory readiness | Partial STAB-02; stale record recovery and launch environment verified on disposable runtime; readiness residual. |
+| UX-038 | Medium / screenshot and owner navigation difficulty observed; existing sidebar scroll mechanics and CSS cause not independently tested | Global sidebar / selected-run navigation | Deferred sidebar and palette; shares S7-009 and STAB-05. |
+| AUD-001 | High | Stale owner launcher record (S10-001) | Verified disposable STAB-02 recovery; duplicate S10-001; live acceptance pending. |
+| AUD-002 | High | Pasted exact IDs bypass packet into unrelated legacy score answer | Verified STAB-01A routing; installed qualification scoped; live acceptance pending. |
+| AUD-003 | Medium | Compatible pair pooling refusal incorrectly reasoned `incompatible` | Verified STAB-01B sufficiency; separate pooling performance backlog. |
+| AUD-004 | Medium | Three eligible exact-name matches silently truncated to two | Verified B1 exact-name paging and lexical coverage; live acceptance pending. |
+| AUD-005 | Medium | Intermittent or measurement-sensitive chart slider contrast failure | Unverified intermittent slider contrast; STAB-08. |
+| AUD-006 | Medium | Registry misses 15 ms target, host variance limits attribution | Deferred Registry benchmark attribution, unchanged target. |
+| AUD-007 | Low | Mobile citation duplication/fingerprint/exact-source discoverability | Verified B1 citation presentation; UX-013 wider scope remains. |
+| AUD-008 | Medium | Explorer optional startup requests and wide-profile performance unmeasured | Partial; bounded Explorer paths retained; startup and wide-profile qualification deferred. |
+| AUD-009 | High for activation | Semantic/generation containment and admission unresolved | Blocked by runtime freeze, adverse containment and unqualified native/engine execution. Stage 11B fixture admission does not clear the gate. |
+| AUD-010 | Medium | Independent scientific explanations historical 0/3 | Partial; accepted Stage 10D capture. Historical 0/3 remains; external reviewer and installed independent scoring pending. |
+| S7-001 | High × Playground latency | Historical register | Verified scoped registered artifact query. |
+| S7-002 | High × inference evidence | Historical register | Verified scoped inference evidence traversal. |
+| S7-003 | Medium × stress memory | Historical register | Partial; retention measurements available; broader resource policy open. |
+| S7-004 | High × concurrent profiles and API responsiveness | Historical register | Partial; installed spill controls measured; production operating policy open. |
+| S7-005 | Medium × CSV import and profiling | Historical register | Deferred; exact CSV experiment missed tall latency gate. |
+| S7-006 | High × logistic inference accuracy | Historical register | Blocked; retain withheld logistic inference. |
+| S7-007 | Medium × framework and task support | Historical register | Partial; S8-001 extends read-only classification, generalized task contracts separate. |
+| S7-008 | Medium × large feature forms | Historical register | Verified automated focus/field jump; human accessibility open. |
+| S7-009 | Medium × workspace navigation | Historical register | Partial; Studio comparison journey accepted; wider navigation deferred. |
+| S7-010 | Medium × build identification | Historical register | Partial STAB-02 runtime identity; owner-visible acceptance open. |
+| S7-011 | Medium × intermittent API latency | Historical register | Unverified intermittent attribution; defer. |
+| S7-012 | Medium × human accessibility | Historical register | Blocked on human screen-reader session or explicit deferral. |
+| S7-013 | Medium × live dependency audit | Historical register | Deferred fresh advisory scan. |
+| S7-014 | High × independent installation and academic evaluation | Historical register | Blocked on independent installation and participant pilot. |
+| S7-015 | Medium × large artifact rendering | Historical register | Verified mounted-row budget; legacy full transport preserved. |
+| S7-016 | Medium × discovery at 10,000 runs | Historical register | Partial measured paging; later bands and owner review open. |
+| S7-017 | Medium × artifact transfer across Run Detail | Historical register | Partial compact transfer accepted; remaining readiness/latency. |
+| S7-018 | High × implementation approval gate | Historical register | Verified scoped approval gates; later worker and Inspector unchanged. |
+| S7-019 | Medium × experiment catalog latency | Historical register | Partial accepted many-experiment improvement, other workload and review open. |
+| S7-020 | High × process worker result limit | Historical register | Partial inactive spill candidate; production safety qualification blocked. |
+| S7-021 | Medium × transition contrast | Historical register | Verified scoped transition contrast; distinct from AUD-005. |
+| S7-022 | High × wide Dataset Inspector | Historical register | Deferred separately approved Inspector design and wide qualification. |
+| S7-023 | High when proxied | Historical register | Partial local security candidate; owner and proxied qualification separate. |
+| S7-024 | Medium | Historical register | Partial API documentation; open contract follow-up. |
+| S7-025 | Medium | Historical register | Deferred capability/presentation overlap UX-017. |
+| S7-026 | Medium | Historical register | Verified disposable accessibility/build refinement; owner and human checks remain. |
+| S8-001 | Unspecified | Historical register | Partial; installed synthetic v1 multiclass and Studio comparison navigation verified. Reruns, Playground and explanations remain separate. |
+| S8-002 | Unspecified | Historical register | Partial; Studio recorded evaluation and navigation improved, remaining presentation deferred. |
+| S8-003 | Unspecified | Historical register | Verified scoped targeted Studio Windows limits; wider shutdown/admission separate. |
+| S9-001 | Unspecified | Physical reconnection unresolved. | Blocked; retained routes and physical same-run reconnection gate. Keep adverse and inconclusive evidence. |
+| S9-002 | Unspecified | Native online isolation unqualified, deferred. | Blocked/deferred; no native online isolation qualification. |
+| S10-001 | Unspecified | Stale managed launcher record blocks restart. | Duplicate AUD-001; verified disposable STAB-02, live owner pending. |
+| S10-002 | Unspecified | Hybrid added-value gate failed. | Deferred default; hybrid failed added-value gate. |
+| S10-003 | Unspecified | INT8 changes embeddings across batch shapes. | Superseded as execution candidate by FP32; retained INT8 adverse parity evidence. |
+| S10-004 | Unspecified | Embedding runtime activation prerequisites remain open. | Blocked; AUD-009 shares containment and admission gate. |

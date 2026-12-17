@@ -329,3 +329,15 @@ when validated rows exist. Missing evaluation metadata or invalid rows
 withhold comparisons. Physical blob corruption remains a storage integrity
 error. Differences describe the recorded validation data in candidate minus
 baseline order.
+
+## Stabilization Batch 1 evidence presentation
+
+Run detail can include an optional failure_log object on a failed run when
+an ERROR message was recorded. It contains the exact recorded message and
+recorded_at timestamp. The Logs endpoint retains ordered history. Details
+interpret Studio registrations under the Studio contract and route users to
+the existing job evaluation for verified content. Registration is distinct
+from verification. Legacy manifest, split and training source checks retain
+their original scope. Studio comparison differences may include existing
+left/right values for recorded settings. Omitted evidence supplies no
+configuration equality claim.

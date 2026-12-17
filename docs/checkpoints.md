@@ -1980,3 +1980,62 @@ installed scoring, which needs reviewer-authored judgments. The student
 classification installation and participant pilot remain open. Runtime
 freeze and activation gates continue. Historical optimization and the
 Evolution redesign remain deferred.
+
+## Consolidated stabilization Batch 1
+
+[Audit crosswalk](stabilization-batch1-crosswalk.md) records all 83 source IDs
+with original severity and scoped dispositions. Baseline 2856cb7. Evidence
+and exact failed and passing outputs are under .cache/stab-batch1.
+
+* 4959b11 uses Studio registration metadata, selects the latest stored
+  ERROR through the existing Run Detail identity query, and returns raw
+  left/right Studio comparison differences. No extra list queries, blob
+  reads or migrations. Failed detail adds one indexed subquery within the
+  existing statement. The compact artifact reference allowlist adds three
+  names. The prior detail fixture reproduced a missing failure_log.
+* fb82fc5 moves the existing job observer to the shell. A terminal job
+  refreshes the authoritative overview and view revision once for that
+  observed job, even after navigation. No speculative counts. No additional
+  observer polling interval. It also distinguishes unknown comparison
+  equality, presents recorded configuration and failure context, labels
+  held-out counts, renders consistent local and exact UTC timestamps, and
+  makes nearby analysis destinations reflect recorded artifacts.
+  The baseline installed browser run failed all four new cases run there.
+  The shell observer and invalid timestamp fallback address self-review
+  concerns about route changes and historical log records.
+
+Scope passes for UX-015, UX-016 and UX-020. UX-036 passes the observed
+terminal paths on a disposable candidate. Live owner, restart-mid-job,
+concurrent reads and broader affected-route qualification remain open.
+UX-004/008/017/019/021/024 have scoped improvements. Broader analysis
+capabilities, complete configuration availability, future lifecycle
+instrumentation and human evaluation retain their existing gates.
+
+Installed disposable wheel SHA-256
+c0d657de01a0f56fd10f33574c144bd0b06fc3e8c9d2687e93b5539ba3bfdd7a.
+Offline sdist and wheel, scoped Ruff and Prettier, TypeScript and Vite,
+57 packaged Python, six installed Chromium, identical 13 static files,
+fresh schema 5, and staged whitespace checks passed. Starlette emitted
+its existing TestClient warning. The browser fixtures observed one new
+overview request each for completed, failed and cancelled after navigation,
+and two job reads per scenario. Existing discovery and compact detail
+checks passed. The Vite gzip entry grew from 117.69 to 118.90 kB and
+stayed under 120 kB. No matched latency or host-resource benchmark.
+
+Self-review weighted 6.79 to 8.58 out of 10 over 95/100 assessed weight.
+Function 6 to 9 for completed, failed and cancelled paths. Science 6 to 8
+for evidence and held-out labels, with partial configuration gaps.
+Security 8 to 9 for recorded-only diagnostics and preserved artifact and
+execution boundaries. Recovery 6 to 8 for navigation and terminal
+deduplication with restart gaps. Tests 7 to 9 for failed baselines and
+installed regressions. Maintainability 8 to 8 due to existing shared
+paths with separate evidence contracts. Compatibility 8 to 9 for schema,
+packaged assets and an optional API field. UX 6 to 8 for reachable links,
+with no human session. Documentation 7 to 9 for crosswalk and reproduction
+evidence. Performance score unmeasured beyond size and request counts.
+
+Revert checkpoint documentation, dashboard, then backend to roll back.
+Frozen local refs remain at e2efaf9bbd23c7a683b477784b4d9ceada81c1b0.
+Next bounded stabilization scope is STAB-05 navigation/findability, with
+STAB-11 and owner acceptance separate. Runtime and independent evidence
+gates remain open. No subsequent package started.
