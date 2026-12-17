@@ -443,7 +443,13 @@ class ChildRun(TypedDict):
     display_label: str
 
 
+class RecordedRunFailure(TypedDict):
+    message: str
+    recorded_at: str
+
+
 class RunDetailFields(RunIdentity):
+    failure_log: NotRequired[RecordedRunFailure]
     dataset_version: DatasetVersion
     display_label: str
     parent_label: str | None

@@ -224,7 +224,7 @@ def studio_pair(service, left, right):
                 else (a[field], b[field])
             )
             if x != y:
-                differences[field] = "Recorded values differ."
+                differences[field] = {"left": x, "right": y}
                 if field not in ("recipe", "parameters", "environment"):
                     reasons.append(f"Different {field}.")
     return comparison_report(left, right, reasons, differences), pair

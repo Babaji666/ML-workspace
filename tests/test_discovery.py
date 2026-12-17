@@ -570,3 +570,13 @@ def test_artifact_pages_use_one_snapshot_with_concurrent_registration(
     other_path = f"/api/v1/runs/{other['id']}/artifacts"
     assert client.http.get(other_path).json()["total"] == 0
     assert client.http.get(other_path + "/a.txt").status_code == 404
+
+
+def test_failed_detail_returns_latest_recorded_error(client, tmp_path):
+    version = snapshot(client, tmp_path)["id"]
+    run = client.create_run(version, "failed-summary")["id"]
+    client.log_message(run, "First diagnostic", level="ERROR")
+    client.log_message(run, "Still working")
+    client.finish_run(run, "FAILED", error_message="Final diagnostic")
+    result = client.http.get(f"/api/v1/runs/{run}/detail?artifact_view=compact").json()
+    assert result["failure_log"]["message"] == "Final diagnostic"

@@ -20,7 +20,8 @@ from ml_workspace.comparison import (
 )
 from ml_workspace.errors import IntegrityFailure, InvalidInput
 from ml_workspace.reproduce import ABS_TOLERANCE
-from ml_workspace.service import WorkspaceService, timestamp
+from ml_workspace.service import STUDIO_KEY, WorkspaceService, timestamp
+from ml_workspace.studio_recipes import EVIDENCE_NAME
 
 COMPARISON_REFERENCES = ("manifest.json", "split.json", "train.py", "reproduce.py")
 DETAIL_REFERENCES = (
@@ -28,6 +29,9 @@ DETAIL_REFERENCES = (
     "model.pkl",
     "reproduction.json",
     "metric-history.json",
+    EVIDENCE_NAME,
+    "inference-model.v1.json",
+    "validation-predictions.v1.json",
 )
 
 IRIS_TRAINING_SOURCE = "1abec325d3937c0be888001ac98b60639dbca20598f3d206633e19c95c315f58"
@@ -352,22 +356,29 @@ class WorkspaceExplorer:
         )
         manifest = split_counts = None
         issues = []
-        try:
-            manifest = read_manifest(run, self.service.read_artifact).model_dump(mode="json")
-        except (InvalidInput, IntegrityFailure) as exc:
-            issues.append(str(exc))
-        try:
-            split = read_split(run, self.service.read_artifact)
-            split_counts = {
-                part: len(getattr(split, part)) for part in ("train", "validation", "test")
-            }
-        except (InvalidInput, IntegrityFailure) as exc:
-            issues.append(str(exc))
+        studio = STUDIO_KEY in run["parameters"]
         source = {}
-        try:
-            source = source_for_evaluation(run)
-        except InvalidInput as exc:
-            issues.append(str(exc))
+        if studio:
+            if run["status"] != "COMPLETED":
+                issues.append("Studio publishes evaluation evidence after successful training.")
+            elif not any(entry["name"] == EVIDENCE_NAME for entry in run["artifacts"]):
+                issues.append("Studio evaluation evidence is missing.")
+        else:
+            try:
+                manifest = read_manifest(run, self.service.read_artifact).model_dump(mode="json")
+            except (InvalidInput, IntegrityFailure) as exc:
+                issues.append(str(exc))
+            try:
+                split = read_split(run, self.service.read_artifact)
+                split_counts = {
+                    part: len(getattr(split, part)) for part in ("train", "validation", "test")
+                }
+            except (InvalidInput, IntegrityFailure) as exc:
+                issues.append(str(exc))
+            try:
+                source = source_for_evaluation(run)
+            except InvalidInput as exc:
+                issues.append(str(exc))
 
         reproduction = reproduction_issue = None
         if run["parent_run_id"] and run["status"] == "COMPLETED":
@@ -379,9 +390,14 @@ class WorkspaceExplorer:
         with self.service.database.connect() as conn:
             conn.execute("BEGIN")
             identity = conn.execute(
-                f"""SELECT {label_sql("r")} AS display_label, {label_sql("parent")} AS parent_label
+                f"""SELECT {label_sql("r")} AS display_label, {label_sql("parent")} AS parent_label,
+                    CASE WHEN ?='FAILED' THEN (
+                        SELECT json_object('message', message, 'recorded_at', recorded_at)
+                        FROM run_logs WHERE run_id=r.id AND level='ERROR'
+                        ORDER BY sequence DESC LIMIT 1
+                    ) END AS failure_log
                     {RUN_TABLES} WHERE r.id=?""",
-                (run_id,),
+                (run["status"], run_id),
             ).fetchone()
             child_count = conn.execute(
                 "SELECT count(*) FROM runs WHERE parent_run_id=?", (run_id,)
@@ -392,13 +408,16 @@ class WorkspaceExplorer:
                 ORDER BY started_at DESC, id DESC LIMIT 25""",
                 (run_id,),
             ).fetchall()
+        labels = dict(identity)
+        failure = labels.pop("failure_log")
         if compact:
             run["artifact_references"] = {entry["name"]: entry for entry in run.pop("artifacts")}
         return {
             **run,
-            **dict(identity),
+            **labels,
             "metric_units": metric_units(run, source.get("digest")) if not issues else {},
             "manifest": manifest,
+            **({"failure_log": json.loads(failure)} if failure is not None else {}),
             "split_counts": split_counts,
             "evidence_issue": " ".join(issues) or None,
             "reproduction": reproduction,
