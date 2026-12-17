@@ -1814,3 +1814,30 @@ See the [reviewer handoff and runtime prerequisites](c1/stage10d-qualification.m
 The next step is reviewer-controlled fixture and judgment freeze with owner
 approval before installed scoring. Evidence is in `.cache/stage10d/`. A reviewed
 revert of the capture and handoff commit removes this development tooling.
+
+## Stage 11A isolated planning foundation
+
+The approved preview validates JSONL and LoRA settings locally, binds raw and
+canonical identities to the split receipt, and displays fixture-based counts
+and simulated loss. It is available only through the isolated development
+entry with explicit fixture selection. See the [architecture and preview
+instructions](stage11-architecture.md#approved-11a-scope).
+
+Five focused checks passed, including narrow Chromium keyboard operation,
+step-by-step chart values, configuration errors and an automated axe scan.
+Preview and production TypeScript checks and scoped Prettier passed. The
+disposable production build matched all 13 released dashboard files. Existing
+Studio and Registry compatibility was checked at the shipped bundle boundary.
+Training-backed or inference-backed suites were outside the authorized scope.
+
+Initial self-review scored 8.29/10 and revised self-review scored 9.00/10
+with 85/90 applicable weight assessed. Functional correctness (8→9) reflects
+the scaling underflow fix, scientific integrity (7→9) the source snapshot fix,
+and testing (8→9) the failing regressions that now guard both. Security,
+maintainability, compatibility, UX and documentation each scored 9 based on
+strict parser cases, reuse of the chart, bundle identity, keyboard and axe
+checks and the reproducible fixture workflow. Performance was unmeasured.
+Runtime recovery was inapplicable. Evidence is in `.cache/stage11a/`.
+The preview is ready for development review only. Stage 11B and 11C retain
+their execution and approval gates. A reviewed revert of the preview commit
+removes the tooling without an application or workspace rollback.

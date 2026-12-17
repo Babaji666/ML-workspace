@@ -49,4 +49,21 @@ Observed on this host: Windows 11 Home build 26300, AMD Ryzen AI 7 350, 8 physic
 
 ## Approved 11A scope
 
+The isolated preview is in `frontend/finetune-preview/`. From that directory,
+run `node ../node_modules/vite/bin/vite.js --config vite.config.ts --port 18559
+--strictPort` on one line, then open `http://127.0.0.1:18559/?fixture=sample`.
+The bare URL leaves the preview disabled. Stop the development server when
+finished. The production entry does not import this directory.
+
+The v1 preview accepts at most 256 KiB and 1,000 UTF-8 JSONL records, with
+one flat object per line and only string values, each at most 4,096 UTF-16
+code units. Blank records and BOMs are rejected. Field names are exact.
+Values are trimmed and NFC-normalized for preview purposes. Shared nonempty
+group labels and identical normalized instruction/input pairs create transitive
+groups. Conflicting responses to the same normalized prompt are rejected.
+The 60/20/20 group hash targets approximate proportions and reports empty
+partitions explicitly. Raw SHA-256 uses original bytes. Canonical dataset and
+membership digests are stable across record reordering. The receipt binds
+all three identities, so a raw-source change always changes the receipt.
+
 > With separate owner approval, Stage 11A may proceed before Stage 9 or Stage 10 runtime activation. Scope it to a disabled-by-default, independently testable planning foundation with pure dataset and configuration validators, deterministic split and parameter previews, and disposable UI/evidence fixtures. It must perform no training, generation, model loading, backend probing, workspace writes, schema changes or published API changes. Stage 11B and 11C retain the current stage order, qualification requirements and separate approval. Completion of 11A grants no runtime or release authority.
