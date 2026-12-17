@@ -319,3 +319,30 @@ def test_multiclass_recipes_and_exact_labels(pair, classes):
         URL + f"/predictions/{row}", params=params | {"include_class_labels": True}
     ).json()
     assert detail["class_labels"] == page["class_labels"]
+
+
+def test_registry_identity_is_metadata_only(pair, monkeypatch):
+    import sqlite3
+
+    client, _, record, _ = pair
+    runs = {record(), record(True)}
+    statements = []
+    connect = sqlite3.connect
+
+    def traced(*args, **kwargs):
+        connection = connect(*args, **kwargs)
+        connection.set_trace_callback(statements.append)
+        return connection
+
+    def forbid(*args, **kwargs):
+        pytest.fail("Registry list must not open artifact files.")
+
+    monkeypatch.setattr(sqlite3, "connect", traced)
+    monkeypatch.setattr("ml_workspace.storage.BlobStore.path", forbid)
+    response = client.get("/api/v1/models", params={"limit": 2})
+    assert response.status_code == 200
+    assert {item["run_id"] for item in response.json()["items"]} == runs
+    assert all(
+        item["started_at"] and item["parent_run_id"] is None for item in response.json()["items"]
+    )
+    assert sum(sql.lstrip().upper().startswith(("SELECT", "WITH")) for sql in statements) == 2
