@@ -1896,3 +1896,9 @@ All runtime gates remain open. No guest or model started.
 [Trial and limitations](lpac-inert-trial.md) at harness 73daee3. Synthetic
 file denials and Job teardown observed. Winsock initialization failed, leaving
 egress unqualified. No runtime, admission integration or activation approved.
+
+## 2026-12-17 — R1–R4 native follow-up
+
+[Results](native-followup.md) retain the accepted first experiment. Scoped
+admission tests passed. Winsock, CPython and resource gates block CPU LoRA.
+No production, schema, release or capability changes.
