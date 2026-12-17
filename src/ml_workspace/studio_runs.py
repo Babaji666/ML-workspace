@@ -150,6 +150,10 @@ def validate_evidence(raw, config, evidence):
     ):
         raise InvalidInput("Recorded metrics do not reconcile with validation predictions.")
 
+    validate_history(config, evidence, metrics)
+
+
+def validate_history(config, evidence, metrics):
     history = evidence.get("history")
     if config["recipe"] == "sgd":
         epochs = config["parameters"]["epochs"]

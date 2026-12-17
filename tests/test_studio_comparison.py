@@ -15,28 +15,38 @@ from ml_workspace.studio_runs import claim, publish
 URL = "/api/v1/comparisons"
 
 
-@pytest.fixture
-def pair(tmp_path):
+def seed_pair(tmp_path, class_names=("0", "1")):
     workspace = Workspace.initialize(tmp_path / "workspace")
     service = WorkspaceService(workspace)
     service.database.migrate()
-    raw = ("x,y\n" + "".join(f"{i},{i // 15}\n" for i in range(30))).encode()
+    raw = ("x,y\n" + "".join(f"{i},{class_names[i // 15]}\n" for i in range(30))).encode()
     version = service.ingest(io.BytesIO(raw), "test", "data.csv", str(uuid4()))
 
-    def record(candidate=False, mutate=None, source=version, target="y"):
-        operation = uuid4()
+    def record(
+        candidate=False,
+        mutate=None,
+        source=version,
+        target="y",
+        recipe="decision-tree",
+        operation=None,
+    ):
+        operation = operation or uuid4()
         config = dict(
             operation_id=str(operation),
             dataset_version_id=source["id"],
             experiment="test",
             features=["x"],
             target=target,
-            recipe="decision-tree",
+            recipe=recipe,
             seed=42,
-            parameters={"max_depth": 2 if candidate else 1},
+            parameters={"max_depth": 2 if candidate else 1}
+            if recipe == "decision-tree"
+            else {"max_iter": 100}
+            if recipe == "logistic"
+            else {"epochs": 1},
         )
         claim(service, operation, config)
-        labels = ["0"] * 15 + ["1"] * 15
+        labels = [name for name in class_names for _ in range(15)]
         split = partition(labels, 42)
         assert split["validation"] == [6, 12, 14, 19, 21, 22]
         predictions = "010110" if candidate else "001000"
@@ -44,8 +54,8 @@ def pair(tmp_path):
             schema_version=1,
             task="classification",
             recipe_revision=1,
-            preprocessing="passthrough",
-            classes=["0", "1"],
+            preprocessing="passthrough" if recipe == "decision-tree" else "standard scaling",
+            classes=list(class_names),
             split=split,
             environment={
                 "python": "fixture",
@@ -62,7 +72,7 @@ def pair(tmp_path):
                 dict(
                     index=i,
                     observed=labels[i],
-                    predicted=p,
+                    predicted=class_names[int(p)],
                     probabilities=[1.0, 0.0] if p == "0" else [0.0, 1.0],
                 )
                 for i, p in zip(split["validation"], predictions, strict=True)
@@ -76,6 +86,12 @@ def pair(tmp_path):
         publish(service, operation.hex, source["digest"], evidence, b"synthetic-only")
         return operation.hex
 
+    return workspace, service, record, raw
+
+
+@pytest.fixture
+def pair(tmp_path):
+    workspace, service, record, raw = seed_pair(tmp_path)
     with TestClient(create_app(workspace.root)) as client:
         yield client, service, record, raw
 
@@ -217,3 +233,89 @@ def test_tracking_only_run_cannot_supply_studio_evidence(pair):
     params = dict(left=a, right=legacy["id"])
     assert client.get(URL, params=params).json()["delta_right_minus_left"] == {}
     assert client.get(URL + "/predictions", params=params).json()["state"] == "incompatible"
+
+
+@pytest.mark.parametrize("classes", [("-3", "10", "2"), ("01", "1", "réussi")])
+def test_multiclass_recipes_and_exact_labels(pair, classes):
+    client, service, record, _ = pair
+    raw = ("x,y\n" + "".join(f"{i},{classes[i // 15]}\n" for i in range(45))).encode()
+    version = service.ingest(io.BytesIO(raw), "multi", "multi.csv", str(uuid4()))
+
+    def multiclass(evidence, correct):
+        labels = [c for c in classes for _ in range(15)]
+        evidence["classes"] = sorted(classes)
+        evidence["split"] = partition(labels, 42)
+        evidence["predictions"] = []
+        for index in evidence["split"]["validation"]:
+            observed = labels[index]
+            predicted = observed if correct else classes[(classes.index(observed) + 1) % 3]
+            evidence["predictions"].append(
+                dict(
+                    index=index,
+                    observed=observed,
+                    predicted=predicted,
+                    probabilities=[float(c == predicted) for c in sorted(classes)],
+                )
+            )
+        evidence["metrics"] = dict(
+            validation_accuracy=float(correct),
+            validation_f1_macro=float(correct),
+        )
+
+    a = record(source=version, mutate=lambda e: multiclass(e, False))
+
+    def with_history(evidence):
+        multiclass(evidence, True)
+        evidence["history"] = {
+            "version": 1,
+            "step_label": "Epoch",
+            "steps": [1],
+            "metrics": [
+                {
+                    "name": name,
+                    "unit": unit,
+                    "series": [
+                        {"name": split, "values": [value]} for split in ("Training", "Validation")
+                    ],
+                }
+                for name, unit, value in [
+                    ("Accuracy", "fraction", 1.0),
+                    ("Log loss", "number", 0.2),
+                ]
+            ],
+        }
+
+    b = record(source=version, mutate=with_history, recipe="sgd")
+    c = record(source=version, mutate=lambda e: multiclass(e, True), recipe="logistic")
+    assert client.get(URL, params=dict(left=b, right=c)).json()["delta_right_minus_left"] == {
+        "validation_accuracy": 0,
+        "validation_f1_macro": 0,
+    }
+
+    def metrics_only(evidence):
+        with_history(evidence)
+        evidence.pop("predictions")
+
+    metrics_run = record(source=version, mutate=metrics_only, recipe="sgd")
+    metric_params = dict(left=a, right=metrics_run)
+    assert client.get(URL, params=metric_params).json()["comparable"]
+    assert client.get(
+        URL + "/predictions", params=metric_params | {"include_class_labels": True}
+    ).json()["missing"] == ["right"]
+    params = dict(left=a, right=b)
+    report = client.get(URL, params=params).json()
+    assert report["delta_right_minus_left"] == {"validation_accuracy": 1, "validation_f1_macro": 1}
+    page = client.get(URL + "/predictions", params=params).json()
+    if classes[0] == "01":
+        assert page["state"] == "unavailable"
+    else:
+        assert {item["observed"] for item in page["items"]} == {-3, 2, 10}
+        assert "class_labels" not in page
+    page = client.get(URL + "/predictions", params=params | {"include_class_labels": True}).json()
+    assert page["summary"]["right_only_correct"] == 9
+    assert {page["class_labels"][str(item["observed"])] for item in page["items"]} == set(classes)
+    row = page["items"][0]["row_index"]
+    detail = client.get(
+        URL + f"/predictions/{row}", params=params | {"include_class_labels": True}
+    ).json()
+    assert detail["class_labels"] == page["class_labels"]

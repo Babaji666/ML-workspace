@@ -503,6 +503,7 @@ class PairedCounts(TypedDict):
 
 
 class PairedPage(PairIdentity, Page[PairedObservation]):
+    class_labels: NotRequired[dict[str, str]]
     state: Literal["available"]
     summary: PairedCounts
 
@@ -514,6 +515,7 @@ class PairedProbability(TypedDict):
 
 
 class PairedRow(PairIdentity, PairedObservation):
+    class_labels: NotRequired[dict[str, str]]
     state: Literal["available"]
     features: dict[str, str]
     probabilities: list[PairedProbability]

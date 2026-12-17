@@ -27,7 +27,16 @@ def probability_map(labels, vector):
 
 
 def paired_predictions(
-    service, left, right, *, limit=10, offset=0, label_match="different", outcome="all", index=None
+    service,
+    left,
+    right,
+    *,
+    limit=10,
+    offset=0,
+    label_match="different",
+    outcome="all",
+    index=None,
+    include_class_labels=False,
 ):
     if left == right:
         raise InvalidInput("Choose two different runs.")
@@ -49,15 +58,18 @@ def paired_predictions(
 
     studio = all(STUDIO_KEY in run["parameters"] for run in runs)
     if studio:
-        report, evidence = studio_pair(service, *runs)
+        report, records = studio_pair(service, *runs)
     else:
         report = compare(*runs, read)
     identity = {"left_id": left, "right_id": right}
     if not report["comparable"]:
         return {**identity, "state": "incompatible", "reasons": report["reasons"]}
     if studio:
+        evidence = [item for _, item, _ in records]
         missing = [
-            side for side, item in zip(("left", "right"), evidence, strict=True) if item is None
+            side
+            for side, (_, item, canonical) in zip(("left", "right"), records, strict=True)
+            if item is None or (not canonical and not include_class_labels)
         ]
     else:
         missing = [
@@ -75,6 +87,10 @@ def paired_predictions(
     if missing:
         return {**identity, "state": "unavailable", "missing": missing}
     a, b = evidence
+    if studio and include_class_labels:
+        identity["class_labels"] = dict(
+            zip(map(str, a.record.labels), records[0][0]["classes"], strict=True)
+        )
     summary = dict(
         validation_rows=a.record.row_count,
         different_predicted_labels=0,

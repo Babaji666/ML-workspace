@@ -516,6 +516,7 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
         offset: PageOffset = 0,
         label_match: LabelMatch = "different",
         outcome: Outcome = "all",
+        include_class_labels: bool = False,
     ):
         return paired_predictions(
             service,
@@ -525,6 +526,7 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             offset=offset,
             label_match=label_match,
             outcome=outcome,
+            include_class_labels=include_class_labels,
         )
 
     @app.get(
@@ -533,8 +535,15 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
             PairedRow | IncompatiblePair | UnavailablePair, errors=(404, 422, 500)
         ),
     )
-    def paired_row(left: str, right: str, row_index: Annotated[int, Field(ge=0, le=2**63 - 1)]):
-        return paired_predictions(service, left, right, index=row_index)
+    def paired_row(
+        left: str,
+        right: str,
+        row_index: Annotated[int, Field(ge=0, le=2**63 - 1)],
+        include_class_labels: bool = False,
+    ):
+        return paired_predictions(
+            service, left, right, index=row_index, include_class_labels=include_class_labels
+        )
 
     @app.get(
         "/api/v1/comparisons", responses=json_responses(ComparisonResponse, errors=(404, 422, 500))
