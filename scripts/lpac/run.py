@@ -57,7 +57,7 @@ def collect(sock):
         return None
 
 
-def trial(folder, sid, name, mode):
+def trial(folder, sid, name, mode, *, follow=False):
     with ExitStack() as stack:
         sockets = []
         for host in ["127.0.0.1", "::1"]:
@@ -68,7 +68,7 @@ def trial(folder, sid, name, mode):
                 sock.bind((host, 0))
                 if typ == socket.SOCK_STREAM:
                     sock.listen(1)
-                sock.settimeout(0.15)
+                sock.settimeout(0.05 if follow else 0.15)
                 sockets.append(sock)
         result = subprocess.run(
             [folder / "probe.exe", sid, name, *[str(s.getsockname()[1]) for s in sockets], mode],
@@ -117,11 +117,40 @@ def trial(folder, sid, name, mode):
             or not exits
             or not all(exits.values())
         ):
+            if (
+                follow
+                and exits
+                and all(exits.values())
+                and result.returncode == 2
+                and "response error" in result.stderr
+            ):
+                raise RuntimeError("worker startup")
             raise RuntimeError("Probe or cleanup incomplete")
         if fields["owned"] != fields["pid"] or fields["input"] != "0":
             raise RuntimeError("Inert prerequisite failed")
-        if fields["live0"] != fields["owned"] or int(fields["peak_bytes"]) > 64 << 20:
+        if fields["live0"] != fields["owned"]:
+            raise RuntimeError("Ownership mismatch")
+        excessive = int(fields["peak_bytes"]) > 64 << 20
+        if excessive and mode != "aggregate":
             raise RuntimeError("Unexpected job accounting")
+        if follow:
+            if fields["active"] != "1" or float(fields["stop_ms"]) > 2000:
+                raise RuntimeError("Single process or termination failure")
+            if mode in ("load", "demand"):
+                if fields["threads"] != "8":
+                    raise RuntimeError("missing load")
+                percent = float(fields["cpu_ms"]) * 100 / (16 * 2000)
+                if (mode == "load" and percent > 27) or (mode == "demand" and percent <= 25):
+                    raise RuntimeError("CPU gate")
+            if mode == "math" and (
+                fields["numeric"] != "50005000"
+                or fields["private"] != ("0" if sid == "control" else "5")
+            ):
+                raise RuntimeError("Python mismatch")
+            if mode not in ("net", "aggregate"):
+                return
+            if fields["child"] == "0" or fields["extra"] == "0":
+                raise RuntimeError("Unexpected child")
         if mode == "idle":
             return
         if fields["overcommit"] != "1455":
@@ -151,16 +180,20 @@ def trial(folder, sid, name, mode):
                     "file_write",
                     "secret",
                     "event",
-                    "host",
+                    *([] if follow else ["host"]),
                     "registry",
                     "input_write",
                 )
             )
         ):
             raise RuntimeError("Control failed")
+        if excessive:
+            raise RuntimeError("Unexpected job accounting")
+        if follow and fields["winsock"] != "0":
+            raise RuntimeError("Winsock unavailable")
 
 
-def main():
+def main(batch=None):
     name = "MLWProbe" + uuid.uuid4().hex
     key = "Software\\" + name
     profile = Path(os.environ["LOCALAPPDATA"]) / "Packages" / name
@@ -197,6 +230,9 @@ def main():
             with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key):
                 pass
             try:
+                if batch:
+                    batch(path, sid.value, name)
+                    return
                 trial(path, "control", name, "idle")
                 trial(path, "control", name, "loss")
                 trial(path, "control", name, "timeout")

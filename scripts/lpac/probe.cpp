@@ -39,6 +39,8 @@ DWORD restricted(HANDLE token) {
     return 0;
 }
 #include <vector>
+#include <thread>
+#include <chrono>
 #pragma comment(lib,"advapi32.lib")
 #pragma comment(lib,"ws2_32.lib")
 using std::wstring;
@@ -119,6 +121,18 @@ int probe(wchar_t** argv) {
         Sleep(15000);
         return 0;
     }
+    if(wstring(argv[1])==L"load") {
+        using namespace std::chrono;
+        auto stop=steady_clock::now()+seconds(2);
+        std::vector<std::thread> threads;
+        for(int i=0;i<8;i++)
+            threads.emplace_back([stop] {while(steady_clock::now()<stop) YieldProcessor();});
+        for(auto& thread:threads) thread.join();
+        printf("pid=%lu input=%lu threads=8 ready\n",GetCurrentProcessId(),access_file(L"input"));
+        fflush(stdout);
+        Sleep(15000);
+        return 0;
+    }
     printf("pid=%lu input=%lu input_write=%lu file=%lu file_write=%lu secret=%lu ",
         GetCurrentProcessId(),access_file(L"input"),access_file(L"input",true),
         access_file(L"private"),access_file(L"private",true),access_file(L"secret"));
@@ -131,6 +145,36 @@ int probe(wchar_t** argv) {
     printf("event=%lu ",event?0:GetLastError());
     if(event) CloseHandle(event);
     spawn(L".\\private.exe","host",false);
+    if(wstring(argv[1])==L"diag") {
+        HANDLE file=CreateFileW(L"python312.dll",GENERIC_READ|GENERIC_EXECUTE,FILE_SHARE_READ,
+                                 nullptr,OPEN_EXISTING,0,nullptr);
+        printf("runtime_open=%lu ",file==INVALID_HANDLE_VALUE?GetLastError():0);
+        if(file!=INVALID_HANDLE_VALUE) CloseHandle(file);
+        HANDLE output=CreateFileW(L"scratch",GENERIC_WRITE,0,nullptr,OPEN_EXISTING,0,nullptr);
+        char payload[32]{};
+        DWORD written=0;
+        if(output!=INVALID_HANDLE_VALUE) {
+            WriteFile(output,payload,sizeof(payload),&written,nullptr);
+            CloseHandle(output);
+        }
+        printf("scratch=%lu ",written);
+        for(auto dll:{L"version.dll",L"bcrypt.dll",L"vcruntime140.dll",L"python312.dll"}) {
+            HMODULE loaded=LoadLibraryExW(dll,nullptr,LOAD_LIBRARY_SEARCH_APPLICATION_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
+            auto errLoad=loaded?0:GetLastError();
+            printf("%ls=%lu ",dll,errLoad);
+            if(loaded) FreeLibrary(loaded);
+        }
+    }
+    // Query access only. Never read registry values or change the catalog.
+    for(auto key:{L"SYSTEM\\CurrentControlSet\\Services\\WinSock2\\Parameters",
+                  L"SYSTEM\\CurrentControlSet\\Services\\WinSock2\\Parameters\\Protocol_Catalog9"}) {
+        auto access=RegOpenKeyExW(HKEY_LOCAL_MACHINE,key,0,KEY_READ,&reg);
+        printf("catalog%u=%ld ",(unsigned)wcslen(key),access);
+        if(!access) RegCloseKey(reg);
+        auto minimal=RegOpenKeyExW(HKEY_LOCAL_MACHINE,key,0,KEY_QUERY_VALUE,&reg);
+        printf("query%u=%ld ",(unsigned)wcslen(key),minimal);
+        if(!minimal) RegCloseKey(reg);
+    }
     WSADATA data{};
     int ws=WSAStartup(MAKEWORD(2,2),&data);
     printf("winsock=%d ",ws);
@@ -174,27 +218,35 @@ void verify(HANDLE process, PSID expected) {
 int wmain(int argc, wchar_t** argv) {
     if(argc==2 && wstring(argv[1])==L"wait") {Sleep(15000); return 0;}
     if(argc==2 && wstring(argv[1])==L"exit") return 0;
-    if(argc==7 && (wstring(argv[1])==L"probe" || wstring(argv[1])==L"idle")) return probe(argv);
+    if(argc==7 && (wstring(argv[1])==L"diag" || wstring(argv[1])==L"load" || wstring(argv[1])==L"probe" || wstring(argv[1])==L"idle")) return probe(argv);
     if(argc!=8) return 1;
     setvbuf(stdout,nullptr,_IONBF,0);
     PSID sid{};
     if(wstring(argv[1])!=L"control")
         require(ConvertStringSidToSidW(argv[1],&sid)!=0,"sid parse");
+    wstring mode=argv[7];
+    bool single=mode==L"net" || mode==L"aggregate" || mode==L"load" ||
+                mode==L"demand" || mode==L"python" || mode==L"math" || mode==L"single";
+    if(mode==L"demand" && sid) return 2;
     HANDLE job=CreateJobObjectW(nullptr,nullptr);
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
     limits.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE|
         JOB_OBJECT_LIMIT_ACTIVE_PROCESS|JOB_OBJECT_LIMIT_JOB_MEMORY|JOB_OBJECT_LIMIT_PROCESS_MEMORY;
-    limits.BasicLimitInformation.ActiveProcessLimit=2;
+    limits.BasicLimitInformation.ActiveProcessLimit=single?1:2;
+    if(mode==L"net") limits.BasicLimitInformation.LimitFlags &= ~JOB_OBJECT_LIMIT_JOB_MEMORY;
+    if(mode==L"aggregate") limits.BasicLimitInformation.LimitFlags &= ~JOB_OBJECT_LIMIT_PROCESS_MEMORY;
     limits.JobMemoryLimit=limits.ProcessMemoryLimit=64ull<<20;
     require(SetInformationJobObject(job,JobObjectExtendedLimitInformation,&limits,sizeof(limits))!=0,"limits");
     JOBOBJECT_CPU_RATE_CONTROL_INFORMATION cpu{};
     cpu.ControlFlags=JOB_OBJECT_CPU_RATE_CONTROL_ENABLE|JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP;
     cpu.CpuRate=2500;
+    if(mode!=L"demand") {
     require(SetInformationJobObject(job,JobObjectCpuRateControlInformation,&cpu,sizeof(cpu))!=0,"cpu cap");
     cpu={};
     require(QueryInformationJobObject(job,JobObjectCpuRateControlInformation,&cpu,sizeof(cpu),nullptr)
             && cpu.CpuRate==2500 && (cpu.ControlFlags&JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP),"cpu readback");
     printf("cpu_cap=%lu ",cpu.CpuRate);
+    }
     SECURITY_ATTRIBUTES sa{sizeof(sa),nullptr,TRUE};
     HANDLE reader{},writer{};
     require(CreatePipe(&reader,&writer,&sa,4096)!=0,"pipe");
@@ -226,6 +278,13 @@ int wmain(int argc, wchar_t** argv) {
     wstring exe=image(GetCurrentProcess()), cmd=L"\""+exe+L"\" probe";
     if(wstring(argv[7])==L"idle") cmd.replace(cmd.size()-5,5,L"idle");
     for(int i=2;i<7;i++) cmd+=L" "+wstring(argv[i]);
+    if(mode==L"net" || mode==L"aggregate") cmd.replace(exe.size()+3,5,L"diag");
+    if(mode==L"single") cmd=L"\""+exe+L"\" idle 0 0 0 0 0";
+    if(mode==L"load" || mode==L"demand") cmd=L"\""+exe+L"\" load 0 0 0 0 0";
+    if(mode==L"python" || mode==L"math") {
+        exe=exe.substr(0,exe.find_last_of(L'\\')+1)+L"python.exe";
+        cmd=L"\""+exe+L"\" -I -B -S sample.py "+mode;
+    }
     PROCESS_INFORMATION pi{};
     LARGE_INTEGER start,end,freq;
     QueryPerformanceFrequency(&freq);
@@ -244,7 +303,7 @@ int wmain(int argc, wchar_t** argv) {
     DWORD used=0,n;
     while(used<4096 && ReadFile(reader,frame+used,4096-used,&n,nullptr) && n) {
         used+=n;
-        if(strchr(frame,'\n')) break;
+        if(strstr(frame,"ready\n") || strstr(frame,"ready\r\n")) break;
     }
     QueryPerformanceCounter(&end);
     printf("start=%lld frequency=%lld ",start.QuadPart,freq.QuadPart);
@@ -264,7 +323,9 @@ int wmain(int argc, wchar_t** argv) {
     };
     query();
     require(QueryInformationJobObject(job,JobObjectExtendedLimitInformation,&limits,sizeof(limits),nullptr)!=0,"peak");
-    require(limits.JobMemoryLimit==(64ull<<20) && limits.BasicLimitInformation.ActiveProcessLimit==2,
+    require((mode==L"net" || limits.JobMemoryLimit==(64ull<<20)) &&
+            (mode==L"aggregate" || limits.ProcessMemoryLimit==(64ull<<20)) &&
+            limits.BasicLimitInformation.ActiveProcessLimit==(single?1u:2u),
             "limit readback");
     printf("active=%lu elapsed_ms=%.3f cpu_ms=%.3f peak_bytes=%zu\n",stats.ActiveProcesses,
         1000.*(end.QuadPart-start.QuadPart)/freq.QuadPart,
@@ -278,8 +339,11 @@ int wmain(int argc, wchar_t** argv) {
         printf("live%lu=%zu ",i,listIds->ProcessIdList[i]);
     puts("");
     if(wstring(argv[7])==L"loss") ExitProcess(44);
+    QueryPerformanceCounter(&start);
     require(TerminateJobObject(job,1)!=0,"terminate");
     for(int i=0;i<200 && stats.ActiveProcesses;i++) {Sleep(10);query();}
+    QueryPerformanceCounter(&end);
+    printf("stop_ms=%.3f ",1000.*(end.QuadPart-start.QuadPart)/freq.QuadPart);
     printf("remaining=%lu\n",stats.ActiveProcesses);
     require(!stats.ActiveProcesses,"cleanup");
     return 0;
