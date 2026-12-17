@@ -113,3 +113,66 @@ because qualifying isolation and exit/recovery evidence do not exist.
 Functional behavior, tests and performance were unmeasured. UX and scientific
 outcomes were outside this architecture assessment. No score overrides a
 mandatory gate.
+
+## Laptop feasibility follow-up — 2026-12-17
+
+Owner accepted assessment a76ea22. Try native Windows first on this laptop.
+Keep the guest as fallback. No deployment decision or activation follows from
+API availability. Baseline read-only inventory (PowerShell, no guest entry):
+Get-CimInstance Win32_OperatingSystem and Win32_Processor showed Home Single
+Language build 26300, Ryzen AI 7 350, 16 logical CPUs, 23.29 GiB visible,
+10.46 GiB free at one observation. wsl --version and wsl --list --verbose
+showed WSL 2.7.11.0, Ubuntu-26.04 and docker-desktop both stopped, version 2.
+No user .wslconfig. Docker Desktop file version 4.84.0.234817, CLI 29.6.2,
+service stopped, neither standard engine pipe observed. BFE, MpsSvc, HNS
+and vmcompute running. CreateAppContainerProfile, UpdateProcThreadAttribute
+and CreateJobObjectW exports resolved. Policy, image availability, guest
+settings, actual enforcement and incremental CPU/RAM remain unmeasured.
+
+| Candidate | Files, network and host exposure | Termination, cost and fit |
+| --- | --- | --- |
+| Native [LPAC](https://learn.microsoft.com/en-us/windows/win32/secauthz/implementing-an-appcontainer) plus [Job](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects) | Test less-privileged token, no network capabilities or exemptions, disposable package SID, explicit read-only staged runtime and input ACLs, bounded scratch, clean environment and handle allowlist. Audit ambient readable files, registry, credentials, pipes, COM, DNS brokers and child launch. A restricted token alone supplies no egress proof. | Lowest expected fixed overhead, no VM distribution. Medium Windows-specific effort. Verify token and job membership before resume, no breakaway, kill on close and reconcile tree. Prefer for retrieval and CPU LoRA. Native DLL availability and permitted OS reads can disqualify it. |
+| [WSL2](https://learn.microsoft.com/en-us/windows/wsl/wsl-config) | A fresh distro would need no DrvFs mounts, interop, agents or GUI bridges, non-root worker and denied remount. Network mode none is VM-wide. Check DNS tunneling and host relays separately. Never reconfigure personal Ubuntu. | Linux runtime port and cgroup teardown proof required. Shared VM memory and global settings disrupt other users of WSL. High maintenance, poor fit for Windows Lab. |
+| [Docker Desktop Linux on Home](https://docs.docker.com/desktop/setup/install/windows-install/) | Pinned image, non-root, no capabilities, no privilege gains, read-only root, capped tmpfs, no mounts, devices, daemon socket or secrets. [None networking](https://docs.docker.com/engine/network/drivers/none/) retains loopback. Verify DNS and engine paths. | [CPU/memory limits](https://docs.docker.com/engine/containers/resource_constraints/), PID cap, bounded logs, no restart. Reconcile by immutable container ID after engine loss. VM plus daemon cost, medium-high image maintenance. Second candidate for Linux CPU if separately approved. No Windows worker equivalence. |
+| Minimal no-NIC guest | Immutable disk, no shares, clipboard, host agents or credential forwarding. One authenticated non-IP stream. [Hyper-V sockets](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/make-integration-service) require host registration. Deny other services and relays. | Reconcile VM instance and teardown before release. Highest packaging, patching and separate kernel cost. No supported local manager established. Reserve for failed lighter profiles. |
+
+All four need the same host arbitration. Start with one cooperating local
+user across workspaces, one protected durable slot, no resident scheduler.
+Serialize claim/reconcile under an OS lock, persist generation and workspace,
+profile, operation and plan before launch. Lock abandonment never frees a
+claim. Fail closed on unreadable state, PID reuse or uncertain ownership.
+Per-user scope cannot guarantee machine-wide admission across accounts.
+Require a protected machine authority before claiming that guarantee. Enroll
+all launch paths before relying on exclusivity. Keep Studio's current local
+execution separate. Lab's llm_ollama.py loopback and llm_windows.py listener
+checks require a separate profile. Never grant a blanket loopback exemption.
+
+1. Seek one inert-only approval for a temporary LPAC profile, disposable
+   ACLs, local synthetic helper and Job, bounded inherited pipes, controlled
+   dual-stack and DNS witnesses and cleanup verification. No owner files,
+   external destinations, firewall edits, guest startup, dependencies or models.
+   First verify LPAC token, permitted read and IPC. Stop on unavailable proof.
+   Apply steps 1–2 above to every profile, including native IPv4 and IPv6
+   TCP and UDP, direct and brokered DNS, credential and host-launch canaries.
+   Require observed positive controls and zero forbidden successes. Missing
+   attribution is inconclusive. Reject oversized frames before reading bodies.
+   Compare cold and warm idle versus helper tree CPU, commit, scratch and
+   elapsed time. Remove profile and scratch and verify no residual grants.
+2. Only after evidence review approve durable authority implementation and
+   two-workspace crash trials. Preserve steps 3–4 above in full. No CPU
+   trial before roadmap clearance and separate runtime approval.
+
+Fixture review at 70a5b61 used PYTHONPATH=src and the existing parent
+Python environment because the worktree interpreter lacked pytest.
+Run python -m pytest -q tests/finetune. Local .cache/laptop/ contains
+baseline (42 passed), red (2 failures), green (44 passed), final (49 passed).
+Scoped Ruff checks passed after newline normalization. Initial → revised
+self-review for fixture and design only: correctness 7→9 (missing ID could
+alias free slot), recovery 7→9 (uncertain exit lost timeout), tests 7→9
+(invalid IDs and synchronized four-way race added), architecture 8→9
+(separate Lab profile), compatibility 8→9 (verified Home tooling and
+listener constraint), documentation 8→9 (reproduction and cleanup criteria).
+Weighted 7.33→9.00/10, 60/80 applicable points. No cross-process proof.
+Runtime security and performance unmeasured, science and UX out of scope.
+No independent verification. Revert the fixture commit to roll back tests
+and double together. No production state changed.
