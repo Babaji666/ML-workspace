@@ -208,3 +208,39 @@ def test_bounded_pipe(slot):
             with pytest.raises((ValueError, OSError)):
                 receive(reader, *slot, "A")
     assert call(slot, claim("B"))[1]
+
+
+def lost_reply(path, key, msg):
+    call((path, key), msg)
+    os._exit(73)
+
+
+def test_lost_reply_preserves_reservation(slot):
+    msg = claim("A")
+    proc = mp.Process(target=lost_reply, args=(*slot, msg))
+    proc.start()
+    proc.join(15)
+    assert proc.exitcode == 73
+    job, new = call(slot, msg)
+    assert not new and job["status"] == "reserved"
+    with pytest.raises(ValueError, match="busy"):
+        call(slot, claim("B"))
+    with pytest.raises(ValueError, match="uncertain"):
+        call(slot, msg, action="recover", generation=1)
+
+
+def test_unreadable_then_reopened(slot):
+    import _winapi
+
+    a = claim("A")
+    call(slot, a)
+    # Exclusive handle only on this generated ledger, no ACL changes.
+    handle = _winapi.CreateFile(str(slot[0]), 0x80000000, 0, 0, 3, 0, 0)
+    try:
+        with pytest.raises(sqlite3.OperationalError):
+            call(slot, claim("B"))
+    finally:
+        _winapi.CloseHandle(handle)
+    assert not call(slot, a)[1]
+    with pytest.raises(ValueError, match="busy"):
+        call(slot, claim("B"))
