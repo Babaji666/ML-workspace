@@ -12,7 +12,7 @@ If the browser shows `ERR_CONNECTION_REFUSED`, start the server again in PowerSh
 
 ## Navigate the dashboard
 
-Use **Search workspace** or **Ctrl+K** (**Cmd+K** on Mac) to find a run, dataset, experiment or page. Arrow keys move through results, Enter opens the selection, and Escape closes search. The sidebar can collapse to icons on desktop. The sun or moon button switches theme. The browser remembers theme and sidebar width on this device. Scientific charts and the lineage map open from the relevant record. [Chart and lineage walkthrough](scientific-charts.md)
+Use **Search workspace** or **Ctrl+K** (**Cmd+K** on Mac) to find a run, dataset, experiment or page. Arrow keys move through results, Enter opens the selection, and Escape closes search. Exact page names appear before workspace records. Case and repeated spaces do not affect page matches. The sidebar scrolls independently, and **Selected run** opens a disclosure below the primary destinations. The sidebar can collapse to icons on desktop. The sun or moon button switches theme. The browser remembers theme and sidebar width on this device. Scientific charts and the lineage map open from the relevant record. [Chart and lineage walkthrough](scientific-charts.md)
 
 ## Find the experiment that produced a model
 

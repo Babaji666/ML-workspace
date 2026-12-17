@@ -2039,3 +2039,58 @@ Frozen local refs remain at e2efaf9bbd23c7a683b477784b4d9ceada81c1b0.
 Next bounded stabilization scope is STAB-05 navigation/findability, with
 STAB-11 and owner acceptance separate. Runtime and independent evidence
 gates remain open. No subsequent package started.
+
+## Consolidated stabilization Batch 2
+
+Accepted Batch 1 at cc083ad. 14f1721 updates STAB-05. The installed baseline
+reproduced both the missing page destinations and a keyboard-focused
+link outside the fixed sidebar viewport. The sidebar now scrolls and
+places the selected-run disclosure below primary links. One route table
+supplies sidebar and palette metadata. Normalized exact page matches rank
+first, separated from bounded workspace records. A review regression
+showed that an earlier record arriving asynchronously could steal the
+active position. Selection now follows the destination across responses.
+Connected links retain run, snapshot and ordered comparison identities.
+The Laboratory describes discovery, runtime access, qualification,
+offline verification and admission separately from the execution control.
+The existing runtime restrictions remain enforced.
+
+Updated the [crosswalk](stabilization-batch1-crosswalk.md) for affected
+IDs only. UX-038 is verified within the disposable installed fixture.
+S7-009, S7-025, UX-017 and UX-037 remain partial. Existing status-filter
+links already address the scoped UX-006 proposal. UX-014 is the deferred
+calibration explanation in the original register. Human accessibility,
+owner installation and runtime qualification remain open. Chromium CSS
+zoom at 200 percent is covered. Native browser zoom and other browsers
+remain unmeasured.
+
+Local evidence at .cache/stab-batch2 includes two baseline failures and
+the reproduced late-result failure. Final offline sdist and wheel passed
+39 Python and 15 installed Chromium tests. Browser checks covered the
+nine palette destinations, narrow dark and short layouts, Escape, Back,
+missing records, exact routing, readiness and all three Batch 1 terminal
+refresh cases. Light and dark Laboratory inspector checks used model-free
+input. One existing Starlette warning and existing Node warnings appeared.
+Scoped Prettier, TypeScript, Vite and staged whitespace checks passed.
+All 13 static files matched the installed candidate and fresh schema was 5.
+Wheel SHA-256 b79bc44b78db01491a343270000d1cd2a438e7b705911ea317b25f62eb0bcca3.
+The wheel captures the tested development content before its local commit.
+
+Entry gzip 118.90 to 119.09 kB against 120 kB. Entry CSS 16.36 to 16.38 kB.
+Existing on-demand Help chunk 11.73 to 12.10 kB. Palette opening preserved
+three bounded local queries with limit four and added no startup fetches.
+Latency and host utilization were unmeasured.
+
+Weighted self-review 6.95 to 8.95/10 over 95/100 applicable weight. Function
+6 to 9 for page routing and stable selection. Science 8 to 9 for exact
+context and maintained capability restrictions. Security 8 to 9 for local
+bounded results and readiness refusal. Recovery 6 to 9 for Back, focus
+restoration and late responses. Tests 7 to 9 for negative and installed
+cases. Architecture 7 to 9 for shared metadata. Compatibility 8 to 9 for
+retained hashes, schema and package checks. UX 6 to 8 with no human session.
+Documentation 6 to 9 for the corrected issue mapping and workflow guidance.
+The performance score is unmeasured beyond structure and transferred sizes.
+
+Rollback by reviewed local reverts of the checkpoint then 14f1721.
+Recommend a narrow STAB-06 batch for record identity, calibrated-confidence
+wording and prediction provenance. No Batch 3 or owner activation started.

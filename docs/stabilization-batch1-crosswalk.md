@@ -31,7 +31,7 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | UX-003 | Evaluate / proposed | Run Explorer | Deferred proposal; no cross-protocol ranking. |
 | UX-004 | Medium / observed | Run Explorer | Implemented for failed Studio runs; recipe, target and seed disambiguate alongside ID and time. |
 | UX-005 | Medium / observed labels; assistive technology untested | Run Explorer | Deferred; existing ID checkbox names retained, human test outstanding. |
-| UX-006 | Evaluate / proposed | Run Explorer | Deferred proposed summary affordances. |
+| UX-006 | Evaluate / proposed | Run Explorer | Evaluated in Batch 2. Existing Run status counts already link to the supported status filters. No additional summary links. |
 | UX-007 | Medium / observed | Compare | Deferred shortened comparison identities. |
 | UX-008 | Medium / observed | Compare | Partial; structured object differences and raw JSON, missing entries remain unrecorded; no inferred settings. |
 | UX-009 | Low / observed | Compare | Deferred metric precision and display review. |
@@ -39,10 +39,10 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | UX-011 | Medium / proposed | Compare row inspector | Deferred exact table retained; probability bars optional. |
 | UX-012 | Low / observed raw names | Row inspector | Deferred raw feature labels retained. |
 | UX-013 | Medium / observed text | Row inspector | Partial/duplicate AUD-007; scientific citations verified in B1, prediction sources separate. |
-| UX-014 | Medium / proposed | Row inspector | Deferred row navigation proposals. |
+| UX-014 | Medium / proposed | Row inspector | Deferred to STAB-06. Original proposal concerns interpreting recorded probabilities versus calibrated confidence. |
 | UX-015 | Medium / observed; cause unverified | Incompatible Compare | Implemented; insufficient configuration uses explicit unknown wording. Scoped browser regression. |
 | UX-016 | Medium / observed overview; failure reason confirmed in logs | Failed run overview | Implemented; latest recorded ERROR on failed detail, logs link, no diagnosis inferred. |
-| UX-017 | Medium / logistic withheld UI verified; failed-run destinations pending | Capability-aware run navigation | Partial; evidence-aware Studio and Playground destinations, broader navigation deferred to STAB-06. |
+| UX-017 | Medium / logistic withheld UI verified; failed-run destinations pending | Capability-aware run navigation | Partial. Scoped Studio and Playground links from Batch 1 and Batch 2 unavailable-state navigation verified. Broader capability and diagnostic destinations remain STAB-06. |
 | UX-018 | Medium / failure and selected target observed; exact class counts and preflight behavior unverified | Studio admission / failed SGD | Deferred; Studio validation authoritative, target preflight expansion separate. |
 | UX-019 | Medium / observed presentation; functional impact unverified | Studio run configuration (failed and completed) | Implemented; Studio configuration, evidence registration and correct artifact family; no assertion of legacy requirements. |
 | UX-020 | Low / observed; no scientific defect | Completed run overview | Implemented; explicit held-out test split. |
@@ -62,8 +62,8 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | UX-034 | Medium / observed in supplied images; source and contrast qualification pending | Chart export | Unverified chart export and overlap. |
 | UX-035 | Medium / observed page content; visual and source verification pending | Studio saved evaluation | Partial; S8-001 adds Studio comparison navigation, saved-work usability separate. |
 | UX-036 | Medium / observed mismatch; cause and persistence pending | Workspace summary after training | Implemented terminal refresh from observed job responses; cross-route and failed/cancelled browser regressions; restart and live owner reconciliation unverified. |
-| UX-037 | Medium / observed message; proposed refinement | LLM Laboratory readiness | Partial STAB-02; stale record recovery and launch environment verified on disposable runtime; readiness residual. |
-| UX-038 | Medium / screenshot and owner navigation difficulty observed; existing sidebar scroll mechanics and CSS cause not independently tested | Global sidebar / selected-run navigation | Deferred sidebar and palette; shares S7-009 and STAB-05. |
+| UX-037 | Medium / observed message; proposed refinement | LLM Laboratory readiness | Partial. STAB-02 launcher recovery and Batch 2 readiness presentation verified on disposable candidates. Runtime eligibility, admission and live owner acceptance remain separately gated. |
+| UX-038 | Medium / screenshot and owner navigation difficulty observed; existing sidebar scroll mechanics and CSS cause not independently tested | Global sidebar / selected-run navigation | Implemented and verified on the installed Batch 2 fixture. Nine primary links, sidebar scrolling, selected-run disclosure, normalized keyboard palette and stable late-response selection. Live and human checks pending. |
 | AUD-001 | High | Stale owner launcher record (S10-001) | Verified disposable STAB-02 recovery; duplicate S10-001; live acceptance pending. |
 | AUD-002 | High | Pasted exact IDs bypass packet into unrelated legacy score answer | Verified STAB-01A routing; installed qualification scoped; live acceptance pending. |
 | AUD-003 | Medium | Compatible pair pooling refusal incorrectly reasoned `incompatible` | Verified STAB-01B sufficiency; separate pooling performance backlog. |
@@ -82,7 +82,7 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | S7-006 | High × logistic inference accuracy | Historical register | Blocked; retain withheld logistic inference. |
 | S7-007 | Medium × framework and task support | Historical register | Partial; S8-001 extends read-only classification, generalized task contracts separate. |
 | S7-008 | Medium × large feature forms | Historical register | Verified automated focus/field jump; human accessibility open. |
-| S7-009 | Medium × workspace navigation | Historical register | Partial; Studio comparison journey accepted; wider navigation deferred. |
+| S7-009 | Medium × workspace navigation | Historical register | Partial. Batch 2 verified exact snapshot, experiment, ordered comparisons, Studio handoff and Back in disposable Chromium. Further contextual navigation and human qualification remain open. |
 | S7-010 | Medium × build identification | Historical register | Partial STAB-02 runtime identity; owner-visible acceptance open. |
 | S7-011 | Medium × intermittent API latency | Historical register | Unverified intermittent attribution; defer. |
 | S7-012 | Medium × human accessibility | Historical register | Blocked on human screen-reader session or explicit deferral. |
@@ -98,7 +98,7 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | S7-022 | High × wide Dataset Inspector | Historical register | Deferred separately approved Inspector design and wide qualification. |
 | S7-023 | High when proxied | Historical register | Partial local security candidate; owner and proxied qualification separate. |
 | S7-024 | Medium | Historical register | Partial API documentation; open contract follow-up. |
-| S7-025 | Medium | Historical register | Deferred capability/presentation overlap UX-017. |
+| S7-025 | Medium | Historical register | Partial. Batch 2 clarifies Studio and Registry journeys, readiness and unavailable analysis. Broader scientific presentation and model capabilities remain separate. |
 | S7-026 | Medium | Historical register | Verified disposable accessibility/build refinement; owner and human checks remain. |
 | S8-001 | Unspecified | Historical register | Partial; installed synthetic v1 multiclass and Studio comparison navigation verified. Reruns, Playground and explanations remain separate. |
 | S8-002 | Unspecified | Historical register | Partial; Studio recorded evaluation and navigation improved, remaining presentation deferred. |

@@ -9,6 +9,13 @@ Owner generation stays gated and the native online allowlist stays empty.
 See the [stopping checkpoint](checkpoints.md#stage-9-stopping-checkpoint). No automatic model installation
 or downloads are part of the workflow.
 
+## Read the readiness panel
+
+Model discovery reports local inventory. Runtime access and the selected
+model's qualification are separate, with explicit unknown or unavailable
+states. The panel shows any required offline verification and whether the
+page can submit a request. The server decides resource admission on request.
+
 ## Evidence and limits
 
 - Schema 5 stores an actual CSV prompt dataset linked to the experiment run.
