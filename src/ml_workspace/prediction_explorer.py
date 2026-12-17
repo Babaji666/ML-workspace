@@ -57,6 +57,7 @@ class PredictionEvidence:
     record: ValidationPredictions
     dataset: bytes
     digest: str
+    feature_names: tuple[str, ...] | None = None
 
     def item(self, row: PredictionRow) -> dict:
         return {
@@ -115,11 +116,15 @@ class PredictionEvidence:
         reader = csv.reader(io.StringIO(self.dataset.decode("utf-8-sig"), newline=""))
         columns = next(reader)
         values = next(values for position, values in enumerate(reader) if position == index)
+        features = dict(zip(columns[:-1], values[:-1], strict=True))
+        if self.feature_names is not None:
+            mapping = dict(zip(columns, values, strict=True))
+            features = {name: mapping[name] for name in self.feature_names}
         return {
             **self.item(row),
             "labels": self.record.labels,
             "probabilities": row.probabilities,
-            "features": dict(zip(columns[:-1], values[:-1], strict=True)),
+            "features": features,
         }
 
 

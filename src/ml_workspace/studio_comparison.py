@@ -1,0 +1,182 @@
+"""Read-only adaptation of Studio decision-tree v1 validation evidence."""
+
+import json
+import math
+from uuid import UUID
+
+from ml_workspace.bounded_json import check_depth, unique_fields
+from ml_workspace.comparison import METRICS, comparison_report
+from ml_workspace.errors import InvalidInput, NotFound
+from ml_workspace.prediction_explorer import PredictionEvidence, _verified_bytes
+from ml_workspace.predictions import PredictionRow, ValidationPredictions
+from ml_workspace.service import STUDIO_KEY
+from ml_workspace.studio_recipes import EVIDENCE_NAME, MAX_DATA, MAX_EVIDENCE, StudioConfig
+from ml_workspace.studio_runs import get_job, validate_evidence, validation_protocol
+
+
+def parse(raw):
+    text = raw.decode("utf-8")
+    check_depth(text)
+    return json.loads(text, object_pairs_hook=unique_fields)
+
+
+def validate_metric_denominators(labels, validation, metrics):
+    """Check feasible binary counts without assigning predictions to any row."""
+    count = len(validation)
+    accuracy = metrics["validation_accuracy"]
+    correct = round(accuracy * count)
+    if not math.isclose(correct / count, accuracy, rel_tol=0, abs_tol=1e-12):
+        raise InvalidInput("Accuracy disagrees with the validation count.")
+    zeros = sum(labels[i] == "0" for i in validation)
+    errors = count - correct
+    # In a binary matrix, FP + FN equals the total error count for either class.
+    for first in range(max(0, correct - (count - zeros)), min(correct, zeros) + 1):
+        second = correct - first
+        macro = first / (2 * first + errors) + second / (2 * second + errors)
+        if math.isclose(macro, metrics["validation_f1_macro"], rel_tol=0, abs_tol=1e-12):
+            return
+    raise InvalidInput("Macro-F1 disagrees with validation class supports.")
+
+
+def read_studio(service, run, content):
+    job = get_job(service, UUID(run["id"]))
+    config = StudioConfig.model_validate_json(run["parameters"][STUDIO_KEY]).resolved()
+    if (
+        job["status"] != "COMPLETED"
+        or run["status"] != "COMPLETED"
+        or job["run_id"] != run["id"]
+        or UUID(config["operation_id"]).hex != run["id"]
+        or config["dataset_version_id"] != run["dataset_version_id"]
+        or config["recipe"] != "decision-tree"
+    ):
+        raise InvalidInput("Requires a completed Studio decision-tree v1 run.")
+    entries = {a["name"]: a for a in run["artifacts"]}
+    entry = entries[EVIDENCE_NAME]
+    data = content(run["dataset_version"], MAX_DATA)
+    doc = parse(content(entry, MAX_EVIDENCE))
+    required = {
+        "schema_version",
+        "recipe_revision",
+        "task",
+        "recipe",
+        "preprocessing",
+        "features",
+        "target",
+        "seed",
+        "parameters",
+        "classes",
+        "split",
+        "metrics",
+        "environment",
+        "run_id",
+        "dataset_digest",
+        "model_digest",
+    }
+    if (
+        type(doc) is not dict
+        or set(doc) - {"predictions"} != required
+        or doc["run_id"] != run["id"]
+        or doc["dataset_digest"] != run["dataset_version"]["digest"]
+        or doc["model_digest"] != entries["model.pkl"]["digest"]
+        or doc["metrics"] != run["metrics"]
+        or set(run["metrics"]) != set(METRICS)
+        or any(type(v) not in (float, int) or not 0 <= v <= 1 for v in doc["metrics"].values())
+        or type(doc["environment"]) is not dict
+        or not all(isinstance(v, str) and v for v in doc["environment"].values())
+        or doc["classes"] != ["0", "1"]
+        or any(type(doc[k]) is not int for k in ("schema_version", "recipe_revision", "seed"))
+        or any(type(v) is not int for v in doc["parameters"].values())
+        or any(type(i) is not int for part in doc["split"].values() for i in part)
+    ):
+        raise InvalidInput("Unsupported or inconsistent Studio evaluation identity.")
+    for row in doc.get("predictions", []):
+        if (
+            set(row) != {"index", "observed", "predicted", "probabilities"}
+            or type(row["index"]) is not int
+            or type(row["probabilities"]) is not list
+            or len(row["probabilities"]) != 2
+            or any(
+                type(p) not in (float, int) or not math.isfinite(p) for p in row["probabilities"]
+            )
+            or row["predicted"] != str(row["probabilities"].index(max(row["probabilities"])))
+        ):
+            raise InvalidInput("Invalid Studio prediction.")
+    if "predictions" not in doc:
+        labels, split, _ = validation_protocol(data, config, doc)
+        validate_metric_denominators(labels, split["validation"], doc["metrics"])
+        return doc, None
+    validate_evidence(data, config, doc)
+    rows = [
+        PredictionRow(
+            row_index=r["index"],
+            observed=int(r["observed"]),
+            predicted=int(r["predicted"]),
+            probabilities=r["probabilities"],
+        )
+        for r in doc["predictions"]
+    ]
+    record = ValidationPredictions(
+        schema_version=1,
+        run_id=run["id"],
+        dataset_version_id=run["dataset_version_id"],
+        dataset_digest=doc["dataset_digest"],
+        artifact_digests={EVIDENCE_NAME: entry["digest"]},
+        partition="validation",
+        index_base=0,
+        target=doc["target"],
+        labels=[0, 1],
+        row_count=len(rows),
+        rows=rows,
+    )
+    return doc, PredictionEvidence(record, data, entry["digest"], tuple(config["features"]))
+
+
+def studio_pair(service, left, right):
+    cache = {}
+
+    def content(entry, limit):
+        key = entry["digest"], entry["size_bytes"], limit
+        if key not in cache:
+            cache[key] = _verified_bytes(service, entry, limit)
+        return cache[key]
+
+    reasons = []
+    differences = {}
+    pair = []
+    for run in (left, right):
+        try:
+            pair.append(read_studio(service, run, content))
+        except (
+            InvalidInput,
+            NotFound,
+            KeyError,
+            ValueError,
+            TypeError,
+            AttributeError,
+            OverflowError,
+        ):
+            reasons.append(
+                f"Run {run['id']}: unavailable or invalid Studio decision-tree v1 evidence."
+            )
+    if not reasons:
+        a, b = (item[0] for item in pair)
+        for field in (
+            "dataset_version_id",
+            "dataset_digest",
+            "target",
+            "features",
+            "split",
+            "seed",
+            "parameters",
+            "environment",
+        ):
+            x, y = (
+                (left[field], right[field])
+                if field == "dataset_version_id"
+                else (a[field], b[field])
+            )
+            if x != y:
+                differences[field] = "Recorded values differ."
+                if field not in ("parameters", "environment"):
+                    reasons.append(f"Different {field}.")
+    return comparison_report(left, right, reasons, differences), [item[1] for item in pair]

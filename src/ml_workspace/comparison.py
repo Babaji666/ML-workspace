@@ -154,7 +154,11 @@ def compare_evidence(left: dict, right: dict, read: ReadArtifact):
         ):
             if key in differences:
                 reasons.append(f"Different {key}.")
-    report = {
+    return comparison_report(left, right, reasons, differences), tuple(records)
+
+
+def comparison_report(left, right, reasons, differences):
+    return {
         "left": {"id": left["id"], "metrics": left["metrics"]},
         "right": {"id": right["id"], "metrics": right["metrics"]},
         "comparable": not reasons,
@@ -164,4 +168,3 @@ def compare_evidence(left: dict, right: dict, read: ReadArtifact):
         if reasons
         else {key: right["metrics"][key] - left["metrics"][key] for key in METRICS},
     }
-    return report, tuple(records)

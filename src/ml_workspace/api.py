@@ -541,8 +541,13 @@ def create_app(workspace_path: Path, *, local_port: int | None = None) -> FastAP
     )
     def comparison(left: str, right: str):
         from ml_workspace.comparison import compare
+        from ml_workspace.service import STUDIO_KEY
+        from ml_workspace.studio_comparison import studio_pair
 
-        return compare(service.run(left), service.run(right), service.read_artifact)
+        runs = service.run(left), service.run(right)
+        if all(STUDIO_KEY in run["parameters"] for run in runs):
+            return studio_pair(service, *runs)[0]
+        return compare(*runs, service.read_artifact)
 
     def download(digest: str, filename: str):
         service.store.verify(digest)

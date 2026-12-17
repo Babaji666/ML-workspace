@@ -97,7 +97,7 @@ def fail(service, run_id, reason, message):
             )
 
 
-def validate_evidence(raw, config, evidence):
+def validation_protocol(raw, config, evidence):
     # Reconcile the installed worker's results independently before any publication.
     if (
         evidence.get("schema_version") != 1
@@ -116,6 +116,11 @@ def validate_evidence(raw, config, evidence):
         raise InvalidInput("Training configuration disagrees with worker evidence.")
     if evidence["split"] != expected or evidence["classes"] != classes:
         raise InvalidInput("Training partition or labels disagree with worker evidence.")
+    return labels, expected, classes
+
+
+def validate_evidence(raw, config, evidence):
+    labels, expected, classes = validation_protocol(raw, config, evidence)
     if [row["index"] for row in evidence["predictions"]] != expected["validation"]:
         raise InvalidInput("The fitted evidence must contain the exact validation rows.")
     indices = {label: index for index, label in enumerate(classes)}

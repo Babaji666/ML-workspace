@@ -44,22 +44,34 @@ def paired_predictions(
     def read(run_id, name):
         return content(entries[run_id][name], MIB)
 
-    report = compare(*runs, read)
+    from ml_workspace.service import STUDIO_KEY
+    from ml_workspace.studio_comparison import studio_pair
+
+    studio = all(STUDIO_KEY in run["parameters"] for run in runs)
+    if studio:
+        report, evidence = studio_pair(service, *runs)
+    else:
+        report = compare(*runs, read)
     identity = {"left_id": left, "right_id": right}
     if not report["comparable"]:
         return {**identity, "state": "incompatible", "reasons": report["reasons"]}
-    missing = [
-        side
-        for side, run in zip(("left", "right"), runs, strict=True)
-        if PREDICTIONS_ARTIFACT not in entries[run["id"]]
-    ]
-    evidence = []
-    for run in runs:
-        entry = entries[run["id"]].get(PREDICTIONS_ARTIFACT)
-        if entry is not None:
-            dataset = content(run["dataset_version"], 8 * MIB)
-            record = read_validation_predictions(run, read, dataset, max_classes=64)
-            evidence.append(PredictionEvidence(record, dataset, entry["digest"]))
+    if studio:
+        missing = [
+            side for side, item in zip(("left", "right"), evidence, strict=True) if item is None
+        ]
+    else:
+        missing = [
+            side
+            for side, run in zip(("left", "right"), runs, strict=True)
+            if PREDICTIONS_ARTIFACT not in entries[run["id"]]
+        ]
+        evidence = []
+        for run in runs:
+            entry = entries[run["id"]].get(PREDICTIONS_ARTIFACT)
+            if entry is not None:
+                dataset = content(run["dataset_version"], 8 * MIB)
+                record = read_validation_predictions(run, read, dataset, max_classes=64)
+                evidence.append(PredictionEvidence(record, dataset, entry["digest"]))
     if missing:
         return {**identity, "state": "unavailable", "missing": missing}
     a, b = evidence
