@@ -10,6 +10,7 @@ import {
   Status,
   hrefId,
   labelModel,
+  recordedStudioConfiguration,
   useData,
 } from "./shared";
 import { RunTime, Relationship } from "./RunIdentity";
@@ -367,6 +368,9 @@ export function Explorer({
                               {run.id.slice(0, 8)}
                             </code>
                           </small>
+                          {run.status === "FAILED" && (
+                            <FailedRunContext parameters={run.parameters} />
+                          )}
                           <Relationship run={run} />
                         </td>
                         <td>
@@ -456,5 +460,20 @@ export function Explorer({
         revision={revision}
       />
     </>
+  );
+}
+
+function FailedRunContext({
+  parameters,
+}: {
+  parameters: Record<string, unknown>;
+}) {
+  const config = recordedStudioConfiguration(parameters);
+  if (!config || typeof config.target !== "string") return null;
+  return (
+    <small>
+      Target: {config.target}
+      {typeof config.seed === "number" ? " · Seed " + config.seed : ""}
+    </small>
   );
 }

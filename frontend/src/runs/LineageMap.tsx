@@ -148,6 +148,7 @@ export function LineageMap({
     code =
       run.artifact_references[run.parent_run_id ? "reproduce.py" : "train.py"];
   const checked = run.reproduction;
+  const studio = Object.hasOwn(run.parameters, "studio.config.v1");
   return (
     <div className="rv-stack">
       <Card title="How this run was produced">
@@ -212,8 +213,16 @@ export function LineageMap({
                 }
               : {}),
             "Dataset SHA-256": ds.digest,
-            "Split file SHA-256": split?.digest,
-            "Training script SHA-256": code?.digest,
+            ...(studio
+              ? {
+                  "Studio evaluation SHA-256":
+                    run.artifact_references["studio-evaluation.v1.json"]
+                      ?.digest,
+                }
+              : {
+                  "Split file SHA-256": split?.digest,
+                  "Training script SHA-256": code?.digest,
+                }),
             "Model SHA-256": model?.digest,
             "Evaluation protocol": manifest?.evaluation,
             "Python version": manifest?.python,

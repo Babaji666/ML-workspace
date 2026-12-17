@@ -1,4 +1,4 @@
-import { lazy, useEffect, useRef, useState } from "react";
+import { lazy, useRef, useState } from "react";
 import {
   api,
   ErrorBox,
@@ -9,6 +9,11 @@ import {
 } from "./shared";
 import { ChartPanel } from "./charts/ChartPanel";
 import type { History } from "./charts/history";
+import {
+  completedStudioPhases as completed,
+  type useStudioJob,
+  type StudioJob,
+} from "./studioJob";
 import { Card, Fields, cmpHref, runHref, runTab } from "./runs/presentation";
 
 const HistoryChart = lazy(() =>
@@ -45,14 +50,6 @@ type Configuration = {
   seed: number;
   parameters: Record<string, number>;
 };
-type Job = {
-  run_id: string;
-  phase: string;
-  detail?: string;
-  elapsed_seconds?: number;
-  counts?: Record<string, number>;
-  epochs?: Epoch[];
-};
 type Evaluation = {
   metrics: Record<string, number>;
   split: Record<string, number[]>;
@@ -65,7 +62,7 @@ type Evaluation = {
   }[];
   history?: History;
 };
-const completed = new Set(["completed", "cancelled", "failed"]);
+
 const formatPct = (value: number) =>
   value.toLocaleString(undefined, {
     style: "percent",
@@ -99,43 +96,6 @@ function historyFrom(epochs: Epoch[]): History {
         ],
       },
     ],
-  };
-}
-
-function useJob(operation: string | null) {
-  const [state, setState] = useState<{
-    key: string;
-    job?: Job;
-    error?: string;
-  }>();
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    if (!operation) return;
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    const update = async () => {
-      try {
-        const job = await api<Job>(
-          "/studio/jobs/" + encodeURIComponent(operation),
-          controller.signal,
-        );
-        if (controller.signal.aborted) return;
-        setState({ key: operation, job });
-        if (!completed.has(job.phase)) timer = setTimeout(update, 750);
-      } catch (error) {
-        if (!controller.signal.aborted)
-          setState({ key: operation, error: (error as Error).message });
-      }
-    };
-    void update();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [operation, revision]);
-  return {
-    ...(state?.key === operation ? state : undefined),
-    retry: () => setRevision((value) => value + 1),
   };
 }
 
@@ -232,7 +192,13 @@ function EvaluationPanel({
   );
 }
 
-export function TrainingStudio({ params }: { params: URLSearchParams }) {
+export function TrainingStudio({
+  params,
+  request,
+}: {
+  params: URLSearchParams;
+  request: ReturnType<typeof useStudioJob>;
+}) {
   const catalog = useData<Recipes>("/studio/recipes");
   const [offset, setOffset] = useState(0);
   const datasets = useData<Page<Dataset>>(
@@ -263,7 +229,6 @@ export function TrainingStudio({ params }: { params: URLSearchParams }) {
   });
   const submitBusy = useRef(false);
   const operation = params.get("job");
-  const request = useJob(operation);
   const job = request.job;
   const busy = Boolean(operation && (!job || !completed.has(job.phase)));
   const evaluation = useData<Evaluation>(
@@ -289,7 +254,7 @@ export function TrainingStudio({ params }: { params: URLSearchParams }) {
     }
     setActionError("");
     try {
-      await api<Job>("/studio/jobs", undefined, JSON.stringify(config));
+      await api<StudioJob>("/studio/jobs", undefined, JSON.stringify(config));
       setDraft(null);
       try {
         sessionStorage.removeItem(workspaceDraft);
@@ -311,7 +276,7 @@ export function TrainingStudio({ params }: { params: URLSearchParams }) {
     setActionError("");
     setPending(true);
     try {
-      await api<Job>(
+      await api<StudioJob>(
         "/studio/jobs/" + encodeURIComponent(operation) + "/cancel",
         undefined,
         "{}",

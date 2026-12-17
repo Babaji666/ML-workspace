@@ -3,6 +3,8 @@ import type { Run } from "./shared";
 
 export function timeParts(value: string) {
   const instant = new Date(value);
+  if (!Number.isFinite(instant.getTime()))
+    return { compact: value, exact: value };
   const local = new Intl.DateTimeFormat("en-GB", {
     year: "numeric",
     month: "short",

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RunTime } from "../RunIdentity";
 import { Card, Notice, apiRun, useRecord } from "./presentation";
 
 type LogPage = {
@@ -26,6 +27,9 @@ export function RunLogs({ id }: { id: string }) {
         </button>
       }
     >
+      <p className="rv-sub">
+        Saved messages only. Run status comes from the run record.
+      </p>
       {state.error ? (
         <Notice text={state.error} retry={state.retry} />
       ) : !state.data ? (
@@ -42,9 +46,7 @@ export function RunLogs({ id }: { id: string }) {
               <li key={item.sequence}>
                 <div>
                   <strong>{item.level}</strong>{" "}
-                  <time dateTime={item.recorded_at}>
-                    {new Date(item.recorded_at).toLocaleString()}
-                  </time>
+                  <RunTime value={item.recorded_at} expanded />
                 </div>
                 <pre>{item.message}</pre>
               </li>

@@ -1,7 +1,15 @@
+import { completedStudioPhases, useStudioJob } from "./studioJob";
 import { BuildInformation, useBuildInformation } from "./BuildInformation";
 import { wrapFocus } from "./focus";
 import "@fontsource-variable/dm-sans/wght.css";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { TrainingStudio } from "./TrainingStudio";
 import { LLMLaboratory } from "./LLMLaboratory";
@@ -164,7 +172,25 @@ function Dashboard() {
   useEffect(() => {
     document.title = title + " · ML Workspace";
   }, [title]);
-  const refresh = () => setRevision((n) => n + 1);
+  const refresh = useCallback(() => setRevision((n) => n + 1), []);
+  const selectedStudioJob = section === "studio" ? params.get("job") : null;
+  const [lastStudioJob, setLastStudioJob] = useState<string | null>(null);
+  useEffect(() => {
+    if (selectedStudioJob) setLastStudioJob(selectedStudioJob);
+  }, [selectedStudioJob]);
+  const studioJob = useStudioJob(selectedStudioJob ?? lastStudioJob);
+  const refreshedStudioJob = useRef<string | null>(null);
+  useEffect(() => {
+    const job = studioJob.job;
+    if (
+      job &&
+      completedStudioPhases.has(job.phase) &&
+      refreshedStudioJob.current !== job.run_id
+    ) {
+      refreshedStudioJob.current = job.run_id;
+      refresh();
+    }
+  }, [studioJob.job, refresh]);
   const nav = (item: (typeof sections)[number]) => (
     <a
       key={item.id}
@@ -428,7 +454,7 @@ function Dashboard() {
           ) : section === "lab" ? (
             <LLMLaboratory />
           ) : section === "studio" ? (
-            <TrainingStudio params={params} />
+            <TrainingStudio params={params} request={studioJob} />
           ) : section === "models" ? (
             <ModelRegistry
               id={id}

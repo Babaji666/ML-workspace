@@ -58,6 +58,7 @@ const metric = (value: number | null) =>
 
 function Inspection({
   restoreFocus,
+  mayHavePlayground,
   path,
   id,
   index,
@@ -66,6 +67,7 @@ function Inspection({
   id: string;
   index: number;
   restoreFocus: () => void;
+  mayHavePlayground: boolean;
 }) {
   const { data, error, retry } = useRecord<RowDetail>(path + "/" + index);
   return (
@@ -82,9 +84,13 @@ function Inspection({
               values: [data.probabilities?.[i] ?? null],
             }))}
           />
-          <a className="rv-textlink" href={runTab(id, "playground", index)}>
-            Open this row in Model Playground
-          </a>
+          {mayHavePlayground ? (
+            <a className="rv-textlink" href={runTab(id, "playground", index)}>
+              Open this row in Model Playground
+            </a>
+          ) : (
+            <p>Playground unavailable. No inference export is registered.</p>
+          )}
           <h3>Snapshot features</h3>
           <Fields values={data.features} />
           <EvidenceReferences
@@ -113,8 +119,10 @@ function Inspection({
 export function Predictions({
   id,
   context,
+  mayHavePlayground = false,
 }: {
   id: string;
+  mayHavePlayground?: boolean;
   context: URLSearchParams;
 }) {
   const path = apiRun(id) + "/predictions";
@@ -345,6 +353,7 @@ export function Predictions({
       </Card>
       {index !== null && (
         <Inspection
+          mayHavePlayground={mayHavePlayground}
           path={path}
           id={id}
           index={index}

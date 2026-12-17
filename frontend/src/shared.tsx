@@ -249,6 +249,21 @@ export function needsReview(column: Column) {
 }
 export const hrefId = (path: string, id: string) =>
   "#/" + path + "/" + encodeURIComponent(id);
+export function recordedStudioConfiguration(
+  parameters: Record<string, unknown>,
+) {
+  const raw = parameters["studio.config.v1"];
+  if (typeof raw !== "string") return undefined;
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (value && typeof value === "object" && !Array.isArray(value))
+      return value as Record<string, unknown>;
+  } catch {
+    // The raw field remains available to inspect.
+  }
+  return undefined;
+}
+
 export function labelModel(
   run: Pick<Run, "parameters">,
   manifest?: { classifier: string } | null,
@@ -256,9 +271,14 @@ export function labelModel(
   const model = manifest?.classifier ?? run.parameters.model;
   if (model === "logistic" || model === "LogisticRegression")
     return "Logistic regression";
-  if (model === "tree" || model === "DecisionTreeClassifier")
+  if (
+    model === "tree" ||
+    model === "decision-tree" ||
+    model === "DecisionTreeClassifier"
+  )
     return "Decision tree";
-  if (model === "SGDClassifier") return "Stochastic gradient classifier";
+  if (model === "sgd" || model === "SGDClassifier")
+    return "Stochastic gradient classifier";
   return typeof model === "string" && model ? model : "Tracked run";
 }
 export function dateLabel(value: string) {

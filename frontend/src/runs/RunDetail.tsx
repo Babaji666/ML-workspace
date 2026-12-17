@@ -11,6 +11,7 @@ import {
   Icon,
   Status,
   labelModel,
+  recordedStudioConfiguration,
   type Run as RunRow,
   type Page,
 } from "../shared";
@@ -203,6 +204,11 @@ function Overview({
 }) {
   const manifest = run.manifest;
   const counts = run.split_counts;
+  const studio = Object.hasOwn(run.parameters, "studio.config.v1");
+  const studioEvaluation =
+    studio &&
+    run.status === "COMPLETED" &&
+    Boolean(run.artifact_references["studio-evaluation.v1.json"]);
   const datasetLink =
     "#/datasets?version=" + encodeURIComponent(run.dataset_version_id);
   const hasModel = Boolean(run.artifact_references["model.pkl"]);
@@ -214,6 +220,23 @@ function Overview({
     );
   return (
     <div className="rv-panels">
+      {run.status === "FAILED" && (
+        <Card title="Recorded failure">
+          {run.failure_log ? (
+            <>
+              <p>{run.failure_log.message}</p>
+              <RunTime value={run.failure_log.recorded_at} expanded />
+            </>
+          ) : (
+            <p>No error message was recorded.</p>
+          )}
+          <p>
+            <a className="rv-textlink" href={runHref(run.id) + "?tab=logs"}>
+              Open run logs
+            </a>
+          </p>
+        </Card>
+      )}
       <Card title="Evaluation metrics">
         {Object.keys(run.metrics).length ? (
           <div className="rv-scores">
@@ -259,8 +282,18 @@ function Overview({
               <strong>Evaluation evidence</strong>
               <p>
                 {run.evidence_issue ||
-                  "The saved record passes the comparison evidence checks."}
+                  (studio
+                    ? "A Studio evaluation is registered. Open Studio to inspect its recorded validation evidence."
+                    : "The saved record passes the comparison evidence checks.")}
               </p>
+              {studioEvaluation && (
+                <a
+                  className="rv-textlink"
+                  href={"#/studio?" + new URLSearchParams({ job: run.id })}
+                >
+                  Open Studio evaluation
+                </a>
+              )}
             </div>
           </li>
           <li>
@@ -352,7 +385,11 @@ function Overview({
               {Object.entries(counts).map(([part, n]) => (
                 <div key={part}>
                   <span className={"rv-dot rv-part-" + part}></span>
-                  <span>{label(part)}</span>
+                  <span>
+                    {part === "test"
+                      ? "Test (held out, unscored)"
+                      : label(part)}
+                  </span>
                   <strong>{n} rows</strong>
                 </div>
               ))}
@@ -360,7 +397,9 @@ function Overview({
           </>
         ) : (
           <p className="rv-sub">
-            No verified row counts are available for this run.
+            {studioEvaluation
+              ? "Open Studio evaluation for the recorded training, validation and held-out test counts."
+              : "No verified row counts are available for this run."}
           </p>
         )}
       </Card>
@@ -426,12 +465,65 @@ function Overview({
 }
 function Configuration({ run }: { run: RunRecord }) {
   const m = run.manifest;
+  const studio = Object.hasOwn(run.parameters, "studio.config.v1");
+  const config = recordedStudioConfiguration(run.parameters);
+  const features = config?.features ?? m?.features;
+  const orderedFeatures =
+    Array.isArray(features) &&
+    features.every((item) => typeof item === "string")
+      ? (features as string[])
+      : [];
+  const parameters = config?.parameters ?? m?.parameters;
+  const settings =
+    parameters && typeof parameters === "object" && !Array.isArray(parameters)
+      ? (parameters as Record<string, unknown>)
+      : undefined;
+  const fields = Object.fromEntries(
+    Object.entries(settings ?? {}).map(([key, value]) => [
+      label(key) === key ? key : label(key) + " (" + key + ")",
+      value,
+    ]),
+  );
   return (
     <div className="rv-panels">
       <Card title="Logged parameters">
-        <Fields values={run.parameters} />
+        <details className="rv-disclosure">
+          <summary>Exact logged values</summary>
+          <Fields values={run.parameters} />
+        </details>
       </Card>
-      {m ? (
+      {studio ? (
+        <Card title="Studio configuration">
+          {config ? (
+            <>
+              <Fields
+                values={{
+                  Recipe: config.recipe,
+                  Target: config.target,
+                  Seed: config.seed,
+                }}
+              />
+              <h3>Ordered input features</h3>
+              <ol>
+                {orderedFeatures.map((name, index) => (
+                  <li key={index}>{name}</li>
+                ))}
+              </ol>
+              {settings && (
+                <>
+                  <h3>Recorded hyperparameters</h3>
+                  <Fields values={fields} />
+                </>
+              )}
+            </>
+          ) : (
+            <p>
+              Structured Studio configuration unavailable. See the exact logged
+              values.
+            </p>
+          )}
+        </Card>
+      ) : m ? (
         <>
           <Card title="Pipeline">
             <Fields
@@ -444,11 +536,15 @@ function Configuration({ run }: { run: RunRecord }) {
             />
             <details className="rv-disclosure">
               <summary>{m.features.length} input features</summary>
-              <p>{m.features.join(", ")}</p>
+              <ol>
+                {orderedFeatures.map((name, index) => (
+                  <li key={index}>{name}</li>
+                ))}
+              </ol>
             </details>
           </Card>
           <Card title="Estimator hyperparameters">
-            <Fields values={m.parameters} />
+            <Fields values={fields} />
           </Card>
           <Card title="Environment">
             <Fields
@@ -578,8 +674,13 @@ function LoadedRun({
               <code>{run.id}</code>
             </p>
             <p>
-              <RunTime value={run.started_at} expanded />
+              Started <RunTime value={run.started_at} expanded />
             </p>
+            {run.ended_at && (
+              <p>
+                Ended <RunTime value={run.ended_at} expanded />
+              </p>
+            )}
             <Copy text={run.started_at} name="Copy exact timestamp" />
           </details>
         </div>
@@ -648,9 +749,27 @@ function LoadedRun({
         <Lineage run={run} artifactOffset={artifactOffset} />
       )}
       {section === "Charts" && <RunCharts run={run} />}
-      {section === "Predictions" && (
-        <Predictions id={run.id} context={context} />
-      )}
+      {section === "Predictions" &&
+        (Object.hasOwn(run.parameters, "studio.config.v1") ? (
+          <Card title="Studio predictions">
+            {run.status === "COMPLETED" &&
+            run.artifact_references["studio-evaluation.v1.json"] ? (
+              <a href={"#/studio?" + new URLSearchParams({ job: run.id })}>
+                Open Studio evaluation
+              </a>
+            ) : (
+              <Notice text="Studio validation predictions are unavailable for this run." />
+            )}
+          </Card>
+        ) : (
+          <Predictions
+            id={run.id}
+            context={context}
+            mayHavePlayground={Boolean(
+              run.artifact_references["inference-model.v1.json"],
+            )}
+          />
+        ))}
       {section === "Playground" && (
         <ModelPlayground key={run.id} id={run.id} row={rowFromQuery(context)} />
       )}

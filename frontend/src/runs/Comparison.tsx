@@ -17,6 +17,7 @@ import {
 import type { RunRecord, Report } from "./types";
 import {
   Card,
+  Fields,
   Notice,
   apiRun,
   cmpHref,
@@ -104,9 +105,22 @@ function RunPicker({ side, value, other, choose, selected }: PickProps) {
               >
                 Fitted models
               </a>
-              <a href={runTab(value, "predictions")} className="rv-textlink">
-                Prediction Explorer
-              </a>
+              {record.status === "COMPLETED" &&
+              record.artifact_references["studio-evaluation.v1.json"] ? (
+                <a
+                  href={"#/studio?" + new URLSearchParams({ job: value })}
+                  className="rv-textlink"
+                >
+                  Studio evaluation
+                </a>
+              ) : record.status === "COMPLETED" &&
+                record.artifact_references["validation-predictions.v1.json"] ? (
+                <a href={runTab(value, "predictions")} className="rv-textlink">
+                  Prediction Explorer
+                </a>
+              ) : (
+                <span className="rv-sub">Recorded predictions unavailable</span>
+              )}
             </>
           )}
         </div>
@@ -370,9 +384,11 @@ function ComparisonResult({
       <Card
         title="What changed"
         extra={
-          <span className="rv-count">
-            {differences.length} recorded differences
-          </span>
+          differences.length > 0 || report.comparable ? (
+            <span className="rv-count">
+              {differences.length} recorded differences
+            </span>
+          ) : undefined
         }
       >
         {differences.length ? (
@@ -402,10 +418,10 @@ function ComparisonResult({
                     ) : (
                       <>
                         <td>
-                          <pre>{formatValue(value.left)}</pre>
+                          <DifferenceValue value={value.left} />
                         </td>
                         <td>
-                          <pre>{formatValue(value.right)}</pre>
+                          <DifferenceValue value={value.right} />
                         </td>
                       </>
                     )}
@@ -418,7 +434,7 @@ function ComparisonResult({
           <p className="rv-sub">
             {report.comparable
               ? "All configuration fields checked by the comparison service agree."
-              : "The available evidence yielded no configuration differences to list."}
+              : "Configuration equality could not be verified from the available evidence."}
           </p>
         )}
       </Card>
@@ -522,4 +538,20 @@ export function Comparison({
       )}
     </div>
   );
+}
+
+function DifferenceValue({ value }: { value: unknown }) {
+  if (value === undefined) return <span>Unrecorded</span>;
+  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+    return (
+      <>
+        <Fields values={value as Record<string, unknown>} />
+        <details>
+          <summary>Exact recorded JSON</summary>
+          <pre>{formatValue(value)}</pre>
+        </details>
+      </>
+    );
+  }
+  return <pre>{formatValue(value)}</pre>;
 }

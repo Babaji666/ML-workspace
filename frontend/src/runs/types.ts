@@ -37,6 +37,7 @@ export type RunRecord = Omit<RunRow, "dataset_name" | "artifact_count"> & {
   manifest: Manifest | null;
   split_counts: Record<string, number> | null;
   evidence_issue: string | null;
+  failure_log?: { message: string; recorded_at: string };
   local_runner_available: boolean;
   reproduction: {
     matched: boolean;
