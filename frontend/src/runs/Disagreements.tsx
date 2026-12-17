@@ -28,6 +28,7 @@ type Page =
   | Absent
   | {
       state: "available";
+      class_labels?: Record<string, string>;
       summary: Record<string, number>;
       items: Row[];
       total: number;
@@ -36,6 +37,7 @@ type Detail =
   | Absent
   | ({
       state: "available";
+      class_labels?: Record<string, string>;
       features: Record<string, string>;
       probabilities: {
         label: number;
@@ -84,30 +86,33 @@ function Inspector({
       />
     );
   if (data.state !== "available") return <Notice text={reason(data)} />;
+  const label = (code: number) => data.class_labels?.[String(code)] ?? code;
+  const inspectHref = (id: string) =>
+    data.class_labels
+      ? "#/studio?" + new URLSearchParams({ job: id })
+      : runTab(id, "predictions", data.row_index);
   return (
     <Card title={"Validation row " + data.row_index}>
       <p>
-        Observed class {data.observed} · {names[data.outcome]}
+        Observed class {label(data.observed)} · {names[data.outcome]}
       </p>
       <RecordedProbabilities
         columns={["Baseline", "Candidate"]}
         rows={data.probabilities.map((p) => ({
-          label: p.label,
+          label: label(p.label),
           values: [p.left, p.right],
         }))}
       />
       <div className="rv-actions">
-        <a
-          className="rv-textlink"
-          href={runTab(left, "predictions", data.row_index)}
-        >
-          Inspect baseline prediction
+        <a className="rv-textlink" href={inspectHref(left)}>
+          {data.class_labels
+            ? "Open baseline Studio evaluation"
+            : "Inspect baseline prediction"}
         </a>
-        <a
-          className="rv-textlink"
-          href={runTab(right, "predictions", data.row_index)}
-        >
-          Inspect candidate prediction
+        <a className="rv-textlink" href={inspectHref(right)}>
+          {data.class_labels
+            ? "Open candidate Studio evaluation"
+            : "Inspect candidate prediction"}
         </a>
       </div>
       <h3>Shared snapshot features</h3>
@@ -158,7 +163,11 @@ export function Disagreements({
     }
     location.hash = "/compare?" + next;
   }
-  const pair = new URLSearchParams({ left, right }).toString(),
+  const pair = new URLSearchParams({
+      left,
+      right,
+      include_class_labels: "true",
+    }).toString(),
     path = "/comparisons/predictions";
   const { data, error, retry } = useRecord<Page>(
     open
@@ -333,7 +342,8 @@ export function Disagreements({
                           >
                             Observed{" "}
                           </span>
-                          {item.observed}
+                          {data.class_labels?.[String(item.observed)] ??
+                            item.observed}
                         </td>
                         <td role="cell">
                           <span
@@ -342,7 +352,8 @@ export function Disagreements({
                           >
                             Baseline{" "}
                           </span>
-                          {item.left.predicted}
+                          {data.class_labels?.[String(item.left.predicted)] ??
+                            item.left.predicted}
                         </td>
                         <td role="cell">
                           <span
@@ -351,7 +362,8 @@ export function Disagreements({
                           >
                             Candidate{" "}
                           </span>
-                          {item.right.predicted}
+                          {data.class_labels?.[String(item.right.predicted)] ??
+                            item.right.predicted}
                         </td>
                         <td role="cell">{names[item.outcome]}</td>
                         <td role="cell">

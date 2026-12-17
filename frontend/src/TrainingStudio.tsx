@@ -9,7 +9,7 @@ import {
 } from "./shared";
 import { ChartPanel } from "./charts/ChartPanel";
 import type { History } from "./charts/history";
-import { Card, Fields, runHref, runTab } from "./runs/presentation";
+import { Card, Fields, cmpHref, runHref, runTab } from "./runs/presentation";
 
 const HistoryChart = lazy(() =>
   import("./charts/HistoryChart").then((module) => ({
@@ -212,6 +212,9 @@ function EvaluationPanel({
       <div className="rv-actions">
         <a className="rv-button" href={runHref(run)}>
           Open run
+        </a>
+        <a className="rv-button" href={cmpHref(run, "")}>
+          Compare as baseline
         </a>
         <a
           className="rv-button"

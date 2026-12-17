@@ -26,7 +26,9 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: {
-    command: `"${python}" -I e2e/serve_fixture.py ${port}`,
+    command:
+      process.env.MLW_TEST_SERVER_COMMAND ??
+      `"${python}" -I e2e/serve_fixture.py ${port}`,
     url: baseURL + "/api/v1/health",
     timeout: 60000,
     reuseExistingServer: false,
