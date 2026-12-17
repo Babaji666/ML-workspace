@@ -1890,3 +1890,9 @@ Accepted a76ea22. [Laptop assessment](shared-runtime-qualification.md)
 prioritizes an inert native LPAC trial pending approval. Fixture-only
 70a5b61 corrected operation identity and timeout recovery, 49 tests passed.
 All runtime gates remain open. No guest or model started.
+
+## 2026-12-17 — Disposable native LPAC experiment
+
+[Trial and limitations](lpac-inert-trial.md) at harness 73daee3. Synthetic
+file denials and Job teardown observed. Winsock initialization failed, leaving
+egress unqualified. No runtime, admission integration or activation approved.
