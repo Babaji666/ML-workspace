@@ -101,3 +101,15 @@ Open the run's **Artifacts** tab to see the registered file count and the curren
 In **Playground**, use **Find and jump to a feature** to search names and labels. Tab into search, type the name, and press Enter to focus the selected field. Use arrow keys to choose among results and Escape to close them. Jumping leaves values and field order intact. When multiple inputs need correction, the error summary links to each field. The edit count and **Edited** labels reflect input strings that differ from the committed sample. A failed replacement displays the requested row and the retained sample or manual inputs. **Retry row** repeats that specific request.
 
 Use **Jump to prediction actions** to reach Predict and Reset from the top of a long form. After a valid computation, **View computed result** moves focus to its result. The recorded validation prediction and computed receipt remain separate.
+
+## Read prediction and artifact identities
+
+Prediction Explorer rows use zero-based positions from the saved snapshot.
+Probability displays describe model output. Calibration quality requires
+separate evidence. In a Registry decision path, the observed class and
+recorded correctness come from the verified validation row. Recorded inputs
+are snapshot values, while effective values are those used in the evaluator's
+branches. The numerical export SHA-256 identifies the Playground evaluator's
+input. The Registry lists the fitted artifact SHA-256 separately. A checksum
+verifies byte integrity. Loading a pickle can execute code, so only load
+one from a source you trust.

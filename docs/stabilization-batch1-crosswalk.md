@@ -26,33 +26,33 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 
 | Original ID | Original severity and qualifiers | Surface | Current disposition |
 | --- | --- | --- | --- |
-| UX-001 | Medium / observed | Run Explorer | Deferred; friendly tree and SGD labels added, original identity retained. |
+| UX-001 | Medium / observed | Run Explorer | Partial. Known recipe labels already normalized. Batch 3 reuses those labels for selection and keeps exact run identity. |
 | UX-002 | Medium / observed | Run Explorer | Deferred; metric units exist, broad column review pending. |
 | UX-003 | Evaluate / proposed | Run Explorer | Deferred proposal; no cross-protocol ranking. |
 | UX-004 | Medium / observed | Run Explorer | Implemented for failed Studio runs; recipe, target and seed disambiguate alongside ID and time. |
-| UX-005 | Medium / observed labels; assistive technology untested | Run Explorer | Deferred; existing ID checkbox names retained, human test outstanding. |
+| UX-005 | Medium / observed labels; assistive technology untested | Run Explorer | Verified in installed Chromium. Selection names identify model, experiment and full run ID. Human assistive technology check remains open. |
 | UX-006 | Evaluate / proposed | Run Explorer | Evaluated in Batch 2. Existing Run status counts already link to the supported status filters. No additional summary links. |
-| UX-007 | Medium / observed | Compare | Deferred shortened comparison identities. |
+| UX-007 | Medium / observed | Compare | Implemented. Compact timestamp with exact disclosure and run ID copy. Existing ordered comparison routes retained. |
 | UX-008 | Medium / observed | Compare | Partial; structured object differences and raw JSON, missing entries remain unrecorded; no inferred settings. |
 | UX-009 | Low / observed | Compare | Deferred metric precision and display review. |
 | UX-010 | Pending / not confirmed defect | Compare | Unverified pagination concern; keep current paired limits. |
 | UX-011 | Medium / proposed | Compare row inspector | Deferred exact table retained; probability bars optional. |
 | UX-012 | Low / observed raw names | Row inspector | Deferred raw feature labels retained. |
-| UX-013 | Medium / observed text | Row inspector | Partial/duplicate AUD-007; scientific citations verified in B1, prediction sources separate. |
-| UX-014 | Medium / proposed | Row inspector | Deferred to STAB-06. Original proposal concerns interpreting recorded probabilities versus calibrated confidence. |
+| UX-013 | Medium / observed text | Row inspector | Partial. Scientific citations scoped to AUD-007. Prediction references retain existing disclosure and full copy. |
+| UX-014 | Medium / proposed | Row inspector | Verified for shared probability tables, plus the decision-path explanation. The wording makes no calibration claim. |
 | UX-015 | Medium / observed; cause unverified | Incompatible Compare | Implemented; insufficient configuration uses explicit unknown wording. Scoped browser regression. |
 | UX-016 | Medium / observed overview; failure reason confirmed in logs | Failed run overview | Implemented; latest recorded ERROR on failed detail, logs link, no diagnosis inferred. |
-| UX-017 | Medium / logistic withheld UI verified; failed-run destinations pending | Capability-aware run navigation | Partial. Scoped Studio and Playground links from Batch 1 and Batch 2 unavailable-state navigation verified. Broader capability and diagnostic destinations remain STAB-06. |
+| UX-017 | Medium / logistic withheld UI verified; failed-run destinations pending | Capability-aware run navigation | Partial. Existing Registry capability refusals passed the installed regression. No evaluator or runtime eligibility expanded. |
 | UX-018 | Medium / failure and selected target observed; exact class counts and preflight behavior unverified | Studio admission / failed SGD | Deferred; Studio validation authoritative, target preflight expansion separate. |
 | UX-019 | Medium / observed presentation; functional impact unverified | Studio run configuration (failed and completed) | Implemented; Studio configuration, evidence registration and correct artifact family; no assertion of legacy requirements. |
 | UX-020 | Low / observed; no scientific defect | Completed run overview | Implemented; explicit held-out test split. |
 | UX-021 | Medium / observed raw labels, comma-separated feature list; proposed refinement | Completed run configuration | Implemented scoped structure, ordered features, friendly and original keys, raw exact values; no sentinel inference. |
-| UX-022 | Low / observed label and artifact declaration | Prediction Explorer | Deferred prediction artifact declaration review. |
-| UX-023 | Medium / observed controls; warning absence in retrieved text | Artifacts | Deferred artifact warning; integrity and safe-loading boundaries retained. |
+| UX-022 | Low / observed label and artifact declaration | Prediction Explorer | Implemented. Prediction Explorer explicitly identifies the zero-based snapshot position. Row IDs unchanged. |
+| UX-023 | Medium / observed controls; warning absence in retrieved text | Artifacts | Verified installed. Pickle download discloses execution risk and distinction from integrity while preserving opaque download. |
 | UX-024 | Medium / observed sparse displayed history; cause and completeness unverified | Run logs | Partial; consistent readable and exact UTC timestamps with recorded-only logs, future events deferred. |
-| UX-025 | Medium / duplicate display names observed; capability summary is proposed, not a missing backend contract | Model Registry list | Deferred Registry identity and capabilities. |
-| UX-026 | Medium / observed omission in extracted panel; verify visual/source contract and row binding before correction | Registry decision path | Unverified Registry row binding; no inferred correctness. |
-| UX-027 | Medium / displayed labels and differing identities observed; no incorrect digest computation established | Model Playground | Deferred Playground fingerprint presentation; no runtime changes. |
+| UX-025 | Medium / duplicate display names observed; capability summary is proposed, not a missing backend contract | Model Registry list | Partial. Registry cards show original or rerun, recorded time and run ID from existing metadata. Two statements and zero blob opens verified. List capability states remain outside scope. |
+| UX-026 | Medium / observed omission in extracted panel; verify visual/source contract and row binding before correction | Registry decision path | Partial. Installed synthetic traversal shows observed class and correctness from the bound row. Conflicting row, fitted reference and export rejected in the view. Owner row 25 and live inference remain unqualified. |
+| UX-027 | Medium / displayed labels and differing identities observed; no incorrect digest computation established | Model Playground | Verified installed with fixture metadata. Playground names the numerical export hash; Registry retains separate fitted artifact identity. |
 | UX-028 | Medium / observed limited metadata and generic filter label | Dataset library / linked runs | Deferred exact dataset and linked-run usability. |
 | UX-029 | Medium / histogram behavior observed; additional statistics proposed | Dataset statistics / distribution | Deferred optional statistics; existing histogram contract retained. |
 | UX-030 | Evaluate / absence observed in extracted text; source and visual verification pending | Dataset preview | Unverified raw preview proposal. |

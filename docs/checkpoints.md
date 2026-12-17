@@ -2094,3 +2094,57 @@ The performance score is unmeasured beyond structure and transferred sizes.
 Rollback by reviewed local reverts of the checkpoint then 14f1721.
 Recommend a narrow STAB-06 batch for record identity, calibrated-confidence
 wording and prediction provenance. No Batch 3 or owner activation started.
+
+## Consolidated stabilization Batch 3
+
+Accepted f01b282. e8dd64d changes record identity and evidence presentation.
+Selection names identify the model, experiment and full ID. Compare shows
+compact timestamps with exact disclosure and copyable IDs. Registry lists
+original versus rerun and recorded time using existing metadata. The
+Prediction Explorer labels zero-based snapshot positions. Probability
+tables and decision paths state the calibration limitation, and pickle
+downloads carry an accessible integrity and trust warning. Playground
+names its numerical export digest separately from the fitted artifact.
+
+The previous installed candidate failed four focused browser checks.
+Review of the decision-path contract found that the view could also show
+a response with matching request URL and conflicting payload identity.
+The view now requires the requested row index, fitted registration
+reference and numerical export digest to agree before rendering observed
+class, recorded correctness, computed result or traversal. The installed
+synthetic test checks all three mismatches independently. Capability
+refusals and model-free validation remain in force. No runtime or producer
+contract changed.
+
+5a13ad4 verifies the Registry list remains two SQLite statements with zero
+blob opens. Explorer retained the four-query list budget. Final offline
+source distribution and wheel passed 37 Python tests and 18 installed
+Chromium tests. These include navigation, evidence, artifact integrity
+presentation and the three Batch 1 terminal refresh cases. Browser
+traversal and Playground metadata came from synthetic responses.
+Prettier, scoped Ruff, TypeScript, Vite and staged diff checks passed.
+Installed assets matched the 13 checkout assets; fresh schema was 5.
+Wheel SHA-256 db15aba0b1e78547f31f87ce48b8f71a0279740ccf4dc9df76bc8cc091769a65.
+It captures the tested development content before local commits. Raw
+output, prior and final bundles and baseline regressions are under
+.cache/stab-batch3. The entry gzip size rose from 119.09 to 119.56 kB
+against 120 kB. No latency or host utilization measurement.
+
+Self-review weighted 6.68 to 8.74/10 over 95/100 weight. Correctness 6 to 9
+for disambiguated identities and row binding. Science 6 to 9 for recorded
+correctness and calibration limits. Security 7 to 9 for digest distinction,
+opaque download caution and no additional execution. Recovery 7 to 8 for
+stale response suppression with unqualified owner behavior. Testing 6 to 9
+for red cases and installed regressions. Architecture 8 to 8 for shared
+components and existing contracts. Compatibility 9 to 9 for unchanged API
+and schema. UX 6 to 8 with human assistive technology pending.
+Documentation 7 to 9 for the updated workflow and audit dispositions.
+Performance score unmeasured beyond structural budgets and bundle sizes.
+
+[Audit crosswalk](stabilization-batch1-crosswalk.md) preserves unresolved
+items. No arbitrary feature-name mapping or Registry row capability scans.
+Owner Decision Path row 25 and human accessibility remain unverified.
+Runtime and independent evaluation gates remain separate. For rollback,
+review local reverts of the documentation, 5a13ad4 and e8dd64d in reverse
+order. The next proposed scope is a bounded STAB-07 pass on Studio draft
+and dataset navigation. Stop at Batch 3.
