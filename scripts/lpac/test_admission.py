@@ -1,0 +1,210 @@
+"""Process-level disposable qualification. No production workspace or launcher."""
+
+import multiprocessing as mp
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from admission import encode, initialize, receive, request
+
+
+def claim(workspace):
+    return dict(
+        action="claim", operation=str(uuid4()), plan="a" * 64, workspace=workspace, generation=0
+    )
+
+
+def race(path, key, scope, barrier, channel):
+    barrier.wait(timeout=15)
+    try:
+        result = receive(channel, path, key, scope)
+        channel.send((os.getpid(), result))
+    except ValueError as e:
+        channel.send((os.getpid(), str(e)))
+
+
+@pytest.fixture
+def slot():
+    with tempfile.TemporaryDirectory(prefix="MLWslot") as directory:
+        yield setup_slot(Path(directory))
+    assert not Path(directory).exists()
+
+
+def setup_slot(tmp_path):
+    path = tmp_path / "slot.sqlite"
+    for scope in ("A", "B"):
+        (tmp_path / scope).mkdir()
+    key = os.urandom(32)
+    initialize(path, key)
+    return path, key
+
+
+def call(slot, msg, worker=None, **changes):
+    return request(*slot, encode(slot[1], msg | changes), worker=worker, channel=msg["workspace"])
+
+
+@pytest.mark.parametrize("iteration", range(3))
+def test_race(slot, iteration):
+    ctx = mp.get_context("spawn")
+    gate = ctx.Barrier(2)
+    attempts = []
+    for scope in ("A", "B"):
+        msg = claim(scope)
+        receiver, sender = ctx.Pipe()
+        proc = ctx.Process(target=race, args=(*slot, scope, gate, sender))
+        proc.start()
+        receiver.send_bytes(encode(slot[1], msg))
+        attempts.append((msg, proc, receiver))
+    winners = []
+    for msg, proc, receiver in attempts:
+        proc.join(20)
+        assert proc.exitcode == 0 and receiver.poll(2)
+        pid, response = receiver.recv()
+        print(iteration, msg["workspace"], pid, response)
+        if response != "busy":
+            assert response[1]
+            winners.append(msg)
+    (winner,) = winners
+    assert call(slot, winner)[1] is False
+    with pytest.raises(ValueError, match="altered"):
+        call(slot, winner, plan="b" * 64)
+
+
+def crash_writer(path, key, frame):
+    request(path, key, frame, channel="A", interrupt=True)
+
+
+def test_authority_restart(slot):
+    msg = claim("A")
+    proc = mp.Process(target=crash_writer, args=(*slot, encode(slot[1], msg)))
+    proc.start()
+    proc.join(15)
+    assert proc.exitcode == 71
+    assert call(slot, msg)[1]
+
+
+def worker():
+    return subprocess.Popen([sys.executable, "-I", "-S", "-c", "import time;time.sleep(12)"])
+
+
+def test_recovery(slot):
+    a, b = claim("A"), claim("B")
+    job, _ = call(slot, a)
+    ref = a | dict(generation=job["generation"], action="recover")
+    with worker() as p:
+        try:
+            call(slot, ref, int(p._handle), action="bind")
+            for handle in [None, int(p._handle)]:
+                with pytest.raises(ValueError, match="uncertain"):
+                    call(slot, ref, handle)
+            with pytest.raises(ValueError, match="busy"):
+                call(slot, b)
+        finally:
+            p.kill()
+            p.wait(3)
+        with pytest.raises(ValueError, match="failed"):
+            call(slot, ref, int(p._handle), action="publish")
+        with subprocess.Popen([sys.executable, "-I", "-S", "-c", "pass"]) as wrong:
+            wrong.wait(4)
+            with pytest.raises(ValueError, match="uncertain"):
+                call(slot, ref, int(wrong._handle))
+        assert call(slot, ref, int(p._handle))[0]["status"] == "interrupted"
+        assert call(slot, b)[0]["generation"] == 2
+        with pytest.raises(ValueError, match="stale"):
+            call(slot, ref, int(p._handle), action="publish")
+
+
+def test_damage(slot):
+    path, key = slot
+    msg = claim("A")
+    call(slot, msg)
+    with sqlite3.connect(path) as db:
+        db.execute("update slot set state=x'0001'")
+    db.close()
+    with pytest.raises(ValueError):
+        call(slot, msg)
+    path.unlink()
+    with pytest.raises(sqlite3.OperationalError):
+        call(slot, msg)
+    assert not path.exists()
+
+
+def test_frames(slot):
+    key = slot[1]
+    msg = claim("B")
+    before = slot[0].read_bytes()
+    for raw in [
+        b"",
+        b"X" * 4097,
+        encode(key, msg | {"plan": "x" * 5000}),
+        encode(os.urandom(32), msg),
+        encode(key, msg | {"generation": True}),
+        encode(key, msg | {"path": "bad"}),
+        encode(key, []),
+    ]:
+        with pytest.raises(ValueError):
+            request(*slot, raw, channel="B")
+    assert slot[0].read_bytes() == before
+
+
+def supervisor(path, key, msg, pid):
+    from ml_workspace.llm_windows import api
+
+    handle = api().OpenProcess(0x101000, False, pid)
+    call((path, key), msg, handle, action="bind")
+    os._exit(72)
+
+
+def test_supervisor_loss(slot):
+    msg = claim("A")
+    assert call(slot, msg)[1]
+    ref = msg | dict(generation=1)
+    with worker() as p:
+        try:
+            proc = mp.Process(target=supervisor, args=(*slot, ref, p.pid))
+            proc.start()
+            proc.join(15)
+            assert proc.exitcode == 72
+            with pytest.raises(ValueError, match="busy"):
+                call(slot, claim("B"))
+        finally:
+            p.kill()
+            p.wait(3)
+        assert call(slot, ref, int(p._handle), action="recover")[1]
+
+
+def test_publish_once(slot):
+    msg = claim("A")
+    call(slot, msg)
+    with subprocess.Popen(
+        [sys.executable, "-I", "-S", "-c", "import sys;sys.stdin.read(1)"], stdin=subprocess.PIPE
+    ) as p:
+        handle = int(p._handle)
+        call(slot, msg, handle, action="bind", generation=1)
+        p.stdin.close()
+        p.wait(4)
+        assert call(slot, msg, handle, action="publish", generation=1)[1]
+        with pytest.raises(ValueError, match="stale"):
+            call(slot, msg, handle, action="publish", generation=1)
+
+
+def test_workspace_channel_rejects_cross_scope(slot):
+    msg = claim("B")
+    with pytest.raises(ValueError, match="scope"):
+        request(*slot, encode(slot[1], msg), channel="A")
+    assert call(slot, msg)[1]
+
+
+def test_bounded_pipe(slot):
+    for raw in [b"bad", encode(os.urandom(32), claim("A")), b"x" * 4097]:
+        reader, writer = mp.Pipe()
+        with reader, writer:
+            writer.send_bytes(raw)
+            with pytest.raises((ValueError, OSError)):
+                receive(reader, *slot, "A")
+    assert call(slot, claim("B"))[1]
