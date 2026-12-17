@@ -9,3 +9,5 @@ Read [README.md](README.md) and [docs/checkpoints.md](docs/checkpoints.md) befor
 - The owner has requested a Codex project memory update at each completed stage or meaningful checkpoint. When the memory update mechanism is available, add a short handoff note pointing to the current checkpoint. The repository holds the full project history. Keep private datasets, credentials, raw logs, and generated artifacts out of documentation and memory.
 
 Use [CONTRIBUTING.md](CONTRIBUTING.md) for environment setup and verification commands.
+
+For significant implementation or qualification work, load [mlw-engineering-review](.agents/skills/mlw-engineering-review/SKILL.md) before planning or editing. Use its evidence-based self-review, scoring and readiness decision at the checkpoint. [CONTRIBUTING.md](CONTRIBUTING.md) and [the stabilization protocol](docs/stabilization-protocol.md) remain the project policies for engineering and stabilization.

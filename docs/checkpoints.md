@@ -1778,3 +1778,15 @@ offline evaluation preparation. The independent AUD-010 run and AUD-009
 filesystem, egress, recovery and admission gates remain open. Stage 9 physical
 reconnection and native online isolation remain gated. Live owner launcher
 acceptance and any capability activation require separate approval.
+
+## 2026-12-17 — Repository engineering review skill
+
+The root contributor instructions now route significant changes through
+`mlw-engineering-review`. The skill adds checkpoint self-review, weighted
+assessment with coverage, and readiness reporting while retaining the existing
+contribution and stabilization policies. The bundled validator accepted the
+skill. A fresh Codex CLI 0.165.0 app-server session listed the exact checkout
+skill as enabled with repository scope. Discovery evidence is in
+`.cache/engineering-skill/discovery.log`. Discovery does not establish how a
+future model will apply the policy. A reviewed revert of the configuration
+commit can remove the setup. Stage 10D remains outside this checkpoint.
