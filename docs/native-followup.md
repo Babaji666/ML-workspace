@@ -62,7 +62,7 @@ No previous thresholds or adverse results superseded.
   Descendant inheritance remains unqualified.
 * R4 **Pass** per-process 64 MiB test, 1 MiB commit succeeded and 128 MiB
   commit failed. **Fail** aggregate-only peak criterion across six samples.
-  Allocation returned 1455 but reported peak was 135299072–135704576 bytes
+  Allocation returned 1455 but reported peak was 135299072–135720960 bytes
   across diagnostic runs (final 135372800–135704576). Actual resident
   allocation cannot be inferred. Correlate current and peak commit during
   rejection. **Fail** CPU observation. Eight threads, two seconds, CPU ms
