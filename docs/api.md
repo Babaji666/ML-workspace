@@ -301,3 +301,22 @@ version-1 response shape is unchanged.
 Setting `"trace":true` reruns the request and returns a bounded, versioned
 receipt as text. Receipts omit raw question text and excerpts, but do
 include source identifiers and retrieval metadata. Export stays local.
+
+## S8-001 recorded Studio decision-tree comparison
+
+The existing comparisons, predictions and paired row GET routes accept two
+completed Studio decision-tree revision 1 runs with exact class strings
+"0" and "1". They map losslessly to the existing integer response fields.
+Require a Studio claim, matching immutable version and digest, features,
+target, seed, ordered partitions and classes. Depth and environment may
+differ. The recorded studio-evaluation.v1.json must bind run, snapshot,
+model artifact digest and recorded validation accuracy and macro-F1.
+The reader verifies snapshot and evaluation bytes and never opens model
+binaries. Current Studio publication requires predictions.
+
+A missing predictions field in otherwise verified evaluation metadata
+permits feasible recorded metrics only, with unavailable paired rows.
+Missing evaluation metadata or invalid rows suppress comparisons. Physical
+blob corruption remains a storage integrity error. Differences are right
+minus left on the recorded validation sample. They establish neither
+statistical significance nor expected performance on unseen data.

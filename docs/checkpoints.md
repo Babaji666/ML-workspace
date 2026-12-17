@@ -1917,3 +1917,30 @@ Standard LoRA and production activation remain blocked.
 preflight and freeze runtime qualification. Synthetic container admission
 at 34d6464 passed its scoped checks. Stage 10D reviewer preparation and
 S8-001 classification comparison are independent of runtime activation.
+
+## S8-001 — bounded classification comparison
+
+Owner accepted the freeze through e8f54ad. Implementation b9b6f48 adapts
+decision-tree v1 binary records to [existing comparison routes](api.md#s8-001-recorded-studio-decision-tree-comparison).
+The disposable fixture setup first needed schema initialization. The
+corrected pre-edit baseline failed three cases including missing manifest
+and skipped corrupt evidence. The six ordered validation rows gave left
+2/6 and right 4/6 accuracy, 1/4 and 2/3 macro-F1, one both correct, one
+both incorrect, one left-only and three right-only. Disagreements occurred
+at zero-based rows 12, 14, 19 and 21. Swapping reversed the deltas and
+one-sided counts. No independent judgments were used.
+
+38 boundary tests plus one tracking-only regression passed. One Starlette
+deprecation warning. Scoped Ruff and staged diff checks passed. Evidence in
+.cache/s8001 includes baseline, review-red, boundary and legacy logs.
+Self-review found impossible metric-only accuracy, added feasible binary
+support checks for both metrics and verified one snapshot and two evaluation
+reads. Correctness 7→9, science 6→9, testing 7→9, documentation 7→9.
+Security, recovery and architecture each 8→8 due to metadata-only model
+binding, synthetic failure coverage and recipe-specific adaptation.
+API compatibility 9→9. Weighted self-review 7.33→8.61/10, 90/95 applicable
+weight. Latency unmeasured. UI outside scope. The remaining classification
+work starts with canonical multiclass integer labels and per-class fixtures.
+Arbitrary string labels need API review. Installed workflows, additional
+recipes, reruns, Playground and explanations retain separate qualification.
+Revert the documentation and implementation commits in reverse order.
