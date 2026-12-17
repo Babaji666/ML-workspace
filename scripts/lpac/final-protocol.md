@@ -23,4 +23,3 @@ if needed. Use local witnesses only.
 Admission tests retain ambiguous reservations. Test a separate durable
 ledger witness against rollback, lost handles, wrong creation timestamps,
 controller loss and interrupted publication. Reboot remains out of scope.
-

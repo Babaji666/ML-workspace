@@ -81,7 +81,7 @@ def trial(folder, sid, name, mode, *, follow=False):
                     for k in ("USERPROFILE", "LOCALAPPDATA", "APPDATA", "SystemDrive")
                 },
             },
-            timeout=12,
+            timeout=17,
             capture_output=True,
             text=True,
         )
@@ -139,8 +139,12 @@ def trial(folder, sid, name, mode, *, follow=False):
             if mode in ("load", "demand"):
                 if fields["threads"] != "8":
                     raise RuntimeError("missing load")
-                percent = float(fields["cpu_ms"]) * 100 / (16 * 2000)
-                if (mode == "load" and percent > 27) or (mode == "demand" and percent <= 25):
+                denom = 16 * float(fields["work_ms"])
+                percent = float(fields["cpu_ms"]) * 100 / denom
+                process_percent = float(fields["process_cpu_ms"]) * 100 / denom
+                if (mode == "load" and max(percent, process_percent) > 27) or (
+                    mode == "demand" and min(percent, process_percent) <= 27
+                ):
                     raise RuntimeError("CPU gate")
             if mode == "math" and (
                 fields["numeric"] != "50005000"

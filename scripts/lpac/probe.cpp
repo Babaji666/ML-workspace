@@ -40,6 +40,9 @@ DWORD restricted(HANDLE token) {
 }
 #include <vector>
 #include <thread>
+#include <future>
+#include <psapi.h>
+#include <ws2spi.h>
 #include <chrono>
 #pragma comment(lib,"advapi32.lib")
 #pragma comment(lib,"ws2_32.lib")
@@ -111,6 +114,20 @@ void spawn(const wstring& path, const char* key, bool hold) {
     CloseHandle(pi.hProcess);
 }
 
+unsigned long long process_cpu() {
+    FILETIME created{}, exited{}, kernel{}, user{};
+    require(GetProcessTimes(GetCurrentProcess(),&created,&exited,&kernel,&user)!=0,"process times");
+    return ((static_cast<unsigned long long>(kernel.dwHighDateTime)<<32) | kernel.dwLowDateTime)
+         + ((static_cast<unsigned long long>(user.dwHighDateTime)<<32) | user.dwLowDateTime);
+}
+
+size_t private_commit() {
+    PROCESS_MEMORY_COUNTERS_EX counters{};
+    require(GetProcessMemoryInfo(GetCurrentProcess(),
+            reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters),sizeof(counters))!=0,"private commit");
+    return counters.PrivateUsage;
+}
+
 int probe(wchar_t** argv) {
     LARGE_INTEGER ready;
     QueryPerformanceCounter(&ready);
@@ -123,11 +140,19 @@ int probe(wchar_t** argv) {
     }
     if(wstring(argv[1])==L"load") {
         using namespace std::chrono;
-        auto stop=steady_clock::now()+seconds(2);
+        auto stop=steady_clock::time_point{};
+        std::promise<void> started;
+        auto gate=started.get_future().share();
         std::vector<std::thread> threads;
         for(int i=0;i<8;i++)
-            threads.emplace_back([stop] {while(steady_clock::now()<stop) YieldProcessor();});
+            threads.emplace_back([gate,&stop] {gate.wait();while(steady_clock::now()<stop) YieldProcessor();});
+        const auto begin=steady_clock::now();
+        const auto cpu=process_cpu();
+        stop=begin+seconds(10);
+        started.set_value();
         for(auto& thread:threads) thread.join();
+        const double elapsed=duration<double,std::milli>(steady_clock::now()-begin).count();
+        printf("work_ms=%.3f process_cpu_ms=%.3f ",elapsed,(process_cpu()-cpu)/10000.);
         printf("pid=%lu input=%lu threads=8 ready\n",GetCurrentProcessId(),access_file(L"input"));
         fflush(stdout);
         Sleep(15000);
@@ -149,7 +174,25 @@ int probe(wchar_t** argv) {
         HANDLE file=CreateFileW(L"python312.dll",GENERIC_READ|GENERIC_EXECUTE,FILE_SHARE_READ,
                                  nullptr,OPEN_EXISTING,0,nullptr);
         printf("runtime_open=%lu ",file==INVALID_HANDLE_VALUE?GetLastError():0);
-        if(file!=INVALID_HANDLE_VALUE) CloseHandle(file);
+        if(file!=INVALID_HANDLE_VALUE) {
+            HANDLE section=CreateFileMappingW(file,nullptr,PAGE_READONLY|SEC_IMAGE,0,0,nullptr);
+            printf("image_section=%lu ",section?0:GetLastError());
+            if(section) {
+                void* mapped=MapViewOfFile(section,FILE_MAP_READ,0,0,0);
+                printf("image_view=%lu ",mapped?0:GetLastError());
+                if(mapped) UnmapViewOfFile(mapped);
+                CloseHandle(section);
+            }
+            CloseHandle(file);
+        }
+        HMODULE unresolved=LoadLibraryExW(L"python312.dll",nullptr,
+            LOAD_LIBRARY_SEARCH_APPLICATION_DIR|DONT_RESOLVE_DLL_REFERENCES);
+        printf("image_unresolved=%lu ",unresolved?0:GetLastError());
+        if(unresolved) FreeLibrary(unresolved);
+        DWORD bytes=0;
+        int spi_error=0;
+        int spi=WSCEnumProtocols(nullptr,nullptr,&bytes,&spi_error);
+        printf("catalog_enum=%d catalog_enum_error=%d catalog_bytes=%lu ",spi,spi_error,bytes);
         HANDLE output=CreateFileW(L"scratch",GENERIC_WRITE,0,nullptr,OPEN_EXISTING,0,nullptr);
         char payload[32]{};
         DWORD written=0;
@@ -158,7 +201,7 @@ int probe(wchar_t** argv) {
             CloseHandle(output);
         }
         printf("scratch=%lu ",written);
-        for(auto dll:{L"version.dll",L"bcrypt.dll",L"vcruntime140.dll",L"python312.dll"}) {
+        for(auto dll:{L"version.dll",L"bcrypt.dll",L"vcruntime140.dll",L"ws2_32.dll",L"python312.dll"}) {
             HMODULE loaded=LoadLibraryExW(dll,nullptr,LOAD_LIBRARY_SEARCH_APPLICATION_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
             auto errLoad=loaded?0:GetLastError();
             printf("%ls=%lu ",dll,errLoad);
@@ -184,12 +227,18 @@ int probe(wchar_t** argv) {
         printf("net%d=%d ",i,status);
     }
     if(!ws) WSACleanup();
-    void* small=VirtualAlloc(nullptr,1ull<<20,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);
+    printf("commit_before=%zu ",private_commit());
+    void* small=VirtualAlloc(nullptr,32ull<<20,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);
     require(small!=nullptr,"small commit");
-    VirtualFree(small,0,MEM_RELEASE);
+    for(size_t offset=0;offset<(32ull<<20);offset+=4096)
+        static_cast<volatile char*>(small)[offset]=1;
+    printf("commit_held=%zu ",private_commit());
     void* p=VirtualAlloc(nullptr,128ull<<20,MEM_COMMIT|MEM_RESERVE,PAGE_READWRITE);
     printf("overcommit=%lu ",p?0:GetLastError());
+    printf("commit_after_request=%zu ",private_commit());
     if(p) VirtualFree(p,0,MEM_RELEASE);
+    VirtualFree(small,0,MEM_RELEASE);
+    printf("commit_released=%zu ",private_commit());
     spawn(image(GetCurrentProcess()),"child",true);
     spawn(image(GetCurrentProcess()),"extra",true);
     puts("ready");
