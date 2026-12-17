@@ -152,6 +152,32 @@ Start with validation prediction evidence for the two supported Wine recipes, in
   [C3 locked qualification](c1/c3-heldout-results.md) ·
   [C4 decision](c1/c4-integration-decision.md) · [C4 results](c1/c4-results.md)
 
+### Stage 10D preparation — Independent model-free evidence qualification
+
+The next unfinished development milestone is Stage 10D. The accepted B1
+regressions and disposable model-free qualification provide implementation
+evidence. AUD-010 requires a separate independent claim-level evaluation.
+Prepare that evaluation offline using the existing Intelligence packet and
+citation reopening paths and a disposable schema-5 workspace.
+
+- Have an independent reviewer author or select fresh, disjoint source
+  families and adjudicate cases before seeing results. Cover population and
+  split explanations, unsupported retraining claims, mixed supported and
+  refused claims, and discovery that requires multiple complementary records.
+  Record the source of each judgment and the reason for exclusions.
+- For each case, record expected claims, refusals and uncertainty, required
+  evidence roles and citation identities, and which outcomes count toward each
+  denominator. Pin the judgments, fixtures, clean installed candidate and
+  configuration before an owner-approved scoring run. Carry forward the
+  existing clarification, abstention, authorization and context-fit gates.
+  Apply the [C3 scoring protocol](c1/c3-freeze.md) and report explanations,
+  complete evidence sets and retrieval quality separately.
+- Use structured and lexical execution only. Keep the prior frozen holdout
+  and historical adverse results intact. Report supported, failed, unmeasured
+  and inapplicable cases separately. The independent set and scoring remain
+  pending reviewer sign-off. AUD-009 and the Stage 9 gates still block runtime
+  work that needs embedding or generation.
+
 ### Stage 11 — LLM Fine-Tuning Studio (PEFT, proposed)
 
 Complete Stage 9, then Stage 10. Stage 11 requires a separately reviewed
