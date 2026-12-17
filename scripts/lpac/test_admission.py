@@ -10,7 +10,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from admission import encode, initialize, receive, request
+from admission import MAX_FRAME, encode, initialize, receive, request
 
 
 def claim(workspace):
@@ -19,10 +19,14 @@ def claim(workspace):
     )
 
 
-def race(path, key, scope, barrier, channel):
+def race(path, key, scope, barrier, channel, synthetic):
     barrier.wait(timeout=15)
     try:
-        result = receive(channel, path, key, scope)
+        result = (
+            request(path, key, channel.recv_bytes(MAX_FRAME), channel=scope, container=None)
+            if synthetic
+            else receive(channel, path, key, scope)
+        )
         channel.send((os.getpid(), result))
     except ValueError as e:
         channel.send((os.getpid(), str(e)))
@@ -49,14 +53,15 @@ def call(slot, msg, worker=None, **changes):
 
 
 @pytest.mark.parametrize("iteration", range(3))
-def test_race(slot, iteration):
+@pytest.mark.parametrize("synthetic", [False, True])
+def test_race(slot, iteration, synthetic):
     ctx = mp.get_context("spawn")
     gate = ctx.Barrier(2)
     attempts = []
     for scope in ("A", "B"):
         msg = claim(scope)
         receiver, sender = ctx.Pipe()
-        proc = ctx.Process(target=race, args=(*slot, scope, gate, sender))
+        proc = ctx.Process(target=race, args=(*slot, scope, gate, sender, synthetic))
         proc.start()
         receiver.send_bytes(encode(slot[1], msg))
         attempts.append((msg, proc, receiver))
@@ -70,9 +75,13 @@ def test_race(slot, iteration):
             assert response[1]
             winners.append(msg)
     (winner,) = winners
-    assert call(slot, winner)[1] is False
+    retry = send(slot, winner, "claim") if synthetic else call(slot, winner)
+    assert retry[1] is False
     with pytest.raises(ValueError, match="altered"):
-        call(slot, winner, plan="b" * 64)
+        if synthetic:
+            send(slot, winner | {"plan": "b" * 64}, "claim")
+        else:
+            call(slot, winner, plan="b" * 64)
 
 
 def crash_writer(path, key, frame):
@@ -359,3 +368,104 @@ def test_reopened_pid_with_wrong_creation_time_keeps_reservation(slot, monkeypat
             call(slot, ref, action="recover")
         with pytest.raises(ValueError, match="busy"):
             call(slot, claim("B"))
+
+
+def event(msg, *, id="a" * 64, state="running", code=None):
+    return dict(
+        id=id,
+        name="mlw-" + msg["operation"],
+        state=state,
+        code=code,
+        workspace=msg["workspace"],
+        plan=msg["plan"],
+        operation=msg["operation"],
+        generation=msg["generation"],
+    )
+
+
+def send(slot, msg, action, evidence=None):
+    return request(
+        *slot,
+        encode(slot[1], msg | {"action": action}),
+        channel=msg["workspace"],
+        container=evidence,
+    )
+
+
+def reserved(slot):
+    owner, rival = claim("A"), claim("B")
+    job, fresh = send(slot, owner, "claim")
+    assert fresh
+    return owner | {"generation": job["generation"]}, rival
+
+
+def busy(slot, rival):
+    with pytest.raises(ValueError, match="busy"):
+        call(slot, rival)
+
+
+def test_lost_and_duplicate_creation_acknowledgements(slot):
+    owner, rival = reserved(slot)
+    # The first create reply was lost. An exact claim retry cannot authorize another create.
+    assert send(slot, owner | {"generation": 0}, "claim")[1] is False
+    with pytest.raises(ValueError):
+        send(slot, owner, "bind")
+    busy(slot, rival)
+    assert send(slot, owner, "bind", event(owner))[1]
+    assert send(slot, owner, "bind", event(owner))[1] is False
+    with pytest.raises(ValueError):
+        send(slot, owner, "bind", event(owner, id="b" * 64))
+    busy(slot, rival)
+
+
+@pytest.mark.parametrize("phase", ["creation", "execution", "removal"])
+def test_engine_disconnect_never_releases(slot, phase):
+    owner, rival = reserved(slot)
+    if phase != "creation":
+        send(slot, owner, "bind", event(owner))
+    if phase == "removal":
+        assert send(slot, owner, "cancel")[1]
+        assert send(slot, owner, "cancel")[1] is False
+    for evidence in (None, event(owner, state="missing"), event(owner, state="running")):
+        with pytest.raises(ValueError):
+            send(slot, owner, "recover", evidence)
+        busy(slot, rival)
+    if phase != "creation":
+        with pytest.raises(ValueError):
+            send(slot, owner, "publish", event(owner, state="exited", code=False))
+        busy(slot, rival)
+        action = "recover" if phase == "removal" else "publish"
+        if phase == "removal":
+            with pytest.raises(ValueError):
+                send(slot, owner, "publish", event(owner, state="exited", code=0))
+            busy(slot, rival)
+        assert send(slot, owner, action, event(owner, state="exited", code=0))[1]
+        job, fresh = call(slot, rival)
+        assert fresh and job["generation"] > owner["generation"]
+        with pytest.raises(ValueError):
+            send(slot, owner, "publish", event(owner, state="exited", code=0))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"id": "a" * 12},
+        {"id": "b" * 64},
+        {"id": "A" * 64},
+        {"workspace": "B"},
+        {"operation": None},
+        {"plan": "b" * 64},
+        {"generation": True},
+        {"generation": 999},
+        {"state": "exited", "code": None},
+        {"state": "running", "code": 0},
+    ],
+)
+def test_conflicting_ownership_cannot_free_bound_slot(slot, change):
+    owner, rival = reserved(slot)
+    send(slot, owner, "bind", event(owner))
+    # Even if a replacement uses the old human-readable name, only the full ID counts.
+    with pytest.raises(ValueError):
+        send(slot, owner, "recover", event(owner, state="exited", code=1) | change)
+    busy(slot, rival)
+    assert send(slot, owner, "recover", event(owner, state="exited", code=1))[1]

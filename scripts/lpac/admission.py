@@ -15,6 +15,7 @@ from ml_workspace.bounded_json import check_depth, unique_fields
 from ml_workspace.llm_windows import api
 
 MAX_FRAME = 4096
+_PROCESS = object()
 
 
 def encode(key, record):
@@ -103,9 +104,63 @@ def initialize(path, key):
         write_witness(path, blob)
 
 
+def container_transition(job, msg, observation):
+    """Apply observations supplied by a trusted synthetic controller only."""
+    action = msg["action"]
+    bound = job.get("container_id")
+    if action == "cancel":
+        if observation is not None or bound is None:
+            raise ValueError("uncertain container ownership")
+        if job["status"] == "cancelling":
+            return False
+        job["status"] = "cancelling"
+        return True
+
+    expected = {field: msg[field] for field in ("workspace", "operation", "plan", "generation")}
+    if (
+        type(observation) is not dict
+        or set(observation) != {*expected, "id", "state", "code", "name"}
+        or type(observation["generation"]) is not int
+        or any(observation[field] != value for field, value in expected.items())
+        or observation["name"] != "mlw-" + msg["operation"]
+        or type(observation["id"]) is not str
+        or not re.fullmatch("[0-9a-f]{64}", observation["id"])
+    ):
+        raise ValueError("uncertain container ownership")
+    full_id = observation["id"]
+    if action == "bind":
+        if observation["state"] != "running" or observation["code"] is not None:
+            raise ValueError("uncertain container creation")
+        if bound == full_id and job["status"] == "running":
+            return False
+        if bound is not None or job["status"] != "reserved":
+            raise ValueError("conflicting container identity")
+        job.update(container_id=full_id, status="running")
+        return True
+
+    code = observation["code"]
+    if bound != full_id or observation["state"] != "exited" or type(code) is not int:
+        raise ValueError("uncertain container termination")
+    if action == "publish" and (job["status"] != "running" or code != 0):
+        raise ValueError("container publication refused")
+    job["status"] = "published" if action == "publish" else "interrupted"
+    return True
+
+
 def request(
-    path, key, raw, *, channel, worker=None, interrupt=False, interrupt_after_witness=False
+    path,
+    key,
+    raw,
+    *,
+    channel,
+    worker=None,
+    container=_PROCESS,
+    interrupt=False,
+    interrupt_after_witness=False,
 ):
+    container_request = container is not _PROCESS
+    if container_request and worker is not None:
+        raise ValueError("mixed execution evidence")
     msg = decode(key, raw, MAX_FRAME)
     if type(msg) is not dict or set(msg) != {
         "action",
@@ -126,9 +181,11 @@ def request(
         or not re.fullmatch("[0-9a-f]{64}", plan)
         or type(gen) is not int
         or gen < 0
-        or action not in ("claim", "bind", "publish", "recover")
+        or action not in ("claim", "bind", "publish", "recover", "cancel")
     ):
         raise ValueError("invalid request")
+    if action == "cancel" and not container_request:
+        raise ValueError("invalid action")
     if scope != channel:
         raise ValueError("channel scope mismatch")
     with closing(sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)) as db, db:
@@ -143,7 +200,11 @@ def request(
         job = jobs.get(op)
         if job and (job["scope"], job["plan"]) != (scope, plan):
             raise ValueError("altered replay")
+        if job and job.get("container", False) != container_request:
+            raise ValueError("conflicting execution kind")
         if action == "claim":
+            if container_request and container is not None:
+                raise ValueError("unexpected creation evidence")
             if gen:
                 raise ValueError("bad generation")
             if job:
@@ -154,26 +215,34 @@ def request(
             jobs[op] = job = dict(
                 scope=scope, plan=plan, generation=len(jobs) + 1, status="reserved"
             )
+            if container_request:
+                job["container"] = True
         else:
             if not job or state["active"] != op or job["generation"] != gen:
                 raise ValueError("stale")
-            with process_evidence(worker, job, action) as worker:
-                instance = identity(worker)
-                wait = api().WaitForSingleObject(c.c_void_p(worker), 0)
-                if action == "bind":
-                    if job["status"] != "reserved" or wait != 258:
-                        raise ValueError("invalid bind")
-                    job.update(status="running", instance=instance)
-                else:
-                    if job.get("instance") != instance or wait != 0:
-                        raise ValueError("uncertain")
-                    code = c.c_ulong()
-                    if not api().GetExitCodeProcess(c.c_void_p(worker), c.byref(code)):
-                        raise ValueError("uncertain")
-                    if action == "publish" and code.value:
-                        raise ValueError("failed worker")
-                    job["status"] = "published" if action == "publish" else "interrupted"
+            if container_request:
+                if not container_transition(job, msg, container):
+                    return job, False
+                if action in ("recover", "publish"):
                     state["active"] = None
+            else:
+                with process_evidence(worker, job, action) as worker:
+                    instance = identity(worker)
+                    wait = api().WaitForSingleObject(c.c_void_p(worker), 0)
+                    if action == "bind":
+                        if job["status"] != "reserved" or wait != 258:
+                            raise ValueError("invalid bind")
+                        job.update(status="running", instance=instance)
+                    else:
+                        if job.get("instance") != instance or wait != 0:
+                            raise ValueError("uncertain")
+                        code = c.c_ulong()
+                        if not api().GetExitCodeProcess(c.c_void_p(worker), c.byref(code)):
+                            raise ValueError("uncertain")
+                        if action == "publish" and code.value:
+                            raise ValueError("failed worker")
+                        job["status"] = "published" if action == "publish" else "interrupted"
+                        state["active"] = None
         blob = encode(key, state)
         if len(blob) > 65536:
             raise ValueError("state capacity")
