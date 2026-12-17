@@ -79,35 +79,11 @@ export function RecordedProbabilities({
           </p>
           <details className="prediction-disclosure">
             <summary>Exact probabilities</summary>
-            <table
-              className="rv-table probability-table"
-              aria-label={"Exact " + kind.toLowerCase() + " probabilities"}
-            >
-              <thead>
-                <tr>
-                  <th scope="col">Class</th>
-                  {columns.map((name) => (
-                    <th key={name} scope="col">
-                      {name}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.label}>
-                    <th scope="row">{row.label}</th>
-                    {columns.map((name, index) => (
-                      <td key={name}>
-                        {row.values[index] === null
-                          ? "Unrecorded"
-                          : formatValue(row.values[index])}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ExactProbabilities
+              rows={rows}
+              columns={columns}
+              title={"Exact " + kind.toLowerCase() + " probabilities"}
+            />
             <Copy
               name={
                 kind === "Recorded"
@@ -215,5 +191,49 @@ export function PredictionPager({
         Next {noun}
       </button>
     </nav>
+  );
+}
+
+type ProbabilityRows = {
+  label: number | string;
+  values: readonly (number | null)[];
+}[];
+
+export function ExactProbabilities({
+  rows,
+  columns,
+  title,
+}: {
+  rows: ProbabilityRows;
+  columns: readonly string[];
+  title?: string;
+}) {
+  return (
+    <table className="rv-table probability-table" aria-label={title}>
+      <thead>
+        <tr>
+          <th scope="col">Class</th>
+          {columns.map((name) => (
+            <th key={name} scope="col">
+              {name}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label}>
+            <th scope="row">{row.label}</th>
+            {columns.map((name, index) => (
+              <td key={name}>
+                {row.values[index] === null
+                  ? "Unrecorded"
+                  : formatValue(row.values[index])}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

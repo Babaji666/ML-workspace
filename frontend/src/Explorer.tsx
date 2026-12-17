@@ -212,6 +212,8 @@ export function Explorer({
     }
   }
   const { data, error } = useData<Page<Run>>("/runs?" + filters, revision);
+  const version = params.get("dataset_version_id");
+  const linked = data?.items[0];
   const latest = useData<Page<Dataset>>("/dataset-versions?limit=1", revision);
   const choose = (id: string) =>
     setSelected((current) =>
@@ -308,7 +310,20 @@ export function Explorer({
             params.has(k),
           ) && (
             <div className="scoped-filter">
-              Showing linked runs <a href="#/runs">Clear filter ×</a>
+              {version ? (
+                <a
+                  href={"#/datasets?version=" + encodeURIComponent(version)}
+                  title={version}
+                >
+                  {linked?.dataset_version_id === version
+                    ? linked.dataset_name
+                    : "Snapshot"}{" "}
+                  · {version.slice(0, 8)}
+                </a>
+              ) : (
+                "Showing linked runs"
+              )}{" "}
+              <a href="#/runs">Clear filter ×</a>
               {modelFilters.size > 0 && (
                 <a href={"#/models?" + modelFilters}>View fitted models</a>
               )}

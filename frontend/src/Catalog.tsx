@@ -25,7 +25,9 @@ export function Catalog({
   const datasets = kind === "datasets";
   const query = new URLSearchParams({ q, limit: "12", offset: String(offset) });
   const list = useData<Page<Dataset | Experiment>>(
-    "/" + (datasets ? "dataset-versions" : "experiments") + "?" + query,
+    datasets && version
+      ? null
+      : "/" + (datasets ? "dataset-versions" : "experiments") + "?" + query,
     revision,
   );
   if (datasets && version)
@@ -84,14 +86,14 @@ export function Catalog({
                     <b>
                       {"dataset_name" in item ? item.dataset_name : item.name}
                     </b>
-                    <small>
+                    <small title={item.id}>
                       {"dataset_name" in item
                         ? item.source_name +
                           " · " +
                           dateLabel(item.created_at) +
                           " · " +
                           item.id.slice(0, 8)
-                        : "Experiment " + item.id.slice(0, 8)}
+                        : "Experiment ID " + item.id.slice(0, 8)}
                     </small>
                   </div>
                   <span>

@@ -1,3 +1,4 @@
+import { ExactProbabilities } from "./runs/PredictionEvidence";
 import { lazy, useRef, useState } from "react";
 import {
   api,
@@ -14,7 +15,14 @@ import {
   type useStudioJob,
   type StudioJob,
 } from "./studioJob";
-import { Card, Fields, cmpHref, runHref, runTab } from "./runs/presentation";
+import {
+  Card,
+  Fields,
+  cmpHref,
+  runHref,
+  runTab,
+  score,
+} from "./runs/presentation";
 
 const HistoryChart = lazy(() =>
   import("./charts/HistoryChart").then((module) => ({
@@ -51,10 +59,11 @@ type Configuration = {
   parameters: Record<string, number>;
 };
 type Evaluation = {
+  recipe: string;
   metrics: Record<string, number>;
   split: Record<string, number[]>;
   classes: string[];
-  predictions: {
+  predictions?: {
     index: number;
     observed: string;
     predicted: string;
@@ -63,11 +72,6 @@ type Evaluation = {
   history?: History;
 };
 
-const formatPct = (value: number) =>
-  value.toLocaleString(undefined, {
-    style: "percent",
-    maximumFractionDigits: 2,
-  });
 const workspaceDraft = "mlw.studio.pending.v1";
 
 function historyFrom(epochs: Epoch[]): History {
@@ -75,27 +79,19 @@ function historyFrom(epochs: Epoch[]): History {
     version: 1,
     step_label: "Epoch",
     steps: epochs.map((e) => e.epoch),
-    metrics: [
-      {
-        name: "Accuracy",
-        unit: "fraction",
-        series: [
-          { name: "Training", values: epochs.map((e) => e.training_accuracy) },
-          {
-            name: "Validation",
-            values: epochs.map((e) => e.validation_accuracy),
-          },
-        ],
-      },
-      {
-        name: "Log loss",
-        unit: "number",
-        series: [
-          { name: "Training", values: epochs.map((e) => e.training_loss) },
-          { name: "Validation", values: epochs.map((e) => e.validation_loss) },
-        ],
-      },
-    ],
+    metrics: (
+      [
+        ["Accuracy", "fraction", "training_accuracy", "validation_accuracy"],
+        ["Log loss", "number", "training_loss", "validation_loss"],
+      ] as const
+    ).map(([name, unit, train, valid]) => ({
+      name,
+      unit,
+      series: [
+        { name: "Training", values: epochs.map((e) => e[train]) },
+        { name: "Validation", values: epochs.map((e) => e[valid]) },
+      ],
+    })),
   };
 }
 
@@ -107,17 +103,29 @@ function EvaluationPanel({
   run: string;
 }) {
   const [index, setIndex] = useState(0);
-  const row = evaluation.predictions[index];
+  const rows = evaluation.predictions ?? [];
+  const row = rows[index];
   return (
     <Card title="Validation evaluation">
+      <p>Recorded recipe · {evaluation.recipe}</p>
       <div className="rv-scores">
         <div>
           <span>Validation accuracy</span>
-          <strong>{formatPct(evaluation.metrics.validation_accuracy)}</strong>
+          <strong>
+            {score(
+              "validation_accuracy",
+              evaluation.metrics.validation_accuracy,
+            )}
+          </strong>
         </div>
         <div>
           <span>Macro-F1</span>
-          <strong>{evaluation.metrics.validation_f1_macro.toFixed(3)}</strong>
+          <strong>
+            {score(
+              "validation_f1_macro",
+              evaluation.metrics.validation_f1_macro,
+            )}
+          </strong>
         </div>
       </div>
       <p>
@@ -129,46 +137,42 @@ function EvaluationPanel({
         <summary>Exact metrics</summary>
         <Fields values={evaluation.metrics} />
       </details>
-      <details className="prediction-disclosure">
-        <summary>Recorded validation predictions</summary>
-        <div className="rv-actions">
-          <button
-            type="button"
-            className="rv-button"
-            disabled={index === 0}
-            onClick={() => setIndex(index - 1)}
-          >
-            Previous row
-          </button>
-          <button
-            type="button"
-            className="rv-button"
-            disabled={index + 1 === evaluation.predictions.length}
-            onClick={() => setIndex(index + 1)}
-          >
-            Next row
-          </button>
-        </div>
-        <p role="status">
-          Row {row.index} · Observed {row.observed} · Predicted {row.predicted}
-        </p>
-        <table className="rv-table">
-          <thead>
-            <tr>
-              <th scope="col">Class</th>
-              <th scope="col">Recorded probability</th>
-            </tr>
-          </thead>
-          <tbody>
-            {evaluation.classes.map((label, classIndex) => (
-              <tr key={label}>
-                <th scope="row">{label}</th>
-                <td>{row.probabilities[classIndex]}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+      {row ? (
+        <details className="prediction-disclosure">
+          <summary>Recorded validation predictions</summary>
+          <div className="rv-actions">
+            <button
+              type="button"
+              className="rv-button"
+              disabled={index === 0}
+              onClick={() => setIndex(index - 1)}
+            >
+              Previous row
+            </button>
+            <button
+              type="button"
+              className="rv-button"
+              disabled={index + 1 === rows.length}
+              onClick={() => setIndex(index + 1)}
+            >
+              Next row
+            </button>
+          </div>
+          <p role="status">
+            Row {row.index} · Observed {row.observed} · Predicted{" "}
+            {row.predicted}
+          </p>
+          <ExactProbabilities
+            columns={["Recorded probability"]}
+            rows={evaluation.classes.map((label, i) => ({
+              label,
+              values: [row.probabilities[i]],
+            }))}
+          />
+        </details>
+      ) : (
+        <p>Validation predictions unavailable.</p>
+      )}
       <div className="rv-actions">
         <a className="rv-button" href={runHref(run)}>
           Open run
@@ -215,6 +219,9 @@ export function TrainingStudio({
   const [recipe, setRecipe] = useState("decision-tree");
   const [target, setTarget] = useState("");
   const [features, setFeatures] = useState<string[]>([]);
+  const eligible = (columns.data?.columns ?? []).filter(
+    (name) => name !== target,
+  );
   const [seed, setSeed] = useState(42);
   const [experiment, setExperiment] = useState("Training Studio");
   const [overrides, setOverrides] = useState<Record<string, number>>({});
@@ -237,6 +244,17 @@ export function TrainingStudio({
       : null,
   );
   const selected = catalog.data?.recipes[recipe];
+  const canStart = Boolean(
+    catalog.data?.enabled &&
+      selected &&
+      snapshot &&
+      columns.data &&
+      target &&
+      features.length &&
+      !busy &&
+      !pending &&
+      !draft,
+  );
   const epochs = job?.epochs;
   const history =
     evaluation.data?.history ??
@@ -304,11 +322,11 @@ export function TrainingStudio({
         </p>
       )}
       <div className="studio-layout">
-        <Card title="Model configuration">
+        <Card title="New training configuration">
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              if (draft) return;
+              if (!canStart) return;
               void start({
                 operation_id: crypto.randomUUID(),
                 dataset_version_id: snapshot,
@@ -407,31 +425,65 @@ export function TrainingStudio({
                 </select>
               </label>
               {target && (
+                <p>
+                  Training checks 2–8 classes with at least 10 rows each. Column
+                  names alone cannot establish eligibility.
+                </p>
+              )}
+              {target && (
                 <fieldset className="studio-features">
-                  <legend>Input features · {features.length}/64</legend>
-                  {columns.data?.columns
-                    .filter((name) => name !== target)
-                    .map((name) => (
-                      <label key={name}>
-                        <input
-                          type="checkbox"
-                          checked={features.includes(name)}
-                          disabled={
-                            features.length >= 64 && !features.includes(name)
-                          }
-                          onChange={(e) =>
-                            setFeatures(
-                              e.target.checked
-                                ? [...features, name]
-                                : features.filter(
-                                    (feature) => feature !== name,
-                                  ),
-                            )
-                          }
-                        />{" "}
-                        {name}
-                      </label>
-                    ))}
+                  <legend>Input features</legend>
+                  <p role="status">
+                    {features.length} selected · {eligible.length} available ·
+                    Limit 64
+                  </p>
+                  <div className="rv-actions">
+                    <button
+                      type="button"
+                      className="rv-button"
+                      disabled={
+                        eligible.length > 64 ||
+                        eligible.length === features.length
+                      }
+                      onClick={() =>
+                        setFeatures([
+                          ...features,
+                          ...eligible.filter(
+                            (name) => !features.includes(name),
+                          ),
+                        ])
+                      }
+                    >
+                      Select all eligible
+                    </button>
+                    <button
+                      type="button"
+                      className="rv-button"
+                      disabled={!features.length}
+                      onClick={() => setFeatures([])}
+                    >
+                      Clear selection
+                    </button>
+                  </div>
+                  {eligible.map((name) => (
+                    <label key={name}>
+                      <input
+                        type="checkbox"
+                        checked={features.includes(name)}
+                        disabled={
+                          features.length >= 64 && !features.includes(name)
+                        }
+                        onChange={(e) =>
+                          setFeatures(
+                            e.target.checked
+                              ? [...features, name]
+                              : features.filter((feature) => feature !== name),
+                          )
+                        }
+                      />{" "}
+                      {name}
+                    </label>
+                  ))}
                   {features.length > 0 && (
                     <p className="rv-sub">
                       Input order · {features.join(", ")}
@@ -481,12 +533,7 @@ export function TrainingStudio({
               <button
                 type="submit"
                 className="rv-button rv-primary"
-                disabled={
-                  !catalog.data?.enabled ||
-                  !snapshot ||
-                  !target ||
-                  !features.length
-                }
+                disabled={!canStart}
               >
                 Start training
               </button>
@@ -515,7 +562,13 @@ export function TrainingStudio({
           )}
         </Card>
         <div className="rv-stack">
-          <Card title="Training monitor">
+          <Card
+            title={
+              job && completed.has(job.phase)
+                ? "Saved training job"
+                : "Training monitor"
+            }
+          >
             {!operation && (
               <p role="status">
                 {pending
@@ -535,6 +588,12 @@ export function TrainingStudio({
                     ? " · " + job.elapsed_seconds.toFixed(1) + " s"
                     : ""}
                 </p>
+                <a
+                  className="rv-textlink"
+                  href={runTab(job.run_id, "configuration")}
+                >
+                  <code>{job.run_id}</code>
+                </a>
                 {job.detail && <p>{job.detail}</p>}
                 {job.counts && (
                   <p>

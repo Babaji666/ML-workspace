@@ -175,7 +175,7 @@ function ColumnTable({ profile, id }: { profile: Profile; id: string }) {
             <thead>
               <tr>
                 <th>Column</th>
-                <th>Type</th>
+                <th>Storage type</th>
                 <th>Finite range</th>
                 <th>Completeness</th>
                 <th>Checks</th>
