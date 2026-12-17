@@ -113,3 +113,16 @@ branches. The numerical export SHA-256 identifies the Playground evaluator's
 input. The Registry lists the fitted artifact SHA-256 separately. A checksum
 verifies byte integrity. Loading a pickle can execute code, so only load
 one from a source you trust.
+
+## Configure Studio and reopen a saved job
+
+Choose an exact dataset version and a target. The features list shows
+header columns other than that target. Select all eligible appends columns
+in snapshot order after any existing manual choices. Above 64 available
+columns, choose features individually. Clear selection removes the entire
+feature list. The worker verifies numeric features and class counts.
+
+Saved jobs retain the exact run ID and terminal diagnostic. Completed
+evaluations show the recorded recipe and held-out count. The new training
+configuration beside the saved result is a separate draft. Use the run
+configuration link to inspect settings that belonged to the saved job.

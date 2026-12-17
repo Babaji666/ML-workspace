@@ -2148,3 +2148,60 @@ Runtime and independent evaluation gates remain separate. For rollback,
 review local reverts of the documentation, 5a13ad4 and e8dd64d in reverse
 order. The next proposed scope is a bounded STAB-07 pass on Studio draft
 and dataset navigation. Stop at Batch 3.
+
+## Consolidated stabilization Batch 4
+
+Accepted Batch 3 at 90191a7. 6c05c7d records the scoped STAB-07 changes.
+The baseline lacked bulk controls and showed a default configuration
+alongside saved Studio results without a clear draft boundary. Both
+installed baseline regressions failed as expected. The successor lists
+selected and available header columns independently of the 64 cap,
+preserves manual order when extending it, and excludes the target.
+At 65 available columns it withholds bulk selection instead of truncating.
+Class requirements are stated without inferring counts from a header.
+Saved completed, failed and cancelled views preserve the exact run,
+diagnostic and recorded recipe where supplied. Missing prediction rows
+receive an unavailable state. Review consolidated form eligibility for the
+button and submit handler after identifying separate checks.
+
+Exact dataset-version filters now show a snapshot link even when no
+runs match, with the recorded dataset name when a matching run supplies
+it. Dataset detail avoids one hidden catalog request. Storage typing
+remains separate from explicit Studio roles. Experiment metadata stays
+within existing recorded ID and run count. Extra group aggregates,
+snapshot grouping, raw rows, additional statistics and historical draft
+reuse remain separate proposals. See the [affected dispositions](stabilization-batch1-crosswalk.md).
+
+The same Vite build reproduced 119.56 kB gzip at baseline. The pre-feature
+reuse experiment measured 119.60 kB and recovered no gzip headroom.
+The final build measured 119.93 kB against 120 kB. Reused exact probability
+rendering and score formatting, with no chunk moves. Entry CSS and on-demand
+Help stayed at 16.38 and 12.10 kB gzip. No latency or host resource
+measurement. Installed Chromium observed zero hidden catalog list requests
+on the dataset detail path, and Python query and artifact bounds passed.
+
+Offline source distribution and wheel passed 39 Python and 25 installed
+Chromium tests, including keyboard bulk controls, 64/65 columns, default
+and narrow dark layouts, missing snapshots, two same-name versions, Back,
+terminal overview refresh, navigation and provenance conflict regressions.
+All 13 static files matched the build and fresh schema was 5. Scoped
+Prettier, TypeScript, Vite and staged whitespace checks passed.
+Wheel SHA-256 54a0d8cac3af8d090448ce59df006d10212055c665ab3aa1d8b26c2a3049c260.
+The wheel captures application content before its local commit. Raw
+outputs, baseline failures, intermediate builds and package evidence
+are under .cache/stab-batch4.
+
+Weighted self-review 7.00 to 8.68/10 over 95/100 assessed weight.
+Correctness 6 to 9 for capped selection and identity. Science 7 to 8 for
+authoritative rules and explicit evidence limits. Security 8 to 9 for
+preserved boundaries and guarded form submission. Recovery 7 to 8 for
+missing evidence handling and navigation. Testing 6 to 9 for baseline
+failures and installed regressions. Architecture 8 to 9 for reused
+metadata and rendering. Compatibility 9 to 9 for unchanged contracts.
+UX 6 to 8 pending human verification. Documentation 7 to 9.
+Performance unmeasured beyond bundle and request budgets.
+
+Use reviewed local reverts of documentation then 6c05c7d for rollback.
+The recommended Batch 5 scope is a bounded STAB-08 visualization and
+accessibility pass starting with a fresh build budget check. Frozen refs,
+owner and runtime restrictions remain in place. Work stopped at Batch 4.
