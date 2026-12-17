@@ -16,6 +16,7 @@ from ml_workspace.retrieval_trace import replay
 from ml_workspace.sdk import Client
 from ml_workspace.service import WorkspaceService
 from ml_workspace.storage import Workspace
+from scripts.stage10d_capture import capture_case
 from tests.test_c3_science import put, sample
 
 BASE = "/api/v1/intelligence/"
@@ -35,6 +36,73 @@ def bench(tmp_path):
 
 def send(client, trace=False, **request):
     return client.post(BASE + "packet", json={"version": 1, "request": request, "trace": trace})
+
+
+def test_stage10d_development_capture_reopens_authorized_scientific_evidence(bench):
+    client, _, _, left, right = bench
+    checked = set()
+
+    def authorized(evidence):
+        checked.add(evidence.citation)
+        return True
+
+    request = {"fact": POOL, "runs": [left, right]}
+    result = capture_case(client, request, authorize=authorized)
+    assert result["packet"]["decision"] == "abstain"
+    assert result["citations"]["status"] == "passed"
+    assert result["citations"]["count"] == len(checked) > 0
+    denied = capture_case(client, request, authorize=lambda evidence: False)
+    assert denied["citations"]["status"] == "failed"
+    assert set(denied["citations"]["unauthorized"]) == checked
+
+
+def test_stage10d_rejects_execution_modes_before_dispatch():
+    with pytest.raises(ValueError, match="mode"):
+        capture_case(None, {"mode": "semantic", "discovery": "sample"}, authorize=bool)
+
+
+def test_stage10d_preserves_lexical_result_order(bench):
+    client, _, _, left, _ = bench
+    request = {"mode": "lexical", "discovery": "Observatory 132", "kind": "run"}
+    baseline = send(client, **request).raise_for_status().json()["packet"]
+    result = capture_case(client, request, authorize=bool)
+    assert result["packet"]["routes"] == baseline["routes"]
+    (route,) = result["packet"]["routes"]
+    assert route["channel"] == "lexical"
+    assert route["items"][0]["id"] == left
+    assert result["citations"]["status"] == "passed"
+
+
+def test_stage10d_marks_a_failed_reopen_without_suppressing_the_packet(bench, monkeypatch):
+    client, _, _, left, right = bench
+    lookups = []
+
+    def unavailable(path):
+        lookups.append(path)
+        return httpx.Response(404)
+
+    monkeypatch.setattr(client, "get", unavailable)
+    result = capture_case(client, {"fact": POOL, "runs": [left, right]}, authorize=bool)
+    assert result["packet"]["decision"] == "abstain"
+    assert result["citations"]["status"] == "failed"
+    assert len(result["citations"]["stale"]) == len(lookups) == len(set(lookups)) > 0
+
+
+def test_stage10d_rejects_conflicting_payloads_for_one_citation(bench):
+    client, _, _, left, right = bench
+    original_post = client.post
+
+    def conflicting_post(*args, **kwargs):
+        response = original_post(*args, **kwargs)
+        payload = response.json()
+        record = payload["packet"]["authority"][0]
+        payload["packet"]["authority"].insert(0, record | {"title": "Conflicting title"})
+        return httpx.Response(200, json=payload, request=response.request)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(client, "post", conflicting_post)
+        with pytest.raises(ValueError, match="Conflicting payloads"):
+            capture_case(client, {"fact": POOL, "runs": [left, right]}, authorize=bool)
 
 
 def test_compatible_wine_pooling_abstains_without_marking_evaluations_incompatible(tmp_path):

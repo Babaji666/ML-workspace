@@ -1790,3 +1790,27 @@ skill as enabled with repository scope. Discovery evidence is in
 `.cache/engineering-skill/discovery.log`. Discovery does not establish how a
 future model will apply the policy. A reviewed revert of the configuration
 commit can remove the setup. Stage 10D remains outside this checkpoint.
+
+## Stage 10D model-free development capture
+
+The capture helper exercises the unchanged packet and evidence APIs and uses
+the C3 citation audit. It accepts no execution mode beyond the public model-free
+request contract and emits no independent score. The development tests cover
+lexical order, scientific refusal, authorized reopening, expected reopen failure,
+authorization rejection and conflicting payloads for one citation. A failing
+regression reproduced silent duplicate collapse during self-review. Capture
+now rejects conflicting payloads before the audit deduplicates citations.
+
+Self-review scored 8.33/10 initially and 9.00/10 after the correction, with
+90/95 applicable weight assessed. Functional correctness (8→9), security
+(7→9) and testing (8→9) reflect the reproduced conflict and rejection test.
+Scientific integrity, recovery, maintainability, compatibility and documentation
+each scored 9, based on unchanged claim and API contracts, failure-path tests,
+reuse of the scorer and the reviewer handoff. This applies only to development
+capture. Performance was unmeasured and UX was inapplicable. Independent
+scientific and installed-candidate qualification remain pending.
+
+See the [reviewer handoff and runtime prerequisites](c1/stage10d-qualification.md).
+The next step is reviewer-controlled fixture and judgment freeze with owner
+approval before installed scoring. Evidence is in `.cache/stage10d/`. A reviewed
+revert of the capture and handoff commit removes this development tooling.
