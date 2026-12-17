@@ -244,3 +244,118 @@ def test_unreadable_then_reopened(slot):
     assert not call(slot, a)[1]
     with pytest.raises(ValueError, match="busy"):
         call(slot, claim("B"))
+
+
+def test_signed_historical_ledger_cannot_free_active_slot(slot):
+    path, key = slot
+    old = path.read_bytes()
+    call(slot, claim("A"))
+    path.write_bytes(old)
+    with pytest.raises(ValueError, match="witness"):
+        call(slot, claim("B"))
+
+
+def test_reopen_without_controller_handle(slot):
+    msg = claim("A")
+    call(slot, msg)
+    ref = msg | dict(generation=1)
+    with worker() as p:
+        try:
+            former = mp.Process(target=supervisor, args=(*slot, ref, p.pid))
+            former.start()
+            former.join(15)
+            assert former.exitcode == 72
+            with pytest.raises(ValueError, match="uncertain"):
+                call(slot, ref, action="recover")
+        finally:
+            p.kill()
+            p.wait(3)
+        # The test observer keeps the process object alive, but passes no handle.
+        assert call(slot, ref, action="recover")[0]["status"] == "interrupted"
+
+
+def test_lost_process_object_keeps_capacity_reserved(slot):
+    msg = claim("A")
+    call(slot, msg)
+    ref = msg | dict(generation=1)
+    with worker() as p:
+        try:
+            call(slot, ref, int(p._handle), action="bind")
+        finally:
+            p.kill()
+            p.wait(3)
+    p._handle.Close()
+    with pytest.raises(ValueError, match="uncertain"):
+        call(slot, ref, action="recover")
+    with pytest.raises(ValueError, match="busy"):
+        call(slot, claim("B"))
+
+
+def crash_publication(path, key, msg, handle_pid, after_witness):
+    from ml_workspace.llm_windows import api
+
+    handle = api().OpenProcess(0x101000, False, handle_pid)
+    request(
+        path,
+        key,
+        encode(key, msg),
+        channel="A",
+        worker=handle,
+        interrupt=not after_witness,
+        interrupt_after_witness=after_witness,
+    )
+
+
+@pytest.mark.parametrize("after_witness", [False, True])
+def test_interrupted_publication(slot, after_witness):
+    msg = claim("A")
+    call(slot, msg)
+    with subprocess.Popen(
+        [sys.executable, "-I", "-S", "-c", "import sys;sys.stdin.read(1)"], stdin=subprocess.PIPE
+    ) as p:
+        call(slot, msg, int(p._handle), action="bind", generation=1)
+        p.stdin.close()
+        p.wait(4)
+        publish = msg | dict(action="publish", generation=1)
+        proc = mp.Process(target=crash_publication, args=(*slot, publish, p.pid, after_witness))
+        proc.start()
+        proc.join(15)
+        assert proc.exitcode == (74 if after_witness else 71)
+        with pytest.raises(ValueError, match="witness" if after_witness else "busy"):
+            call(slot, claim("B"))
+        if not after_witness:
+            assert call(slot, publish, int(p._handle))[1]
+
+
+def test_missing_ledger_does_not_reinitialize_over_witness(slot):
+    path, key = slot
+    call(slot, claim("A"))
+    path.unlink()
+    with pytest.raises(FileExistsError, match="witness"):
+        initialize(path, key)
+    assert not path.exists()
+
+
+def test_reopened_pid_with_wrong_creation_time_keeps_reservation(slot, monkeypatch):
+    import admission
+
+    msg = claim("A")
+    call(slot, msg)
+    ref = msg | dict(generation=1)
+    with subprocess.Popen(
+        [sys.executable, "-I", "-S", "-c", "import sys;sys.stdin.read(1)"], stdin=subprocess.PIPE
+    ) as p:
+        call(slot, ref, int(p._handle), action="bind")
+        p.stdin.close()
+        p.wait(4)
+        original = admission.identity
+
+        def mismatched(handle):
+            process, created = original(handle)
+            return [process, created + 1]
+
+        monkeypatch.setattr(admission, "identity", mismatched)
+        with pytest.raises(ValueError, match="uncertain"):
+            call(slot, ref, action="recover")
+        with pytest.raises(ValueError, match="busy"):
+            call(slot, claim("B"))
