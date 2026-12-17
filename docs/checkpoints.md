@@ -1902,3 +1902,11 @@ egress unqualified. No runtime, admission integration or activation approved.
 [Results](native-followup.md) retain the accepted first experiment. Scoped
 admission tests passed. Winsock, CPython and resource gates block CPU LoRA.
 No production, schema, release or capability changes.
+
+## 2026-12-17 — Final native runtime decision
+
+[Decision and evidence](final-native-runtime.md) defer LPAC for Python.
+Sustained CPU passed, aggregate peak and Python failed. Experimental
+admission now detects ledger-only rollback and verifies reopened process
+identity. The proposed inert Docker Linux trial requires separate approval.
+Standard LoRA and production activation remain blocked.
