@@ -1910,3 +1910,10 @@ Sustained CPU passed, aggregate peak and Python failed. Experimental
 admission now detects ledger-only rollback and verifies reopened process
 identity. The proposed inert Docker Linux trial requires separate approval.
 Standard LoRA and production activation remain blocked.
+
+## Runtime freeze and functional resumption
+
+[Closure and work queue](runtime-freeze.md) retain the rejected Docker
+preflight and freeze runtime qualification. Synthetic container admission
+at 34d6464 passed its scoped checks. Stage 10D reviewer preparation and
+S8-001 classification comparison are independent of runtime activation.
