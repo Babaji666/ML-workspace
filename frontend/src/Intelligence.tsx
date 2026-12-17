@@ -850,23 +850,24 @@ export function Intelligence({
                   })}
                 </details>
               )}
-              {(!!offset || activeRoute?.more) && (
-                <div className="intel-pages">
-                  <button
-                    disabled={!offset}
-                    onClick={() => go(q, search, kind, status, offset - 10)}
-                  >
-                    Previous
-                  </button>
-                  Page {1 + offset / 10}
-                  <button
-                    disabled={!activeRoute?.more}
-                    onClick={() => go(q, search, kind, status, offset + 10)}
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
+              {reason !== "entity-ambiguous" &&
+                (!!offset || activeRoute?.more) && (
+                  <div className="intel-pages">
+                    <button
+                      disabled={!offset}
+                      onClick={() => go(q, search, kind, status, offset - 10)}
+                    >
+                      Previous
+                    </button>
+                    Page {1 + offset / 10}
+                    <button
+                      disabled={!activeRoute?.more}
+                      onClick={() => go(q, search, kind, status, offset + 10)}
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
               {error ||
               ["unavailable", "stale", "busy", "timeout"].some(
                 (state) => reason === state || activeRoute?.state === state,

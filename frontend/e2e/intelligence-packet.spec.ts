@@ -353,3 +353,76 @@ test("hostile evidence is text and ambiguity requires exact selection", async ({
   await expect(page.getByText(/Exact source:/)).toBeVisible();
   expect(selected).toBe(id);
 });
+
+test("mobile exact-name choices page and restore the original search", async ({
+  page,
+}) => {
+  const requests: number[] = [];
+  await page.setViewportSize({ width: 360, height: 720 });
+  await page.route("**/api/v1/intelligence/packet", async (route) => {
+    const request = route.request().postDataJSON().request;
+    const { offset, entity } = request;
+    requests.push(offset);
+    const matches = Array.from({ length: offset ? 1 : 10 }, (_, i) => {
+      const id = (i + offset + 1).toString(16).padStart(32, "0");
+      return {
+        id,
+        kind: "run",
+        title: "Shared experiment",
+        detail: "Wine",
+        field: "runs.status",
+        href: "#/runs/" + id,
+        citation: id,
+        revision: "test",
+        workspace: "test",
+        digest: null,
+      };
+    });
+    const selected = Boolean(entity?.exact_id);
+    await route.fulfill({
+      json: {
+        packet: {
+          decision: selected ? "supported" : "clarify",
+          reasons: selected ? [] : ["entity-ambiguous"],
+          routes: selected
+            ? []
+            : [{ state: "ambiguous", channel: "", more: offset === 0 }],
+          resolved: selected ? [matches[0]] : [],
+          ambiguity: selected ? [] : matches,
+          authority: [],
+          support: [],
+          claims: [],
+          relationships: [],
+          requirements: { missing: [] },
+        },
+        trace: null,
+      },
+    });
+  });
+  await page.goto(
+    "/#/qa?mode=search&q=shared&entityKind=run&entityName=Shared+experiment",
+  );
+  const next = page.getByRole("button", { name: "Next exact matches" });
+  const previous = page.getByRole("button", { name: "Previous exact matches" });
+  await expect(previous).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: /Select Shared experiment/ }),
+  ).toHaveCount(10);
+  await next.focus();
+  await page.keyboard.press("Enter");
+  await expect(next).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Previous", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /Select Shared experiment/ }),
+  ).toHaveCount(1);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await previous.click();
+  await expect(previous).toBeDisabled();
+  expect(requests).toEqual([0, 10, 0]);
+});

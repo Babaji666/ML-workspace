@@ -1720,3 +1720,29 @@ AUD-004 and AUD-007 remain open.
 For source rollback, apply the inverse with `git revert --no-commit` on a
 clean development checkout. Review and test the staged diff before committing
 the revert. Any installed owner runtime stays in place during a source revert.
+
+## Batch B1 Intelligence stabilization
+
+The batch started at `4eef619` and used the existing packet fields to page
+authorized exact-name choices. Tests covered zero, one, two and multiple
+authorized matches, including a 1,501-match fixture. The disposable browser
+also exercised mobile keyboard paging. The derived lexical index includes
+allowlisted aliases from recorded model metadata while source citations
+retain their original identity. Completed and failed SGD searches, index
+refresh, existing lexical fixtures and citation reopening passed. Scientific
+citations present the ordered constituent IDs after one verified reopen.
+Per-run revisions are outside the fields available in that response.
+
+The initial clean batch wheel passed 69 selected Python tests and 18
+installed Chromium checks. Both theme checks and the narrow-window
+scientific citation check passed. The final pagination polish removes the
+ordinary search pager from exact-name clarification pages. Raw failing
+regressions and qualification results are in `.cache/b1/`.
+
+The matched A/B/B/A control recorded 40 observations after five warmups per
+leg. Lexical orchestration p95 was 9.28/10.07 ms baseline and 12.60/9.44 ms
+candidate against the 50 ms ceiling. Exact-name clarification p95 rose from
+10.02/9.74 ms for two choices to 14.69/13.36 ms for ten choices. Pooling
+still measured 32 SELECTs and 12 artifact reads, retained in the STAB-09
+backlog. OpenAPI and the three Ask startup requests matched. Owner-service
+latency and corpus-wide ranking remain outside this run.

@@ -3,6 +3,20 @@
 All 32 prior records remain below. Three C1 findings bring the total to 35.
 Earlier status summaries are historical. Later scoped decisions apply.
 
+## Batch B1 disposition
+
+- **AUD-004 / STAB-01C.1.** Exact-name lookups expose bounded, ordered
+  pages of authorized choices. Ambiguous lookups still require selection
+  of an exact identity. The existing packet offset bound applies.
+- **STAB-01C.2.** Recorded recipe names and allowlisted aliases are
+  searchable through the temporary lexical index. Recipe changes trigger
+  index refresh. Search results and citation metadata retain their source
+  types and original identities.
+- **AUD-007 and UX-013 / STAB-01D.** Scientific citation inspection shows
+  copyable constituent run IDs in order and the verified source
+  fingerprint. The scientific finding and refusal remain on the answer
+  screen. Live owner acceptance remains pending.
+
 ## STAB-01B final disposition
 
 - **AUD-003 — Scientific evidence classification.** Remediated and qualified
