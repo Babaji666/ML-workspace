@@ -1,0 +1,65 @@
+{
+  "seed": 42,
+  "sources": [
+    "{\"id\":\"\",\"instruction\":\"separate\",\"response\":\"ok\"}\n{\"id\":\"𐀀\",\"instruction\":\" café \",\"response\":\" yes \",\"group\":\"first\"}\n{\"id\":\"b\",\"instruction\":\"café\",\"response\":\"yes\",\"group\":\"second\"}\n{\"id\":\"a\",\"instruction\":\"other\",\"response\":\"ok\",\"group\":\"second\"}",
+    "{\"id\":\"a\",\"instruction\":\"other\",\"response\":\"ok\",\"group\":\"second\"}\r\n{\"id\":\"b\",\"instruction\":\"café\",\"response\":\"yes\",\"group\":\"second\"}\r\n{\"id\":\"𐀀\",\"instruction\":\" café \",\"response\":\" yes \",\"group\":\"first\"}\r\n{\"id\":\"\",\"instruction\":\"separate\",\"response\":\"ok\"}\r\n"
+  ],
+  "expected": [
+    {
+      "rawDigest": "d30c5aa30cab43c09dbcc4c9c8c3a300b34acfb931c6f6b52a01af1060d20403",
+      "logicalDigest": "d316f498f52357b821a84a5e3d206737dc132180f1c4e539a7fe6bc3e7dbcd95",
+      "membershipDigest": "8444e6f24ba0e8bcdaa93dfcb402c1426fc0d3668263c9cd70d10943ca2d39d4",
+      "receipt": "9411c9ca411d61573db8e3514b6999ead9eae11eda8c9bd648922f0d807dc6da",
+      "components": [["a", "b", "𐀀"], [""]],
+      "membership": {
+        "train": ["a", "b", "𐀀"],
+        "validation": [""],
+        "test": []
+      },
+      "empty": ["test"]
+    },
+    {
+      "rawDigest": "4c8f4ef3cdafd9d30a98e0e74175035a8f30d1330eaf5bda128acc0090b95763",
+      "logicalDigest": "d316f498f52357b821a84a5e3d206737dc132180f1c4e539a7fe6bc3e7dbcd95",
+      "membershipDigest": "8444e6f24ba0e8bcdaa93dfcb402c1426fc0d3668263c9cd70d10943ca2d39d4",
+      "receipt": "6ff55401c583eeeccd9dc71d7ff3a2f6763ae5e1803238697272b0b1822dce28",
+      "components": [["a", "b", "𐀀"], [""]],
+      "membership": {
+        "train": ["a", "b", "𐀀"],
+        "validation": [""],
+        "test": []
+      },
+      "empty": ["test"]
+    }
+  ],
+  "config": [
+    8,
+    16,
+    0,
+    ["q", "k", "alias"],
+    [
+      {
+        "name": "q",
+        "baseTensor": "shared",
+        "adapterTensor": "q",
+        "shape": [16, 32]
+      },
+      {
+        "name": "k",
+        "baseTensor": "shared",
+        "adapterTensor": "k",
+        "shape": [16, 32]
+      },
+      {
+        "name": "alias",
+        "baseTensor": "shared",
+        "adapterTensor": "q",
+        "shape": [16, 32]
+      }
+    ]
+  ],
+  "parameters": {
+    "trainable": 768,
+    "scaling": 2
+  }
+}

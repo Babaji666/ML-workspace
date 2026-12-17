@@ -1841,3 +1841,36 @@ Runtime recovery was inapplicable. Evidence is in `.cache/stage11a/`.
 The preview is ready for development review only. Stage 11B and 11C retain
 their execution and approval gates. A reviewed revert of the preview commit
 removes the tooling without an application or workspace rollback.
+
+## Stage 11B fixture-only checkpoint
+
+The approved amendment was committed before implementation. The checkpoint
+adds a test-only Python oracle and frozen vectors exercised against unchanged
+Stage 11A TypeScript. It binds raw bytes, normalized records, partition
+membership and source-bound receipts, including NFC, UTF-16 ID ordering and
+transitive groups. The fixture contracts cover pinned configurations and
+adapter aliases, expected tensor shapes and contiguous byte ranges, mocked
+ownership and shutdown, measured-or-unavailable observations, and paired
+held-out response-token loss. The synthetic byte ranges are metadata fixtures
+and supply no evidence about actual Safetensors parsing or loading.
+
+Self-review was initially 8.11/10 and revised to 9.00/10 on the fixture
+scope, with 90/95 applicable weight assessed. Functional correctness (8→9),
+security (7→9), recovery (7→9) and testing (8→9) reflect the failing regression
+for truthy non-boolean exit evidence, strict rejection, and new silent-worker
+expiry and concurrent cancellation/publication checks. Scientific integrity,
+maintainability, compatibility and reproducibility each scored 9 based on
+cross-language digests, exact paired target accounting, isolated modules,
+unchanged production paths, and replayable test evidence. Performance was
+unmeasured and UX inapplicable to this addition. The score describes contract
+behavior under synthetic inputs and is neither independent scientific
+verification nor runtime security evidence.
+
+Forty-two fixture checks and five Stage 11A browser checks passed. The Node
+golden-vector verifier and scoped Ruff passed. Production source, frontend,
+the dependency lock, schema and frozen refs matched the baseline. Evidence
+and the preserved failing test output are in `.cache/stage11b-fixture/`.
+Next, separately approve an OS isolation and CPU-profile qualification plan
+under the existing Stage 9 and 10 gates. No worker or independent evaluation
+data was accessed. A reviewed revert of the fixture commit removes these
+contracts without changing an installed application or workspace.
