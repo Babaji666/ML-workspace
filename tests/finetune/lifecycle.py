@@ -63,6 +63,8 @@ class Supervisor:
 
     def claim(self, operation, plan: PlanV1):
         with self.ledger.lock:
+            if type(operation) is not UUID:
+                raise ValueError("Invalid operation identity")
             previous = self.ledger.jobs.get(operation)
             if previous is not None:
                 if previous.plan != plan.fingerprint:
@@ -134,6 +136,8 @@ class Supervisor:
             if job.owner != owner or self.ledger.active != operation:
                 raise ValueError("Recovery ownership mismatch")
             if not exit_confirmed:
+                if job.state == "timed-out":
+                    return job
                 return self._update(job, "exit-unconfirmed")
             state = job.state if job.state == "timed-out" else "interrupted"
             return self._update(replace(job, owner=self.owner), state, release=True)

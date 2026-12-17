@@ -2,6 +2,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
@@ -450,3 +451,49 @@ def test_evaluation_is_paired_complete_and_stays_in_test_partition(bundle):
         paired_delta(
             changed(frozen, held_out=(leakage, *targets[1:])), plan, verified, raw, baseline, tuned
         )
+
+
+@pytest.mark.parametrize("invalid", [None, "", 0, [], str(uuid4())])
+def test_invalid_operation_cannot_claim_slot(bundle, invalid):
+    ledger = ReservationLedger()
+    first = Supervisor(ledger, lambda: 0)
+    second = Supervisor(ledger, lambda: 0)
+    with pytest.raises(ValueError, match="operation"):
+        first.claim(invalid, bundle[2])
+    assert ledger.jobs == {}
+    assert second.claim(uuid4(), bundle[2]).state == "running"
+
+
+def test_timeout_survives_uncertain_recovery_and_release(bundle):
+    ledger = ReservationLedger()
+    first = Supervisor(ledger, lambda: 0)
+    second = Supervisor(ledger, lambda: 120)
+    job = first.claim(uuid4(), bundle[2])
+    first.clock = lambda: 120
+    assert first.expire(job.operation).state == "timed-out"
+    second.recover(job.operation, owner=job.owner, exit_confirmed=False)
+    with pytest.raises(ValueError, match="reserved"):
+        second.claim(uuid4(), bundle[2])
+    final = second.recover(job.operation, owner=job.owner, exit_confirmed=True)
+    assert final.state == "timed-out"
+    assert second.claim(uuid4(), bundle[2]).state == "running"
+
+
+def test_simultaneous_supervisors_share_one_slot(bundle):
+    ledger = ReservationLedger()
+    contenders = [Supervisor(ledger, lambda: 0) for _ in range(4)]
+    ready = Barrier(len(contenders), timeout=5)
+
+    def compete(supervisor):
+        operation = uuid4()
+        ready.wait()
+        try:
+            return supervisor.claim(operation, bundle[2])
+        except ValueError as error:
+            assert "reserved" in str(error)
+            return None
+
+    with ThreadPoolExecutor(max_workers=len(contenders)) as pool:
+        (winner,) = [job for job in pool.map(compete, contenders) if job is not None]
+    assert ledger.active == winner.operation
+    assert ledger.jobs == {winner.operation: winner}
