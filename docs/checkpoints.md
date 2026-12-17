@@ -1874,3 +1874,12 @@ Next, separately approve an OS isolation and CPU-profile qualification plan
 under the existing Stage 9 and 10 gates. No worker or independent evaluation
 data was accessed. A reviewed revert of the fixture commit removes these
 contracts without changing an installed application or workspace.
+
+## Stage 11B owner acceptance and shared runtime assessment
+
+The owner accepted fixture-only commit
+`6bd4aa655d6372a7b1905f3ce67963887438fbc7` within its demonstrated scope.
+No execution, containment or production capability was qualified. The
+[shared runtime plan](shared-runtime-qualification.md) records the read-only
+host inventory, adverse evidence, approval boundaries and the next inert
+qualification checkpoint. S9-001, S9-002 and AUD-009 remain open.
