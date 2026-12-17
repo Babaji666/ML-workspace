@@ -349,7 +349,14 @@ export function Explorer({
                         <td>
                           <input
                             type="checkbox"
-                            aria-label={"Select " + run.id}
+                            aria-label={
+                              "Select " +
+                              labelModel(run) +
+                              " · " +
+                              run.experiment_name +
+                              " · Run " +
+                              run.id
+                            }
                             checked={selected.includes(run.id)}
                             disabled={
                               !selected.includes(run.id) &&

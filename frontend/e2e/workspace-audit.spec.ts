@@ -124,7 +124,10 @@ test("200-run explorer searches IDs, resets pagination and orders both ways", as
   await page.goto("/#/runs?q=" + group);
   const boxes = page.locator("tbody").getByRole("checkbox");
   const firstIs = (id: string) =>
-    expect(boxes.first()).toHaveAttribute("aria-label", "Select " + id);
+    expect(boxes.first()).toHaveAttribute(
+      "aria-label",
+      new RegExp("Run " + id + "$"),
+    );
   await expect(page.getByText("1–10 of 200")).toBeVisible();
   await expect(
     page.getByText("Validation rows", { exact: true }),

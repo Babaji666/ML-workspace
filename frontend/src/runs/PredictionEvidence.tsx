@@ -73,66 +73,71 @@ export function RecordedProbabilities({
         </tbody>
       </table>
       {rows.some((row) => row.values.some((value) => value !== null)) && (
-        <details className="prediction-disclosure">
-          <summary>Exact probabilities</summary>
-          <table
-            className="rv-table probability-table"
-            aria-label={"Exact " + kind.toLowerCase() + " probabilities"}
-          >
-            <thead>
-              <tr>
-                <th scope="col">Class</th>
-                {columns.map((name) => (
-                  <th key={name} scope="col">
-                    {name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.label}>
-                  <th scope="row">{row.label}</th>
-                  {columns.map((name, index) => (
-                    <td key={name}>
-                      {row.values[index] === null
-                        ? "Unrecorded"
-                        : formatValue(row.values[index])}
-                    </td>
+        <>
+          <p className="rv-sub">
+            These probabilities are not necessarily calibrated confidence.
+          </p>
+          <details className="prediction-disclosure">
+            <summary>Exact probabilities</summary>
+            <table
+              className="rv-table probability-table"
+              aria-label={"Exact " + kind.toLowerCase() + " probabilities"}
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Class</th>
+                  {columns.map((name) => (
+                    <th key={name} scope="col">
+                      {name}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <Copy
-            name={
-              kind === "Recorded"
-                ? "Copy exact probabilities"
-                : "Copy exact computed probabilities"
-            }
-            text={
-              "[\n" +
-              rows
-                .map((row) => {
-                  const entries = columns.map(
-                    (name, index) =>
-                      JSON.stringify(name) +
-                      ": " +
-                      formatValue(row.values[index] ?? null),
-                  );
-                  return (
-                    '  {"class": ' +
-                    JSON.stringify(row.label) +
-                    ", " +
-                    entries.join(", ") +
-                    "}"
-                  );
-                })
-                .join(",\n") +
-              "\n]"
-            }
-          />
-        </details>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.label}>
+                    <th scope="row">{row.label}</th>
+                    {columns.map((name, index) => (
+                      <td key={name}>
+                        {row.values[index] === null
+                          ? "Unrecorded"
+                          : formatValue(row.values[index])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <Copy
+              name={
+                kind === "Recorded"
+                  ? "Copy exact probabilities"
+                  : "Copy exact computed probabilities"
+              }
+              text={
+                "[\n" +
+                rows
+                  .map((row) => {
+                    const entries = columns.map(
+                      (name, index) =>
+                        JSON.stringify(name) +
+                        ": " +
+                        formatValue(row.values[index] ?? null),
+                    );
+                    return (
+                      '  {"class": ' +
+                      JSON.stringify(row.label) +
+                      ", " +
+                      entries.join(", ") +
+                      "}"
+                    );
+                  })
+                  .join(",\n") +
+                "\n]"
+              }
+            />
+          </details>
+        </>
       )}
     </>
   );

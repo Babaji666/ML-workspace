@@ -18,6 +18,7 @@ type Registration = {
   experiment_id: string;
   experiment: string;
   parent_run_id: string | null;
+  started_at: string;
   label: string;
   format: string;
   reference: string;
@@ -38,7 +39,12 @@ type ModelDetail = Registration & {
   } | null;
 };
 type Traversal = {
-  recorded: { predicted: number; reference: string };
+  recorded: {
+    row_index: number;
+    observed: number;
+    predicted: number;
+    reference: string;
+  };
   computed: {
     predicted_class: number | string;
     probabilities: { class: number | string; value: number }[];
@@ -54,6 +60,7 @@ type Traversal = {
   }[];
   leaf: number;
   export_reference: string;
+  export_digest: string;
   model_reference: string;
   evaluator_revision: string;
 };
@@ -101,7 +108,7 @@ function DecisionPath({
   params,
   path,
 }: {
-  model: Registration;
+  model: ModelDetail;
   params: URLSearchParams;
   path: string;
 }) {
@@ -116,7 +123,14 @@ function DecisionPath({
   const traversal = useData<Traversal>(
     row && /^\d+$/.test(row) ? path + "/decision-path/" + row : null,
   );
-  const result = traversal.data;
+  const receipt = traversal.data;
+  const result =
+    receipt?.recorded.row_index === Number(row) &&
+    receipt.model_reference === model.reference &&
+    model.inference &&
+    receipt.export_digest === model.inference.model_digest
+      ? receipt
+      : undefined;
   return (
     <Card title="Decision path">
       <p className="rv-sub">
@@ -160,16 +174,31 @@ function DecisionPath({
       {traversal.error && (
         <ErrorBox message={traversal.error} onRetry={traversal.retry} />
       )}
-      {row && !result && !traversal.error && /^\d+$/.test(row) && (
+      {receipt && !result && (
+        <p role="status">
+          Decision path evidence does not match this row or artifact.
+        </p>
+      )}
+      {row && !receipt && !traversal.error && /^\d+$/.test(row) && (
         <p role="status">Verifying traversal…</p>
       )}
       {result && (
         <>
           <p>
-            Recorded prediction <strong>{result.recorded.predicted}</strong> ·
-            Computed prediction{" "}
+            Observed class <strong>{result.recorded.observed}</strong> ·
+            Recorded prediction <strong>{result.recorded.predicted}</strong>
+            {" · "}
+            Recorded prediction{" "}
+            {result.recorded.predicted === result.recorded.observed
+              ? "correct"
+              : "incorrect"}{" "}
+            · Computed prediction{" "}
             <strong>{result.computed.predicted_class}</strong> · Leaf{" "}
             {result.leaf}
+          </p>
+          <p className="rv-sub">
+            Recorded inputs are saved snapshot values. Effective inputs are the
+            numeric values the evaluator used for its branches.
           </p>
           <div
             className="rv-scroll registry-traversal"
@@ -211,6 +240,9 @@ function DecisionPath({
             </table>
           </div>
           <h3>Computed leaf probabilities</h3>
+          <p className="rv-sub">
+            These probabilities are not necessarily calibrated confidence.
+          </p>
           <ul>
             {result.computed.probabilities.map((probability) => (
               <li key={JSON.stringify(probability.class)}>
@@ -455,7 +487,15 @@ function Listing({
                       {model.dataset} · {model.experiment}
                     </span>
                     <small>
-                      Run {shortId(model.run_id)} · {model.artifact.name}
+                      {model.parent_run_id ? "Rerun" : "Original"} · Run{" "}
+                      {shortId(model.run_id)} · {model.artifact.name}
+                      <br />
+                      <time
+                        dateTime={model.started_at}
+                        title={model.started_at}
+                      >
+                        {new Date(model.started_at).toLocaleString()}
+                      </time>
                     </small>
                   </a>
                 </li>

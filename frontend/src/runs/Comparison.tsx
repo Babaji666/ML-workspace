@@ -17,6 +17,7 @@ import {
 import type { RunRecord, Report } from "./types";
 import {
   Card,
+  Copy,
   Fields,
   Notice,
   apiRun,
@@ -73,8 +74,7 @@ function RunPicker({ side, value, other, choose, selected }: PickProps) {
         <p>
           {record ? (
             <>
-              {record.experiment_name} · {record.display_label} ·{" "}
-              <RunTime value={record.started_at} expanded />
+              {record.experiment_name} · {record.display_label}
             </>
           ) : value ? (
             "Run " + value
@@ -82,6 +82,11 @@ function RunPicker({ side, value, other, choose, selected }: PickProps) {
             "Select a tracked run from the workspace."
           )}
         </p>
+        {record && (
+          <div className="rv-sub">
+            <RunTime value={record.started_at} />
+          </div>
+        )}
         {value && selected.error && (
           <Notice text={selected.error} retry={selected.retry} />
         )}
@@ -96,6 +101,10 @@ function RunPicker({ side, value, other, choose, selected }: PickProps) {
           </button>
           {record && (
             <>
+              <Copy
+                text={value}
+                name={"Copy " + side.toLowerCase() + " run ID"}
+              />
               <a href={runHref(value)} className="rv-textlink">
                 View run ↗
               </a>

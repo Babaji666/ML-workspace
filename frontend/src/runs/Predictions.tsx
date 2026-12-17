@@ -302,7 +302,12 @@ export function Predictions({
           >
             <thead>
               <tr>
-                {["Row", "Actual", "Predicted", "Inspect"].map((h) => (
+                {[
+                  "Snapshot row (zero-based)",
+                  "Actual",
+                  "Predicted",
+                  "Inspect",
+                ].map((h) => (
                   <th key={h} scope="col">
                     {h}
                   </th>

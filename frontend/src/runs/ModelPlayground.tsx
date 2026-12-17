@@ -723,7 +723,7 @@ export function ModelPlayground({
                 Run <code>{data.run_id}</code>
               </p>
               <p>
-                Model digest <code>{data.model_digest}</code>
+                Numerical export SHA-256 <code>{data.model_digest}</code>
               </p>
               <p>
                 Evaluator <code>{data.evaluator_revision}</code>

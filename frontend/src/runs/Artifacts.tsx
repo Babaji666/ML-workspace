@@ -12,6 +12,8 @@ import {
 import { PredictionPager } from "./PredictionEvidence";
 import type { ArtifactRegistration, RunRecord } from "./types";
 
+const isPickle = (name: string) => /\.(pkl|pickle)$/i.test(name);
+
 function TextPreview({ url, name }: { url: string; name: string }) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
@@ -188,6 +190,12 @@ export function Artifacts({
           {pager("Top artifact pagination")}
         </div>
       )}
+      {displayed?.items.some((item) => isPickle(item.name)) && (
+        <p className="rv-sub" id="pickle-download-warning">
+          Loading a pickle can execute code. SHA-256 checks file integrity only.
+          Load it only if you trust its source.
+        </p>
+      )}
       {displayed && displayed.items.length > 0 && (
         <ul
           className="rv-files artifact-page"
@@ -248,6 +256,11 @@ export function Artifacts({
                       href={url}
                       download={item.name}
                       aria-label={"Download " + item.name}
+                      aria-describedby={
+                        isPickle(item.name)
+                          ? "pickle-download-warning"
+                          : undefined
+                      }
                     >
                       Download ↓
                     </a>

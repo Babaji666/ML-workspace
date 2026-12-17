@@ -58,10 +58,10 @@ test("search, compare, swap, and withhold deltas for changed validation rows", a
     .getByRole("textbox", { name: "Search runs" })
     .fill("wine-classification");
   await page
-    .getByRole("checkbox", { name: "Select " + ids.logistic, exact: true })
+    .getByRole("checkbox", { name: new RegExp("Run " + ids.logistic + "$") })
     .check();
   await page
-    .getByRole("checkbox", { name: "Select " + ids.tree, exact: true })
+    .getByRole("checkbox", { name: new RegExp("Run " + ids.tree + "$") })
     .check();
   await page.getByRole("button", { name: /Compare.*2\/2/ }).click();
   await expect(
