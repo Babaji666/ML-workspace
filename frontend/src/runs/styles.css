@@ -841,6 +841,10 @@
   color: var(--rv-muted);
   cursor: default;
 }
+/* Reserve the selected label width before keyboard focus scrolls the row. */
+.prediction-rows .rv-button {
+  min-inline-size: 7.5em;
+}
 .prediction-rows .rv-button:focus-visible {
   outline-offset: -2px;
 }

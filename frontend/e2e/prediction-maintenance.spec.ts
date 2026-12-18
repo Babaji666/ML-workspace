@@ -304,3 +304,54 @@ test("64-class matrix supports direct keyboard navigation and measures rendering
     }),
   );
 });
+
+for (const [width, zoom] of [
+  [320, 1],
+  [390, 1],
+  [720, 2],
+]) {
+  test(`inspection retry restores visible keyboard focus at ${width}px and ${zoom}x CSS zoom`, async ({
+    page,
+    request,
+  }) => {
+    const { tree } = await pair(request);
+    await page.setViewportSize({ width, height: 900 });
+    await page.route(
+      `**/runs/${tree}/predictions/25`,
+      (route) =>
+        route.fulfill({
+          status: 503,
+          json: { detail: "Temporary read failure." },
+        }),
+      { times: 1 },
+    );
+    await page.goto("/#/runs/" + tree + "?tab=predictions");
+    await page.evaluate((z) => {
+      document.documentElement.style.zoom = String(z);
+    }, zoom);
+    await page.getByLabel("Prediction outcome").selectOption("incorrect");
+    const button = page.getByRole("button", { name: "Inspect row 25" });
+    await button.press("Space");
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Try again" }).press("Enter");
+    await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(
+      0,
+    );
+    await expect(
+      page.getByText("Snapshot features", { exact: true }),
+    ).toBeVisible();
+    await expect(button).toBeFocused();
+    await expect(button).toHaveText("Inspecting");
+    expect(
+      await button.evaluate((el) => {
+        const box = el.getBoundingClientRect(),
+          view = el.closest(".prediction-scroll")!.getBoundingClientRect();
+        return (
+          box.left >= view.left &&
+          box.right <= view.right + 1 &&
+          el.scrollWidth <= el.clientWidth
+        );
+      }),
+    ).toBe(true);
+  });
+}

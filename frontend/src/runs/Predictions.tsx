@@ -327,6 +327,13 @@ export function Predictions({
                     <button
                       className="rv-button"
                       aria-label={"Inspect row " + row.row_index}
+                      onFocus={({ currentTarget }) => {
+                        if (currentTarget.matches(":focus-visible"))
+                          currentTarget.scrollIntoView({
+                            block: "nearest",
+                            inline: "nearest",
+                          });
+                      }}
                       aria-pressed={row.row_index === index}
                       onClick={(event) => {
                         inspectTrigger.current = event.currentTarget;
