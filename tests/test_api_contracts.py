@@ -82,7 +82,9 @@ def test_openapi_catalog_documents_all_success_shapes(tmp_path):
     packet = paths["/api/v1/intelligence/packet"]["post"]
     payload = packet["requestBody"]["content"]["application/json"]["schema"]
     assert payload["properties"]["request"]["properties"]["mode"]["enum"] == [
-        "auto", "structured", "lexical"
+        "auto",
+        "structured",
+        "lexical",
     ]
     assert {
         (path.removeprefix("/api/v1/lab"), method)
