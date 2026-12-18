@@ -13,7 +13,6 @@ import {
 } from "react";
 import { createRoot } from "react-dom/client";
 import { TrainingStudio } from "./TrainingStudio";
-import { LLMLaboratory } from "./LLMLaboratory";
 import { ModelRegistry } from "./ModelRegistry";
 import { Catalog } from "./Catalog";
 import { Explorer } from "./Explorer";
@@ -29,6 +28,20 @@ import "./theme.css";
 import "./style.css";
 import "./workbench.css";
 import "./intelligence.css";
+
+const LLMLaboratory = lazy(() =>
+  import("./LLMLaboratory").then(
+    ({ LLMLaboratory }) => ({ default: LLMLaboratory }),
+    () => ({
+      default: () => (
+        <ErrorBox
+          message="Could not load LLM Laboratory."
+          onRetry={() => location.reload()}
+        />
+      ),
+    }),
+  ),
+);
 
 const Help = lazy(() =>
   import("./Help").then(({ Help }) => ({ default: Help })),
@@ -446,7 +459,9 @@ function Dashboard() {
               />
             )
           ) : section === "lab" ? (
-            <LLMLaboratory />
+            <Suspense fallback={<p role="status">Opening LLM Laboratory…</p>}>
+              <LLMLaboratory />
+            </Suspense>
           ) : section === "studio" ? (
             <TrainingStudio params={params} request={studioJob} />
           ) : section === "models" ? (
