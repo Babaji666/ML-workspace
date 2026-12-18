@@ -2658,3 +2658,17 @@ cleanup and resource retention. Record separate decisions on scheduling,
 Registry, named deferrals, independent install, human accessibility and
 scientific holdouts before any release. No activation. Roll back via
 reviewed local reverts of this record, 34fe6a0 then dbbce77.
+
+## 2026-12-18 · Batch 7 integrated qualification hold
+
+[Candidate report, risks, evidence and rollback](batch7.md) and
+[83-record handoff](stabilization-batch1-crosswalk.md). Committed package
+source c7f82ed, later exact test-label correction 1ba95f7. No production
+changes. Python 343/343 selected after worker harness recovery, Chromium
+121/124 after fixture corrections. Two mobile focus failures and one
+unverified historical navigation journey. Dense Registry, deep pagination
+and concurrent responsiveness missed gates. Earlier exceptions retained.
+Schema 5 archived copy round-trip passed. No owner refresh, release or
+activation. Stop pending owner decision on narrow UI remediation and
+performance policy. Review local reverts of this documentation then
+1ba95f7 to return tracked content to candidate source.
