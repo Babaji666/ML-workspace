@@ -63,7 +63,9 @@ test("an unchanged search keeps the next page when the first list response is de
     await expect(page.getByText("11–12 of 12")).toBeVisible();
     await expect(
       page.locator("tbody").getByRole("checkbox").first(),
-    ).toHaveAttribute("aria-label", "Select " + expected);
+    ).toHaveAccessibleName(
+      "Select Tracked run · " + group + " · Run " + expected,
+    );
   } finally {
     release();
   }
