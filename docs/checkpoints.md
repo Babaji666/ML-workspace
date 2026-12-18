@@ -2300,3 +2300,71 @@ Registry query/latency discrepancy and repeated pooling evidence reads,
 using matched disposable fixtures before any optimization. Live owner
 acceptance, protected workspace and runtime gates remain outside this
 checkpoint. Stop at Batch 5.
+
+## Batch 6 performance investigation paused at the Registry gate
+
+Resumed from 61b1260. The Registry control reused the original
+measure_intelligence fixture (10,000 runs, 9,000 registered model
+references), 40 warm samples per leg after five warm-ups and nearest-rank
+p95. Cold is the first request for the endpoint in the harness, with no
+OS cache control. The Batch 5 installed candidate reproduced 44.07 ms p95
+against 15 ms. The same local Python 3.12 environment and in-process
+TestClient ran an alternating baseline/trial/trial/baseline check.
+
+| Registry leg | First request ms | Median ms | p95 ms | Process CPU s |
+| --- | ---: | ---: | ---: | ---: |
+| A1 installed baseline | 25.59 | 28.72 | 44.34 | 1.094 |
+| B1 disposable SQL trial | 21.96 | 24.34 | 36.71 | 1.031 |
+| B2 disposable SQL trial | 25.54 | 26.97 | 39.30 | 1.063 |
+| A2 installed baseline | 28.80 | 31.07 | 40.07 | 1.250 |
+
+All legs returned 14,496 response bytes. The outside-paired p95
+differences were 7.63 ms (17.2%) and 0.77 ms (1.9%). SQL replay isolated
+the Registry count and page selector. The original plan scanned the
+artifact index, looked up runs by ID and sorted page candidates using a
+temporary B-tree. A run-first scan used the existing covering artifact
+index on run ID and name. Replayed count median fell from 9.96 to
+4.08 ms, and page SQL from 13.61 to 8.17 ms. The replay represents one
+dense registration distribution. An explicit artifact-first join gave
+the original plan. The trial changed the unfiltered listing only and
+was excluded from production. Neither trial leg met the mandatory gate.
+The test did not establish behavior under sparse or mixed distributions
+or justify changing schema or adding a persistent cache.
+
+The original 10,000-run Explorer list baseline measured 39.48 ms p95.
+This is a single HTTP endpoint measurement. AUD-008 browser critical path,
+profile attribution and mixed load remain open. The reused compatible
+pooling fixture gave 25.65 ms internal and 34.43 ms HTTP p95 across 40
+warm samples. One instrumented packet used 32 SELECTs and 12 artifact
+reads totaling 3,508 bytes. Its manifest, split and scientific record
+were each read four times across the paired request. The separate
+lexical orchestration lane measured 33.02 ms p95 against 50 ms.
+No conclusion about broad concurrency, peak commit or browser CPU
+follows from these measurements. No production application or asset
+changes were retained.
+
+Raw evidence is in .cache/stab-batch6. The initial pooling harness
+expected an older managed-build marker and stopped. The retry instead
+confirmed all installed package bytes against the existing wheel and
+asserted schema 5. Original evidence and both attempts are retained.
+
+Pause Batch 6 for the failed AUD-006 gate. The next decision is whether to
+authorize a disposable indexing feasibility study on dense and sparse
+controls before proposing any migration. Separately, use the current
+pooling baseline to evaluate operation-local reuse with fresh citation
+reopening and integrity checks. Batch 7 integrated qualification follows
+resolution or an explicit disposition of the Registry gate and the
+remaining STAB-09 work.
+
+Installed Batch 5 passed 41 focused comparison, identity and API contract
+tests. The disposable Registry trial passed the metadata-only guard,
+including two data statements and zero blob opens. No successor wheel
+was warranted. Engineering self-review for this investigation moved from
+7.35 to 7.76 out of 10 over 85/100 assessed weight. Correctness, scientific
+integrity, isolation, maintainability and compatibility each stayed at
+8 within the fixture scope. Testing improved 6 to 8 after alternating
+the controls and reusing the structural guards. Performance improved
+2 to 3 for attributed SQL work with the absolute gate still failing.
+Documentation improved 7 to 9 with failed attempts and reproducible
+receipts retained. Recovery and human UX were unmeasured. This score
+does not constitute implementation or release acceptance.

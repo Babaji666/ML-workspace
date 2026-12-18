@@ -69,9 +69,9 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | AUD-003 | Medium | Compatible pair pooling refusal incorrectly reasoned `incompatible` | Verified STAB-01B sufficiency; separate pooling performance backlog. |
 | AUD-004 | Medium | Three eligible exact-name matches silently truncated to two | Verified B1 exact-name paging and lexical coverage; live acceptance pending. |
 | AUD-005 | Medium | Intermittent or measurement-sensitive chart slider contrast failure | Open and intermittent. Three matched dark-desktop baseline samples measured visible native track boundary, thumb and focus. Retain the historical failure. Other platform and rendering conditions remain unverified. |
-| AUD-006 | Medium | Registry misses 15 ms target, host variance limits attribution | Deferred Registry benchmark attribution, unchanged target. |
+| AUD-006 | Medium | Registry misses 15 ms target, host variance limits attribution | Open. Batch 6 reproduced the 15 ms miss on 10,000 runs. A disposable join-order trial improved p95 but still missed the gate and was excluded. |
 | AUD-007 | Low | Mobile citation duplication/fingerprint/exact-source discoverability | Verified B1 citation presentation; UX-013 wider scope remains. |
-| AUD-008 | Medium | Explorer optional startup requests and wide-profile performance unmeasured | Partial; bounded Explorer paths retained; startup and wide-profile qualification deferred. |
+| AUD-008 | Medium | Explorer optional startup requests and wide-profile performance unmeasured | Partial. Batch 6 recorded the 10,000-run list latency. Browser startup attribution and wide-profile mixed-load qualification remain open. |
 | AUD-009 | High for activation | Semantic/generation containment and admission unresolved | Blocked by runtime freeze, adverse containment and unqualified native/engine execution. Stage 11B fixture admission does not clear the gate. |
 | AUD-010 | Medium | Independent scientific explanations historical 0/3 | Partial; accepted Stage 10D capture. Historical 0/3 remains; external reviewer and installed independent scoring pending. |
 | S7-001 | High × Playground latency | Historical register | Verified scoped registered artifact query. |
