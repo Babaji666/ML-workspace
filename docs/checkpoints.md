@@ -2448,3 +2448,98 @@ Next bounded slice should trace 32 SELECTs and 12 artifact reads
 checks, then measure Explorer first useful render against wide profiles
 and mixed load. Retain the passing measured 50 ms orchestration gate.
 Stop before implementation or Batch 7.
+
+## 2026-12-18 · STAB-09 Batch 6B · dcf7037
+
+Accepted within disposable scope only. No Registry/index change (AUD-006
+open), no Explorer edit. Local raw evidence under .cache/stab-batch6b.
+Precommit wheel SHA256 73624c384dc7c3f1f18624e0f036c80b83e844e06a825dee07e112f128cea23b.
+Reused Batch 5 installed baseline with unchanged application sources.
+OpenAPI hashes matched, installed wheel members and served assets checked,
+schema 5. Carry 115.91/120 kB gzip and 33.02/50 ms orchestration forward.
+
+### Pooling
+
+probe.py on 10k plus four synthetic records. TestClient packet POST,
+one first, five warmups, 40 timed per leg, nearest-rank p95. CPU seconds
+for 40, sampled private commit increment in KiB for whole leg.
+
+| Leg | first ms | median | p95 | CPU | KiB |
+|---|---:|---:|---:|---:|---:|
+| A1 |23.90|21.19|26.52|0.766|632|
+| B1 |32.57|10.18|13.92|0.375|72|
+| B2 |18.57|10.99|13.03|0.406|248|
+| A2 |22.13|18.85|24.51|0.781|820|
+
+Historical 34.43 ms p95 was higher. Cold results mixed. Sampling can
+miss peaks. Separate ten-call traces per leg reproduced 32 SELECTs,
+12 logical reads and 3,508 bytes per packet. Candidate 20 SELECTs,
+same reads and bytes, 3,020 response bytes. Previously each read
+requeried digest (5.74–5.97 ms per packet) then verified (2.39–2.63)
+and reopened. Inclusive read cost 10.32–10.52 fell to 1.99–2.50 ms.
+File opens by code path 24 to 12, valid payload bytes read 7,016 to
+3,508 before OS caching. Pair processing including validation and reads
+10.79–11.02 to 2.37–2.99 ms. Citation construction under 0.12 ms.
+Nested timings overlap.
+
+Workspace authorization and revision watches still surround exact run
+resolution. Per-answer named references bind both digest and size to
+the run. Hash the same bounded bytes passed to existing record parsing,
+split order and protocol checks. Reopen independently resolves and
+verifies again. Reject cross-pass caching as it can hide file mutation.
+red.txt reproduced redundant lookups. Same-size corruption, growth,
+deletion, unauthorized scope, changed evidence, ordering and incompatible
+protocols covered. Separate HTTP byte comparisons failed only on the
+session-bound revision (same/ and warm/). Initial direct control correctly
+rejected another service. session2.py used the index's own service and
+confirmed exact same-session equality including pooled-score-unavailable.
+
+### AUD-008 partial
+
+explorer.py, browser.cjs, six fresh Chromium pages per fixture per build,
+10k runs, loopback. Small 8 KiB automatic profile, wide 104,857,371 bytes
+explicit only. Median list duration / response-end to first row mutation
+/ navigation to first row in ms, then server CPU seconds and sampled
+incremental private MiB for entire six-page block including mixed work.
+
+| Build | Fixture | Requests | API transfer bytes | List | DOM delay | Row | CPU | MiB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| A | small |8|40263|51.85|41.30|329.75|1.20|8.16|
+| B | small |8|40263|29.40|24.75|177.85|0.63|7.22|
+| A | wide |7|9552|35.35|23.80|187.10|9.63|5.69|
+| B | wide |7|9552|34.85|23.20|187.15|9.20|4.88|
+
+Identical UI, sequential blocks, no causal speedup claim. DOM delay
+includes scheduling. Ten list fetches during explicit profile peaked at
+100.8 / 46.7 ms. Additional transfer.py sample (netwide.jsonl) took
+14,006 ms for profile with 1.22 ms body phase, HTTP 200. Last small
+sample profile 21.1 ms. Server CPU excludes browser. No sustained-load,
+training, owner, whole-host or independent qualification.
+
+list.py isolated candidate TestClient phases, five warmups then 40
+instrumented calls each during other verification (13.json and 29.json).
+Four statements, blob access trapped. Median main / latest completed
+count 11.37 / 9.35 ms, page execution 14.00 / 9.62, serialization
+0.47 / 0.07, JSON render 0.12 / 0.04, total median 32.84 / 25.64,
+p95 56.18 / 45.41. Distinct scopes. Keep latest completed, overview,
+workspace, build, snapshot and compact detail. No evidence to justify
+dropping them or caching changing totals.
+
+### Review and decision
+
+70 installed Python checks passed, training case excluded, 35 Chromium
+passed including terminal reconciliation. Scoped Ruff lint and format
+passed. Self-review of bounded work, all 100 rubric weight sampled,
+8.40 to 8.90/10. Functional 9, science 8 to 9 (same-session parity),
+security 9, reliability 8 to 9 (mutation and terminal controls), testing
+8 to 9 (installed suites), architecture 9, performance 7 to 8 (separate
+transfer and SQL probes), compatibility 9, UX 8, documentation 7 to 9
+(raw paths and failure record). Single host, limited fixtures, sampled
+memory, no long contention or human UX checks limit confidence.
+
+Recommend one bounded follow-up before closing Batch 6. First isolate
+wide-profile parsing and validation CPU (highest cost, scientific risk),
+then test joined count and order costs on matched filtered lists only
+if warranted. Preserve exact rows, totals, validation and budgets.
+Transfer and rendering changes have weaker evidence. No Batch 7.
+Rollback by reviewed local revert of checkpoint then dcf7037.
