@@ -183,11 +183,21 @@ def scientific_answer(service, key, topic, run_ids):
         return missing
     try:
         runs = [service.run(r, artifact_names=ARTIFACTS) for r in run_ids]
+        # Each reopen resolves fresh references. Only this answer shares the
+        # bounded metadata projection already used to construct its citation.
+        references = {
+            (run["id"], artifact["name"]): artifact for run in runs for artifact in run["artifacts"]
+        }
+
+        def read(run_id, name):
+            artifact = references[run_id, name]
+            return service.store.read_verified(artifact["digest"], artifact["size_bytes"])
+
         if topic == "permutation":
-            claims = _permutation_findings(runs[0], service.read_artifact)
+            claims = _permutation_findings(runs[0], read)
             report = None
         else:
-            claims, report = _pair_findings(topic, runs, service.read_artifact)
+            claims, report = _pair_findings(topic, runs, read)
     except WorkspaceError:
         return missing
     if not claims:

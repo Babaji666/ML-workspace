@@ -101,6 +101,19 @@ class BlobStore:
         finally:
             temporary.unlink(missing_ok=True)
 
+    def read_verified(self, digest: str, size: int) -> bytes:
+        """Hash the exact bytes returned for a size-limited scientific record."""
+        if not 0 <= size <= 1024 * 1024:
+            raise InvalidInput("Invalid scientific record size.")
+        try:
+            with self.path(digest).open("rb") as handle:
+                payload = handle.read(size + 1)
+        except FileNotFoundError as error:
+            raise MissingBlob(f"Stored content is missing for {digest}.") from error
+        if len(payload) != size or hashlib.sha256(payload).hexdigest() != digest:
+            raise DamagedBlob(f"Stored content failed its integrity check for {digest}.")
+        return payload
+
     def verify(self, digest: str) -> None:
         try:
             with self.path(digest).open("rb") as handle:

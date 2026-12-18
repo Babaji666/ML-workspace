@@ -252,3 +252,33 @@ def test_order_only_difference_does_not_claim_distinct_populations(workspace):
     assert result.decision == "abstain"
     assert result.claims[0].reason_code == "different-validation-order"
     assert "same validation rows" in result.claims[0].value
+
+
+def test_pooling_uses_bound_references_and_rechecks_bytes(workspace, monkeypatch):
+    runs = tuple(sample(workspace, n, method="chronological") for n in (20, 21))
+    index = Index(workspace, lambda: False)
+    request = Request(fact="can these validation scores be pooled", runs=runs)
+    digest = workspace.artifact_digest(runs[0], "manifest.json")
+    path = workspace.store.path(digest)
+    original = path.read_bytes()
+
+    def redundant_lookup(*args):
+        pytest.fail("Scientific reads already have the exact run artifact references")
+
+    monkeypatch.setattr(WorkspaceService, "artifact_digest", redundant_lookup)
+    try:
+        with workspace_retrieval(workspace, index) as source:
+            result = retrieve(request, source)
+            assert result.claims[-1].reason_code == "pooled-score-unavailable"
+            item = result.authority[0]
+            assert source.reopen(item) == item
+            path.write_bytes(b"x" * len(original))
+            assert source.reopen(item) is None
+            path.write_bytes(original + b" ")
+            assert source.reopen(item) is None
+            path.unlink()
+            assert source.reopen(item) is None
+        with workspace_retrieval(workspace, index, authorize=lambda _: False) as source:
+            assert source.reopen(item) is None
+    finally:
+        index.close()
