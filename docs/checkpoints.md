@@ -2543,3 +2543,118 @@ then test joined count and order costs on matched filtered lists only
 if warranted. Preserve exact rows, totals, validation and budgets.
 Transfer and rendering changes have weaker evidence. No Batch 7.
 Rollback by reviewed local revert of checkpoint then dcf7037.
+
+## 2026-12-18 · Batch 6C · STAB-09 bounded stop
+
+Local implementation dbbce77 and evidence regression 34fe6a0.
+Raw .cache/stab-batch6c, Python 3.12.10, SQLite 3.49.1 on Windows 11.
+A uses installed 6B. B uses offline sdist then wheel extracted into an
+isolated import path with existing dependencies, SHA256
+f2b0c65b104f0cc010fc5e1fc4428268d79a7a1263eeCd9ce05515f0c36b0534.
+Precommit snapshot, no independent install or activation. Pool probes
+reported AC at boundaries. No control of frequency, scheduling or cache.
+Frozen definitions in scripts/measure_attribution.py, measure_scalability.py
+and docs/performance/stage-74e-r1.md and stage-74e-r2.md.
+
+### Wide profile
+
+6B's 14.01 s was one explicit loopback profile during ten list requests.
+write_fixture wide SHA256 57f0c51786b3f18e11096127167946f916ff0f0fc6e80cb7f017e09307dfc072,
+104,857,371 bytes, 77,960 rows by 256 columns, repeated quoted multiline
+text, decimal, empty and NaN. run.py A1 B1 B2 A2 on 10k records.
+One first TestClient profile per fresh workspace after ingestion.
+Mixed uses two profiles and limit 25 discovery, first plus five warmups
+and 40 nearest-rank samples. CPU is whole process, memory sampled
+incremental private commit. Results are observations, no profile tail claim.
+
+| Leg | Isolated s | CPU s | KiB | Mixed s | Mixed CPU s | Mixed KiB | Explorer p95 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A1 |7.586|7.47|364|10.92|11.59|2552|193.01|
+| B1 |2.123|2.13|232|4.54|5.19|3256|136.73|
+| B2 |2.148|2.14|452|4.63|5.33|2700|135.26|
+| A2 |5.125|5.09|104|10.72|11.30|3232|180.49|
+
+A1 separate controls (seconds / incremental KiB) verify 0.079 / 16,
+line decoding 0.449 / 20, CSV including decode 1.178 / 12, response
+with profile substituted but verification retained 0.085 / 44. Overlap
+precludes addition. Two logical passes still read 209,714,742 bytes
+per request. No collapsed hash pass, new buffer, sampling or cache.
+Temporary allocation peaks and OS scheduling share not isolated.
+No histogram on profile route. ColumnProfile already tracks first
+nonblank spelling. While identical, conversion, text exceptions and
+extrema tests were redundant. Count every missing or nonfinite occurrence,
+resume full computation on first differing spelling. This fixture reduces
+float attempts from 14,968,320 to 192. No general throughput claim.
+
+red.txt reproduced redundant conversions. All four 30,941-byte profile
+hashes match. exact.py matched 100 seeded profiles and histograms including
+signed zero, Unicode, multiline, mixed, overflow and nonfinite inputs.
+Candidate Chromium transfer.py, three contexts each, small/wide 8/7 API
+requests, median first row 108.7/102.6 ms. Small automatic profile
+5.6–6.7 ms. Wide explicit 2.228 s, body under 1 ms. No UI change.
+
+### Decisions and failed gates
+
+- AUD-008 partial, S7-004 failed. On a separate 25-run synthetic
+  workspace, instrumented tall 100 MiB in-process R1 controls, 40
+  samples. Idle, one, two and profile-plus-import p95 A 3.18, 82.85,
+  243.10, 90.05 ms versus B 3.07, 71.84, 275.92, 230.26 ms.
+  Candidate later cells overlapped other probes. Keep the adverse
+  observations and avoid causal attribution. Two-profile target 100 ms.
+  No active profiles, waiting or borrowed tokens at cell ends. Private
+  bytes after import rose to 159.6/164.7 MB. Post-idle retention,
+  cancellation under pressure and sustained soak unmeasured.
+- S7-005 partial. Isolated tall control 9.20/9.71 s below 11 s in
+  single observations only. Historical 12.412 s miss and original
+  power/median bands remain open. S7-003/011 inconclusive on sustained
+  memory and intermittent latency. S7-020 worker activation blocked.
+  Scheduling, cancellation policy and isolation require separate approval.
+- S7-016 scoped pass. sql.py reuses collections scale rows and 50-item
+  windows, 200/1k/10k, synthetic template, 40 samples after first + five.
+  Deep 9950 baseline p95 10.41–11.14 ms under 32 ms. Removing dimension
+  joins for non-search count and window yielded 6.54–6.57 ms but counted
+  25 versus 24 on a damaged workspace with a missing experiment.
+  Reject. Four statements, no blob access enforced in list.py. Median
+  10k limit 10 count 7.82 ms, page execution 9.03, fetch 0.048,
+  metadata 0.098, serialization and rendering 0.364, framework 3.06.
+  Latest completed remains distinct. S7-017 compact detail and S7-019
+  many-experiment prior passes scoped, broader gates deferred.
+- AUD-006 failed 15 ms historically, migrations rejected, no retrial.
+  S7-022 Inspector deferred. Training contention and restricted runtimes
+  unmeasured. Carry 115.91/120 kB gzip and 33.02/50 ms orchestration.
+- Pool A/B p95 6.44/7.16 ms (one block each, no speed claim),
+  20 SELECTs and 12 reads / 3,508 bytes both. Independent reopening
+  preserved. Replacement at open and oversize tested deterministically.
+  Schema 5, OpenAPI and served assets verified. 97 Python passed,
+  two training cases excluded. 35 Chromium passed. Scoped Ruff passed.
+
+### Self-review and stop
+
+A reverse-order tall pair repeat after other checks finished still failed
+(A/B idle 5.03/7.74 ms, concurrent p95 285.04/307.79 ms, slower job
+27.55/27.43 s). Both completed. Host drift and candidate p95 increase
+remain unresolved. control.py left SQLite handles open on Windows.
+Removed only the two verified temporary remnants and reran with explicit
+close (closed.py). Both cleanup checks passed. Ten output hashes matched.
+Wide histogram A/B 1.207/1.307 s, wide 10 MiB profile 0.796/0.317 s.
+Varied-value separate blocks disagreed. Three ABBA cycles in varied.py
+gave 0.331/0.339 s medians for 5,000 by 256 changing values. Small
+adverse difference, no established general speedup or nonregression.
+
+Self-review 8.10 to 8.70/10, 100/100 applicable weight sampled.
+Functional 9 (bounded data), science 8 to 9 (seeded exact parity),
+security 8 to 9 (replacement and size tests), reliability 7 to 8
+(handle correction, repeats, sustained recovery open), testing 8 to 9
+(installed regressions), architecture 9 (one observer, risky SQL rejected),
+performance 6 (contention failed), compatibility 9 (one environment),
+UX 8 (automated browser only), docs 7 to 9 (failed trials, reproducible
+fixtures and limits recorded, local logs). No independent verification.
+
+End optimization here. For proposed Batch 7 freeze committed-source
+package and reference hashes, rehearse disposable schema 5 upgrade and
+rollback, run integrated offline authorized regression and browser suites,
+compare matched idle and loaded bands with explicit power records, verify
+cleanup and resource retention. Record separate decisions on scheduling,
+Registry, named deferrals, independent install, human accessibility and
+scientific holdouts before any release. No activation. Roll back via
+reviewed local reverts of this record, 34fe6a0 then dbbce77.

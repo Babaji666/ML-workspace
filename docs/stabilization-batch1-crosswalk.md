@@ -69,16 +69,16 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | AUD-003 | Medium | Compatible pair pooling refusal incorrectly reasoned `incompatible` | Verified STAB-01B sufficiency; 6B reduced pooling SELECTs 32 to 20 and preserved independent reopening. |
 | AUD-004 | Medium | Three eligible exact-name matches silently truncated to two | Verified B1 exact-name paging and lexical coverage; live acceptance pending. |
 | AUD-005 | Medium | Intermittent or measurement-sensitive chart slider contrast failure | Open and intermittent. Three matched dark-desktop baseline samples measured visible native track boundary, thumb and focus. Retain the historical failure. Other platform and rendering conditions remain unverified. |
-| AUD-006 | Medium | Registry misses 15 ms target, host variance limits attribution | Open. Batch 6 reproduced the 15 ms miss on 10,000 runs. Batch 6A ordered and covering index trials still missed 15 ms dense p95 and regressed sparse listings. No migration recommended. |
+| AUD-006 | Medium | Registry misses 15 ms target, host variance limits attribution | Open. Batch 6 reproduced the 15 ms miss on 10,000 runs. Batch 6A ordered and covering index trials still missed 15 ms dense p95 and regressed sparse listings. Both migrations rejected. 6C retained the failure without retrial. |
 | AUD-007 | Low | Mobile citation duplication/fingerprint/exact-source discoverability | Verified B1 citation presentation; UX-013 wider scope remains. |
-| AUD-008 | Medium | Explorer optional startup requests and wide-profile performance unmeasured | Partial. 6B measured 8 small / 7 wide startup requests, SQL and mixed profile contention. Sustained wide-load and host qualification remain open. |
+| AUD-008 | Medium | Explorer optional startup requests and wide-profile performance unmeasured | Partial. 6C confirmed 8 small / 7 wide requests and faster explicit constant-column profiles. Mixed responsiveness failed. Sustained qualification open. |
 | AUD-009 | High for activation | Semantic/generation containment and admission unresolved | Blocked by runtime freeze, adverse containment and unqualified native/engine execution. Stage 11B fixture admission does not clear the gate. |
 | AUD-010 | Medium | Independent scientific explanations historical 0/3 | Partial; accepted Stage 10D capture. Historical 0/3 remains; external reviewer and installed independent scoring pending. |
 | S7-001 | High × Playground latency | Historical register | Verified scoped registered artifact query. |
 | S7-002 | High × inference evidence | Historical register | Verified scoped inference evidence traversal. |
 | S7-003 | Medium × stress memory | Historical register | Partial; retention measurements available; broader resource policy open. |
-| S7-004 | High × concurrent profiles and API responsiveness | Historical register | Partial; installed spill controls measured; production operating policy open. |
-| S7-005 | Medium × CSV import and profiling | Historical register | Deferred; exact CSV experiment missed tall latency gate. |
+| S7-004 | High × concurrent profiles and API responsiveness | Historical register | Failed 100 ms mixed p95 in 6C. Prior spill controls remain experimental. Scheduling policy open. |
+| S7-005 | Medium × CSV import and profiling | Historical register | Partial. 6C constant-prefix conversion reduction verified. Historical tall miss and full operating envelope remain open. |
 | S7-006 | High × logistic inference accuracy | Historical register | Blocked; retain withheld logistic inference. |
 | S7-007 | Medium × framework and task support | Historical register | Partial; S8-001 extends read-only classification, generalized task contracts separate. |
 | S7-008 | Medium × large feature forms | Historical register | Verified automated focus/field jump; human accessibility open. |
@@ -89,7 +89,7 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | S7-013 | Medium × live dependency audit | Historical register | Deferred fresh advisory scan. |
 | S7-014 | High × independent installation and academic evaluation | Historical register | Blocked on independent installation and participant pilot. |
 | S7-015 | Medium × large artifact rendering | Historical register | Verified mounted-row budget; legacy full transport preserved. |
-| S7-016 | Medium × discovery at 10,000 runs | Historical register | Partial measured paging; later bands and owner review open. |
+| S7-016 | Medium × discovery at 10,000 runs | Historical register | 6C deep offset under 32 ms in synthetic blocks. Rejected join removal on damaged records. Other bands and owner review open. |
 | S7-017 | Medium × artifact transfer across Run Detail | Historical register | Partial compact transfer accepted; remaining readiness/latency. |
 | S7-018 | High × implementation approval gate | Historical register | Verified scoped approval gates; later worker and Inspector unchanged. |
 | S7-019 | Medium × experiment catalog latency | Historical register | Partial accepted many-experiment improvement, other workload and review open. |
