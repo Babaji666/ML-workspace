@@ -2368,3 +2368,83 @@ the controls and reusing the structural guards. Performance improved
 Documentation improved 7 to 9 with failed attempts and reproducible
 receipts retained. Recovery and human UX were unmeasured. This score
 does not constitute implementation or release acceptance.
+
+## Batch 6A Registry feasibility decision · 2026-12-18
+
+AUD-006 remains open. No migration recommended. Base 7285322, unchanged
+Batch 5 application wheel. Disposable SQLite 3.49.1, Python 3.12.10,
+Windows Balanced, battery observed during study. Same TestClient and
+measure_intelligence seed, overview and runs controls before GET /api/v1/models,
+default 25 rows. Per distribution A B C C B A with fresh databases,
+one first request, five warm-ups and 40 timed calls per leg. Nearest-rank
+p95 target 15 ms. First request does not establish cold OS caches.
+Dense has 9,000 registrations on 10,000 runs. Sparse retains 40 registrations
+with hex IDs ending 01 after seeding. Timings in ms, slash separates legs.
+
+| Plan | Dense first | Dense p50 | Dense p95 | Sparse first | Sparse p50 | Sparse p95 |
+| --- | --- | --- | --- | --- | --- | --- |
+| A existing | 22.24/48.15 | 23.35/33.92 | 46.75/46.99 | 10.26/8.53 | 8.18/6.57 | 9.94/10.24 |
+| B ordered | 16.06/13.84 | 11.98/13.06 | 15.87/18.40 | 9.54/11.12 | 10.69/10.02 | 16.33/12.48 |
+| C ordered + ID | 18.69/11.90 | 11.01/11.60 | 16.20/16.42 | 11.62/8.92 | 10.29/8.15 | 17.70/14.95 |
+
+A scans the covering artifact key, looks up runs and sorts candidates.
+B walks a completed-only (started_at DESC, id DESC) index and probes
+the artifact key for both statements. C also uses a completed-only ID
+index for artifact-first counting. B/C restrict join changes to the
+unfiltered path. Both leave a last-term sort on name and final page
+sort. Metadata joins and the recorded-model lookup stay page-bounded.
+
+Separate correlated instrumentation, 80 warm requests per dense variant.
+Each cell is median / p95 ms. Percentiles are not additive.
+
+| Region | A | B | C |
+| --- | --- | --- | --- |
+| Connect, pragma, BEGIN | .53/1.02 | .41/.86 | .45/1.03 |
+| Exact count | 8.17/14.11 | 6.07/10.07 | 6.44/10.30 |
+| Page through first SQLite step | 11.60/22.97 | .64/1.39 | .74/1.65 |
+| Fetch remaining work and materialize rows | .13/.29 | .09/.16 | .10/.26 |
+| Commit and close | .37/.86 | .20/.53 | .15/.50 |
+| Handler Python including projection | .22/.63 | .20/.40 | .22/.47 |
+| FastAPI response encoding | .54/1.36 | .52/1.20 | .58/1.30 |
+| JSON render | .14/.31 | .13/.29 | .12/.21 |
+| Other framework and TestClient | 4.45/7.81 | 3.99/6.06 | 4.11/6.23 |
+
+Residuals use each request's own intervals. Framework includes dispatch,
+request validation, response wrapping and scheduling. No separate output
+model validator was added. Benchmark is in-process. Correlated probe
+overhead and sampled commit are excluded from headline timing.
+
+Across A/B/C dense warm blocks CPU seconds were 1.016–1.297,
+.453–.469 and .422–.453 per 40 calls. Sampled incremental private commit
+ranged from 49,152 to 1,695,744 bytes across dense probes, subject to
+allocator reuse and 20 ms sampling. Dense files grew from 4,042,752 bytes
+by 905,216 B or 1,323,008 B. Six additional transactions per plan
+inserting 1,000 completed runs gave median 36.21/27.80/26.67 ms with
+overlapping 13–62 ms observations. Write penalty inconclusive.
+Dense Explorer p95 was 42.86–43.92, 60.33–65.11 and 35.12–36.52 ms.
+B's adverse result warrants caution. Attribution remains uncertain.
+
+Each instrumented listing used two data statements with blob access
+forbidden. Nine query shapes per leg matched baseline body hashes including
+deep and empty pages, tied dates, selectors, search, exact references
+and absent recorded model parameters. Synthetic blobs have no payloads.
+No permission logic, scientific computation or production change.
+These tests do not establish independent authorization or scientific
+qualification. Raw samples, scripts, plans and write results are in
+.cache/stab-batch6a. Review rejected both forced plans after sparse
+controls and insertion checks. Exact count and framework tails remain
+material. Consistent 15 ms performance is unproven under this design.
+
+Feasibility self-review 7.71 to 8.50 over 70/100 applicable rubric weight.
+Correctness 8→9 after cross-leg body checks, testing 7→9 after sparse
+and write controls, performance evidence 7→8 after attribution and
+documentation 7→9 with raw samples. Isolation, design and compatibility
+8 each for disposable scope, rejected complexity and scoped API parity.
+Scientific evaluation, recovery and human UX were outside this experiment.
+The score measures investigation quality and cannot clear the gate.
+
+Next bounded slice should trace 32 SELECTs and 12 artifact reads
+(34.43 ms HTTP p95) for pooling, preserving independent citation reopen
+checks, then measure Explorer first useful render against wide profiles
+and mixed load. Retain the passing measured 50 ms orchestration gate.
+Stop before implementation or Batch 7.
