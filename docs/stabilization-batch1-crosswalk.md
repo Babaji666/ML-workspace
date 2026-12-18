@@ -27,16 +27,16 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | Original ID | Original severity and qualifiers | Surface | Current disposition |
 | --- | --- | --- | --- |
 | UX-001 | Medium / observed | Run Explorer | Partial. Known recipe labels already normalized. Batch 3 reuses those labels for selection and keeps exact run identity. |
-| UX-002 | Medium / observed | Run Explorer | Deferred; metric units exist, broad column review pending. |
-| UX-003 | Evaluate / proposed | Run Explorer | Deferred proposal; no cross-protocol ranking. |
+| UX-002 | Medium / observed | Run Explorer | Scoped installed verification. Explorer uses readable metric labels and retains raw keys and recorded units. Run detail retains exact values. |
+| UX-003 | Evaluate / proposed | Run Explorer | Deferred optional sorting and filters. Existing chronology and comparison eligibility remain authoritative. |
 | UX-004 | Medium / observed | Run Explorer | Implemented for failed Studio runs; recipe, target and seed disambiguate alongside ID and time. |
 | UX-005 | Medium / observed labels; assistive technology untested | Run Explorer | Verified in installed Chromium. Selection names identify model, experiment and full run ID. Human assistive technology check remains open. |
 | UX-006 | Evaluate / proposed | Run Explorer | Evaluated in Batch 2. Existing Run status counts already link to the supported status filters. No additional summary links. |
 | UX-007 | Medium / observed | Compare | Implemented. Compact timestamp with exact disclosure and run ID copy. Existing ordered comparison routes retained. |
 | UX-008 | Medium / observed | Compare | Partial; structured object differences and raw JSON, missing entries remain unrecorded; no inferred settings. |
-| UX-009 | Low / observed | Compare | Deferred metric precision and display review. |
-| UX-010 | Pending / not confirmed defect | Compare | Unverified pagination concern; keep current paired limits. |
-| UX-011 | Medium / proposed | Compare row inspector | Deferred exact table retained; probability bars optional. |
+| UX-009 | Low / observed | Compare | Delta direction, units and existing readable precision retained. Hover shows the exact recorded delta. Exact delta keyboard disclosure is unverified. |
+| UX-010 | Pending / not confirmed defect | Compare | Verified one-page bounds and empty filters. Reproduced an inverted range from a stale offset and verified keyboard recovery to the first page. |
+| UX-011 | Medium / proposed | Compare row inspector | Exact paired probability table and calibration caveat retained. Optional probability bars deferred. |
 | UX-012 | Low / observed raw names | Row inspector | Deferred raw feature labels retained. |
 | UX-013 | Medium / observed text | Row inspector | Partial. Scientific citations scoped to AUD-007. Prediction references retain existing disclosure and full copy. |
 | UX-014 | Medium / proposed | Row inspector | Verified for shared probability tables, plus the decision-path explanation. The wording makes no calibration claim. |
@@ -59,7 +59,7 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | UX-031 | Medium / observed numeric typing; role-aware UI proposed | Dataset modelling roles | Scoped wording implemented. Inspector identifies storage type and Studio requires explicit target selection; no inferred modelling roles. |
 | UX-032 | Medium / limited list metadata observed; detail behavior pending | Experiment library | Partial. Existing run counts and exact experiment routes retained, with full ID available in the list tooltip. Extra group aggregates deferred. |
 | UX-033 | Medium / individual controls observed; bulk controls proposed | Studio feature selection | Verified on installed fixtures. Bulk select and clear, source-ordered append, target exclusion and explicit rejection of bulk selection above 64. |
-| UX-034 | Medium / observed in supplied images; source and contrast qualification pending | Chart export | Unverified chart export and overlap. |
+| UX-034 | Medium / observed in supplied images; source and contrast qualification pending | Chart export | Scoped fixture remediation verified on original light and dark PNGs. Theme-aware titles, boundary markers, exact table, gaps and compact log ticks covered. Dense overlapping series and broader device/export layouts remain unverified. |
 | UX-035 | Medium / observed page content; visual and source verification pending | Studio saved evaluation | Verified scoped draft and saved-job distinction with immutable run identity and recorded recipe. Reusing a historical configuration remains a separate proposal. |
 | UX-036 | Medium / observed mismatch; cause and persistence pending | Workspace summary after training | Implemented terminal refresh from observed job responses; cross-route and failed/cancelled browser regressions; restart and live owner reconciliation unverified. |
 | UX-037 | Medium / observed message; proposed refinement | LLM Laboratory readiness | Partial. STAB-02 launcher recovery and Batch 2 readiness presentation verified on disposable candidates. Runtime eligibility, admission and live owner acceptance remain separately gated. |
@@ -68,7 +68,7 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | AUD-002 | High | Pasted exact IDs bypass packet into unrelated legacy score answer | Verified STAB-01A routing; installed qualification scoped; live acceptance pending. |
 | AUD-003 | Medium | Compatible pair pooling refusal incorrectly reasoned `incompatible` | Verified STAB-01B sufficiency; separate pooling performance backlog. |
 | AUD-004 | Medium | Three eligible exact-name matches silently truncated to two | Verified B1 exact-name paging and lexical coverage; live acceptance pending. |
-| AUD-005 | Medium | Intermittent or measurement-sensitive chart slider contrast failure | Unverified intermittent slider contrast; STAB-08. |
+| AUD-005 | Medium | Intermittent or measurement-sensitive chart slider contrast failure | Open and intermittent. Three matched dark-desktop baseline samples measured visible native track boundary, thumb and focus. Retain the historical failure. Other platform and rendering conditions remain unverified. |
 | AUD-006 | Medium | Registry misses 15 ms target, host variance limits attribution | Deferred Registry benchmark attribution, unchanged target. |
 | AUD-007 | Low | Mobile citation duplication/fingerprint/exact-source discoverability | Verified B1 citation presentation; UX-013 wider scope remains. |
 | AUD-008 | Medium | Explorer optional startup requests and wide-profile performance unmeasured | Partial; bounded Explorer paths retained; startup and wide-profile qualification deferred. |
@@ -85,7 +85,7 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | S7-009 | Medium × workspace navigation | Historical register | Partial. Batch 2 verified exact snapshot, experiment, ordered comparisons, Studio handoff and Back in disposable Chromium. Further contextual navigation and human qualification remain open. |
 | S7-010 | Medium × build identification | Historical register | Partial STAB-02 runtime identity; owner-visible acceptance open. |
 | S7-011 | Medium × intermittent API latency | Historical register | Unverified intermittent attribution; defer. |
-| S7-012 | Medium × human accessibility | Historical register | Blocked on human screen-reader session or explicit deferral. |
+| S7-012 | Medium × human accessibility | Historical register | Human screen-reader and usability walkthrough open. Automated keyboard, focus and contrast checks provide scoped fixture evidence. |
 | S7-013 | Medium × live dependency audit | Historical register | Deferred fresh advisory scan. |
 | S7-014 | High × independent installation and academic evaluation | Historical register | Blocked on independent installation and participant pilot. |
 | S7-015 | Medium × large artifact rendering | Historical register | Verified mounted-row budget; legacy full transport preserved. |
@@ -94,7 +94,7 @@ and the contrast findings AUD-005/S7-021 cover different surfaces.
 | S7-018 | High × implementation approval gate | Historical register | Verified scoped approval gates; later worker and Inspector unchanged. |
 | S7-019 | Medium × experiment catalog latency | Historical register | Partial accepted many-experiment improvement, other workload and review open. |
 | S7-020 | High × process worker result limit | Historical register | Partial inactive spill candidate; production safety qualification blocked. |
-| S7-021 | Medium × transition contrast | Historical register | Verified scoped transition contrast; distinct from AUD-005. |
+| S7-021 | Medium × transition contrast | Historical register | Previous scoped transition contrast verification retained. The Batch 5 slider measurements concern a separate control. |
 | S7-022 | High × wide Dataset Inspector | Historical register | Deferred separately approved Inspector design and wide qualification. |
 | S7-023 | High when proxied | Historical register | Partial local security candidate; owner and proxied qualification separate. |
 | S7-024 | Medium | Historical register | Partial API documentation; open contract follow-up. |

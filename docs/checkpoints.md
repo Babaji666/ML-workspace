@@ -2205,3 +2205,98 @@ Use reviewed local reverts of documentation then 6c05c7d for rollback.
 The recommended Batch 5 scope is a bounded STAB-08 visualization and
 accessibility pass starting with a fresh build budget check. Frozen refs,
 owner and runtime restrictions remain in place. Work stopped at Batch 4.
+
+## Consolidated stabilization Batch 5
+
+2026-12-18. Accepted Batch 4 at c3639d6. Batch 5 covers a narrow entry
+optimization and STAB-08. See the [audit dispositions](stabilization-batch1-crosswalk.md)
+and [chart guide](scientific-charts.md).
+
+- 8e5fb41 defers Laboratory code until navigation. The Vite Rollup inventory
+  identified Laboratory as the largest first-party module in the entry chunk
+  (30,499 rendered characters before final minification). React dominated
+  overall. There was no evidence supporting broader route splitting, dependency
+  removal or another source-deduplication pass. Direct navigation, Back and
+  chunk-download failure were exercised without invoking generation.
+- 46a1f76 labels Explorer metrics while retaining raw keys, exposes raw
+  comparison deltas on hover, and corrects the stale paired-page display
+  (reproduced as 101–6 of 6). Valid one-page bounds and empty filter behavior
+  passed before the fix. The recovery control returns to page one and restores
+  focus to the disclosure. No ranking, scoring, calibration claim or evidence
+  eligibility changed. Probability bars remain optional and deferred.
+- The same change uses themed canvas title ink, separated coincident boundary
+  markers, concise log-axis notation, exact parsed history values and the
+  recorded slider step as accessible value text. Baseline dark title ink
+  #666666 on #232425 gave 2.71:1. Candidate #f1f1ed gave 13.73:1; sampled
+  light title ink gave 15.41:1. Actual downloaded accuracy PNGs were 294×230
+  light and 1013×355 dark. The linked log-loss exports were 272×230 and
+  477×355. The axis domain, missing observations, numeric step spacing, linked
+  cursor, keyboard navigation, zoom/pan/reset, and downloadable values remain
+  intact. Dense coincident series and exhaustive export shapes remain open.
+- affcc6e corrected a stale Explorer pagination assertion to require the full
+  accessible run selection label while still asserting the exact ID after the
+  delayed response. The initial combined run also seeded newer experiments
+  ahead of an existing navigation test; ran the data-writing test separately
+  against the same installed wheel. Retained the initial failures.
+
+Vite reproduced 119.93 kB gzip. Optimization alone measured 115.94 kB.
+The final entry was 115.91 kB, saving 4.02 kB against the 120 kB limit.
+CSS stayed at 16.38 kB and Help at 12.10 kB gzip. History increased from
+2.55 to 2.70 kB and Figure from 59.90 to 59.92 kB gzip. Cache-disabled
+loopback Chromium reported 392,161 → 378,129 bytes transferred for the
+entry JS, with the same three startup asset requests and eight API
+requests. Laboratory added one script request (14,742 wire bytes,
+4.66 kB gzip build size), keeping its two API requests. A user who enters
+Laboratory immediately after Explorer transfers 710 more JS wire bytes
+across the two views. These loopback responses had no content encoding.
+CPU, memory, parse time, user-perceived latency and network variability
+were unmeasured.
+
+AUD-005 remains open. Three baseline and three successor dark 1366×768
+samples at the same keyboard-selected step showed identical sampled colors.
+Track border over card was 4.21:1, border against unfilled track 3.04:1,
+thumb against unfilled track 5.42:1 and focus ring against card 7.09:1.
+Targeted Axe did not flag the sampled slider label. The native track
+interior alone against the card is low contrast. The track boundary and
+thumb were visible in these samples. The historical intermittent adverse
+result remains unexplained. Headless Chromium and the previous CSS zoom
+simulation do not establish native browser zoom, human screen-reader
+behavior, broader WCAG conformance or live owner acceptance. S7-021 retains
+its separate prior navigation transition evidence.
+
+Offline sdist and wheel from 46a1f76 used an already cached Setuptools
+backend and an isolated candidate target with no dependency installation.
+Wheel SHA-256 1cdbcfbdb4e3495fd0cf5051ef0926b53b4f10059e57feeb0a94dc9dc326fe07.
+The test-only assertion correction followed that wheel. All 14 packaged
+and served static files matched, OpenAPI matched Batch 4 and fresh schema
+remained 5. Verification passed 41 Python checks and 37 distinct installed
+Chromium cases plus three focused dark-slider repetitions. The 200-record
+Explorer test used the existing browser clock pattern with synthetic
+records. Previous terminal summaries, navigation, provenance refusals,
+Studio limits, dataset-version links, SQL and evidence read bounds were
+covered. The unrestricted browser/training suite was outside this
+checkpoint. Scoped Prettier, TypeScript, Vite and staged diff checks passed.
+Raw reports, original exports, baseline and harness failures, transfer
+records, wheel and pixel samples are under .cache/stab-batch5.
+
+Weighted engineering self-review went from 7.70 to 8.95 over 100/100
+assessed weight within the disposable scope. Correctness 7→9 for exact
+readings and stale-page recovery. Science 8→9 for exact presentation and
+unchanged denominators and comparison gates. Security 9→9 for the unchanged
+API/runtime boundary and withholding Laboratory API calls when its chunk
+fails. Reliability 8→9 for keyboard recovery and the reloadable import
+failure. Testing 7→9 after correcting stale harness expectations and
+preserving failing baselines. Architecture 8→9 using the existing route,
+chart and exact data paths. Performance 7→9 for demonstrated transfer and
+request counts only. Compatibility 9→9 from package, schema and OpenAPI
+checks. UX 6→8 because human and native-zoom checks remain open.
+Documentation 7→9 with named evidence, residual limitations and rollback.
+Independent verification was outside the scope of this self-review.
+
+For rollback, review local reverts in reverse order, starting with the
+checkpoint documentation, then affcc6e, 46a1f76 and 8e5fb41. Recommend a
+separately approved, measurement-first STAB-09 batch targeting the
+Registry query/latency discrepancy and repeated pooling evidence reads,
+using matched disposable fixtures before any optimization. Live owner
+acceptance, protected workspace and runtime gates remain outside this
+checkpoint. Stop at Batch 5.
