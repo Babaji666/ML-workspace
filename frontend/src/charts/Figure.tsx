@@ -94,6 +94,10 @@ export function Figure<T extends ChartType>({
         ...source,
         color: ink,
         borderColor: grid,
+        plugins: {
+          ...source?.plugins,
+          title: { ...source?.plugins?.title, color: ink },
+        },
         scales: Object.fromEntries(
           Object.entries(source?.scales ?? {}).map(([axis, scale]) => [
             axis,

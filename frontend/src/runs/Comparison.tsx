@@ -332,7 +332,12 @@ function ComparisonResult({
                     {report.comparable && (
                       <td>
                         {Object.hasOwn(report.delta_right_minus_left, key) ? (
-                          <span className="rv-delta">
+                          <span
+                            className="rv-delta"
+                            title={formatValue(
+                              report.delta_right_minus_left[key],
+                            )}
+                          >
                             {units[0]?.[key] && units[1]?.[key]
                               ? formatDelta(
                                   key,

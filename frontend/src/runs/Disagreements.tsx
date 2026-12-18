@@ -140,6 +140,7 @@ export function Disagreements({
   context: URLSearchParams;
 }) {
   const inspectTrigger = useRef<HTMLButtonElement>(null);
+  const disclosure = useRef<HTMLButtonElement>(null);
   const open = context.get("analysis") === "predictions";
   const labelMatch = context.get("label_match");
   const match =
@@ -197,6 +198,7 @@ export function Disagreements({
         <button
           type="button"
           className="chart-disclosure"
+          ref={disclosure}
           aria-expanded={open}
           onClick={() => {
             update({ analysis: open ? null : "predictions", row: null });
@@ -279,10 +281,23 @@ export function Disagreements({
           ) : (
             <>
               <p role="status">
-                {data.total
-                  ? `Showing ${offset + 1}–${Math.min(offset + 10, data.total)} of ${data.total} matching rows.`
-                  : "No rows match these filters."}
+                {data.items.length
+                  ? `Showing ${offset + 1}–${offset + data.items.length} of ${data.total} matching rows.`
+                  : data.total
+                    ? "This page is outside the matching rows."
+                    : "No rows match these filters."}
               </p>
+              {data.total > 0 && !data.items.length && (
+                <button
+                  className="rv-button"
+                  onClick={() => {
+                    disclosure.current?.focus();
+                    update({ offset: null, row: null });
+                  }}
+                >
+                  First page
+                </button>
+              )}
               {data.items.length > 0 && (
                 <table
                   className="rv-table paired-results"

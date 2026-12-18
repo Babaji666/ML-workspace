@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useData, type Page, type Run } from "./shared";
+import { label } from "./runs/presentation";
 
 export function metricValue(
   run: Pick<Run, "metrics" | "metric_units">,
@@ -108,7 +109,7 @@ export function MetricColumns({
             compatibility.
           </p>
           {options.map((name) => (
-            <label key={name}>
+            <label key={name} title={name}>
               <input
                 type="checkbox"
                 checked={columns.includes(name)}
@@ -121,7 +122,7 @@ export function MetricColumns({
                   )
                 }
               />
-              {name}
+              {label(name)}
             </label>
           ))}
           {catalog.error ? (

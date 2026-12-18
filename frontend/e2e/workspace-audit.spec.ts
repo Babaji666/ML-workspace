@@ -141,17 +141,17 @@ test("200-run explorer searches IDs, resets pagination and orders both ways", as
   await boxes.first().check();
   await page.getByRole("button", { name: "Metric columns" }).click();
   await page
-    .getByRole("checkbox", { name: "validation_f1_macro", exact: true })
+    .getByRole("checkbox", { name: "Validation macro-F1", exact: true })
     .uncheck();
   await expect(
-    page.getByRole("columnheader", { name: "validation_f1_macro" }),
+    page.getByRole("columnheader", { name: "Validation macro-F1" }),
   ).toHaveCount(0);
   await expect(page.getByText("11–20 of 200")).toBeVisible();
   await expect(boxes.first()).toBeChecked();
   await firstIs(ids[189]);
   await page.getByRole("button", { name: "Reset columns" }).click();
   await expect(
-    page.getByRole("columnheader", { name: "validation_f1_macro" }),
+    page.getByRole("columnheader", { name: "Validation macro-F1" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Close columns" }).click();
   await page.getByLabel("Run status").selectOption("FAILED");

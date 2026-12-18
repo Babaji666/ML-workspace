@@ -88,6 +88,4 @@ export function parseHistory(raw: unknown): History {
 export const unitValue = (v: number | null, unit: Unit) =>
   v === null
     ? "Not recorded"
-    : new Intl.NumberFormat(undefined, { maximumSignificantDigits: 6 }).format(
-        v,
-      ) + (unit === "percent" ? "%" : "");
+    : (Object.is(v, -0) ? "-0" : String(v)) + (unit === "percent" ? "%" : "");

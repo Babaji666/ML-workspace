@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import type { ChartConfiguration, PointStyle } from "chart.js";
+import { Ticks, type ChartConfiguration, type PointStyle } from "chart.js";
 import { Figure, seriesColors } from "./Figure";
 import { unitValue, type History, type Measurement } from "./history";
 import { shortId } from "../runs/presentation";
@@ -114,7 +114,12 @@ function Plot({
           borderWidth: 2,
           borderDash: [[], [7, 4], [2, 3], [9, 3, 2, 3]][index % 4],
           pointStyle: seriesMarkers[index],
-          pointRadius: length > 150 ? 1 : 3,
+          // The first series draws last. A larger hollow marker keeps the
+          // second series visible when their values coincide.
+          pointRadius: length > 150 ? 1 : index === 1 ? 5 : 3,
+          pointBackgroundColor: index === 1 ? "transparent" : s.color,
+          pointBorderWidth: 1.5,
+          clip: 6,
           spanGaps: false,
           tension: 0,
         })),
@@ -143,6 +148,22 @@ function Plot({
           },
           y: {
             type: logarithmic ? "logarithmic" : "linear",
+            ...(logarithmic && {
+              ticks: {
+                callback(value, index, ticks) {
+                  const number = Number(value);
+                  const label = Ticks.formatters.logarithmic.call(
+                    this,
+                    number,
+                    index,
+                    ticks,
+                  );
+                  return label && (number < 0.01 || number >= 10000)
+                    ? number.toExponential(1).replace(".0e", "e")
+                    : label;
+                },
+              },
+            }),
             ...(m.unit !== "number"
               ? { min: 0, max: m.unit === "fraction" ? 1 : 100 }
               : {}),
@@ -365,6 +386,7 @@ export function HistoryChart({
             min={start}
             max={end}
             value={shown}
+            aria-valuetext={history.step_label + " " + history.steps[shown]}
             disabled={start === end}
             onChange={(e) => setCursor(Number(e.target.value))}
           />

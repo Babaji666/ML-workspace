@@ -16,6 +16,7 @@ import {
 import { RunTime, Relationship } from "./RunIdentity";
 import { MetricColumns, useColumns, metricValue } from "./MetricColumns";
 import { LatestEvidence } from "./LatestEvidence";
+import { label } from "./runs/presentation";
 
 export function Summary({ overview }: { overview?: Overview }) {
   const cards = [
@@ -350,8 +351,8 @@ export function Explorer({
                       <th>Run / experiment</th>
                       <th>Status</th>
                       {prefs.columns.map((k) => (
-                        <th key={k} scope="col">
-                          {k}
+                        <th key={k} scope="col" title={k}>
+                          {label(k)}
                         </th>
                       ))}
                       <th>Started</th>
