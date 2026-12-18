@@ -26,7 +26,12 @@ class ColumnProfile:
         if self.constant_nonblank:
             if self.first_value is None:
                 self.first_value = value
-            elif value != self.first_value:
+            elif value == self.first_value:
+                # All nonblank spellings still match. Only the count can change.
+                if self.non_finite_count:
+                    self.non_finite_count += 1
+                return
+            else:
                 self.constant_nonblank = False
                 self.first_value = None
 

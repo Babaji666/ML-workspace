@@ -580,3 +580,27 @@ def test_failed_detail_returns_latest_recorded_error(client, tmp_path):
     client.finish_run(run, "FAILED", error_message="Final diagnostic")
     result = client.http.get(f"/api/v1/runs/{run}/detail?artifact_view=compact").json()
     assert result["failure_log"]["message"] == "Final diagnostic"
+
+
+def test_constant_prefix_converts_once_and_preserves_counts(tmp_path, monkeypatch):
+    from ml_workspace import profile
+
+    conversions = []
+
+    def convert(value):
+        conversions.append(value)
+        return float(value)
+
+    monkeypatch.setattr(profile, "float", convert, raising=False)
+    path = tmp_path / "prefix.csv"
+    path.write_bytes(b"a,b,c,d\nNaN,-0,word,Inf\n ,,,\nNaN,-0,word,Inf\n1,0,NaN,Inf\n")
+    report = profile.profile_csv(path)
+    columns = report["columns"]
+    assert list(columns) == ["a", "b", "c", "d"]
+    assert report["summary"]["missing_cells"] == 4
+    assert [v["non_finite_count"] for v in columns.values()] == [2, 0, 1, 3]
+    assert columns["a"]["finite_min"] == 1
+    assert str(columns["b"]["finite_max"]) == "-0.0"
+    assert columns["c"]["type"] == "text"
+    assert columns["d"]["constant_nonblank"]
+    assert conversions == ["NaN", "-0", "word", "Inf", "1", "0", "NaN"]
