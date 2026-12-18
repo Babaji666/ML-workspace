@@ -88,27 +88,54 @@ test("verified counts and validation context survive navigation", async ({
   const run = items.find(
     (row) =>
       row.experiment_name === "wine-classification" &&
+      !row.parent_run_id &&
+      row.parameters.model === "tree" &&
       row.metrics.validation_accuracy < 1,
   );
+  const path = "/api/v1/runs/" + run.id;
+  const { artifact_references: artifacts } = await (
+    await request.get(path + "/detail?artifact_view=compact")
+  ).json();
+  const prediction = artifacts["validation-predictions.v1.json"].digest;
+  const exported = artifacts["inference-model.v1.json"].digest;
   await page.goto("/#/runs/" + run.id);
+  await page.getByText("Selected run", { exact: true }).click();
   await page
     .getByRole("navigation", { name: "Selected run analysis" })
     .getByRole("link", { name: "Prediction Explorer" })
     .click();
   await expect(page.getByText(/33 of 36 correct/)).toBeVisible();
   await page.getByLabel("Prediction outcome").selectOption("incorrect");
-  const inspect = page.getByRole("button", { name: /Inspect row / }).first();
+  const inspect = page.getByRole("button", {
+    name: "Inspect row 25",
+    exact: true,
+  });
   await inspect.click();
+  await expect(
+    page.getByRole("heading", { name: "Validation row 25", exact: true }),
+  ).toBeVisible();
+  const selected = page.url();
   await page
     .getByRole("link", { name: "Open this row in Model Playground" })
     .click();
   await expect(
     page.getByText("Recorded validation prediction", { exact: true }),
   ).toBeVisible();
+  await expect(page).toHaveURL("/#/runs/" + run.id + "?tab=playground&row=25");
+  await page.getByText("Validation row reference", { exact: true }).click();
+  await expect(
+    page.getByText(
+      "mlw:run:" + run.id + ":sha256:" + prediction + ":validation:25",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await page.getByText("Model identity", { exact: true }).click();
+  await expect(page.getByText(exported, { exact: true })).toBeVisible();
   await page.goBack();
+  await expect(page).toHaveURL(selected);
   await expect(page.getByLabel("Prediction outcome")).toHaveValue("incorrect");
   await expect(
-    page.getByRole("heading", { name: /Validation row / }),
+    page.getByRole("heading", { name: "Validation row 25", exact: true }),
   ).toBeVisible();
   await page.goForward();
   await expect(
