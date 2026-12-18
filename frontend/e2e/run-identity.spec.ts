@@ -81,7 +81,7 @@ test.describe("column preferences", () => {
     await page.goto("/#/runs?q=" + group);
     const toggle = page.getByRole("button", { name: "Metric columns" });
     await toggle.click();
-    for (const k of ["accuracy", "RMSE", "loss"])
+    for (const k of ["Accuracy", "RMSE", "Loss"])
       await page.getByRole("checkbox", { name: k, exact: true }).check();
     await page.getByRole("button", { name: "Close columns" }).press("Enter");
     await expect(toggle).toBeFocused();
