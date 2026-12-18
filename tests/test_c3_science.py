@@ -282,3 +282,29 @@ def test_pooling_uses_bound_references_and_rechecks_bytes(workspace, monkeypatch
             assert source.reopen(item) is None
     finally:
         index.close()
+
+
+def test_scientific_read_rejects_replacement_and_oversize(workspace, monkeypatch):
+    from pathlib import Path
+
+    from ml_workspace.errors import InvalidInput
+    from ml_workspace.storage import DamagedBlob
+
+    store = workspace.store
+    digest, size = store.put(BytesIO(b"original"))
+    target = store.path(digest)
+    replacement = target.with_name("replacement")
+    replacement.write_bytes(b"modified")
+    original_open = Path.open
+
+    def replace_at_open(path, *args, **kwargs):
+        if path == target:
+            replacement.replace(target)
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", replace_at_open)
+    with pytest.raises(InvalidInput):
+        store.read_verified(digest, 1024 * 1024 + 1)
+    assert replacement.exists()
+    with pytest.raises(DamagedBlob):
+        store.read_verified(digest, size)
