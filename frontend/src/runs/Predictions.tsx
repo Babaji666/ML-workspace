@@ -56,6 +56,10 @@ type Result =
 const metric = (value: number | null) =>
   value === null ? "Undefined" : value.toFixed(3);
 
+function revealInspection(button: HTMLButtonElement) {
+  button.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
 function Inspection({
   restoreFocus,
   mayHavePlayground,
@@ -329,13 +333,11 @@ export function Predictions({
                       aria-label={"Inspect row " + row.row_index}
                       onFocus={({ currentTarget }) => {
                         if (currentTarget.matches(":focus-visible"))
-                          currentTarget.scrollIntoView({
-                            block: "nearest",
-                            inline: "nearest",
-                          });
+                          revealInspection(currentTarget);
                       }}
                       aria-pressed={row.row_index === index}
                       onClick={(event) => {
+                        revealInspection(event.currentTarget);
                         inspectTrigger.current = event.currentTarget;
                         update({
                           row:

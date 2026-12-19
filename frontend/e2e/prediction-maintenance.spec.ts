@@ -329,10 +329,26 @@ for (const [width, zoom] of [
     await page.evaluate((z) => {
       document.documentElement.style.zoom = String(z);
     }, zoom);
+    for (let i = 0; i < 2; i++)
+      await page.getByText("Run identity", { exact: true }).click();
     await page.getByLabel("Prediction outcome").selectOption("incorrect");
     const button = page.getByRole("button", { name: "Inspect row 25" });
+    const expectVisibleButton = async () =>
+      expect(
+        await button.evaluate((el) => {
+          const box = el.getBoundingClientRect(),
+            view = el.closest(".prediction-scroll")!.getBoundingClientRect();
+          return (
+            box.left >= view.left &&
+            box.right <= view.right + 1 &&
+            el.scrollWidth <= el.clientWidth
+          );
+        }),
+      ).toBe(true);
+    await button.focus();
     await button.press("Space");
     await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expectVisibleButton();
     await page.getByRole("button", { name: "Try again" }).press("Enter");
     await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(
       0,
@@ -342,16 +358,6 @@ for (const [width, zoom] of [
     ).toBeVisible();
     await expect(button).toBeFocused();
     await expect(button).toHaveText("Inspecting");
-    expect(
-      await button.evaluate((el) => {
-        const box = el.getBoundingClientRect(),
-          view = el.closest(".prediction-scroll")!.getBoundingClientRect();
-        return (
-          box.left >= view.left &&
-          box.right <= view.right + 1 &&
-          el.scrollWidth <= el.clientWidth
-        );
-      }),
-    ).toBe(true);
+    await expectVisibleButton();
   });
 }
