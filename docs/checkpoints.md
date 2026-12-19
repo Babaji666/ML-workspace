@@ -2672,3 +2672,12 @@ Schema 5 archived copy round-trip passed. No owner refresh, release or
 activation. Stop pending owner decision on narrow UI remediation and
 performance policy. Review local reverts of this documentation then
 1ba95f7 to return tracked content to candidate source.
+
+## Batch 7A targeted qualification
+
+[Qualification, scheduling proposal and rollback](batch7a.md). Corrected both
+360 px mobile prediction failures and verified the recorded-fixture Playground
+journey with the live evaluator gated. Fixed the Ruff assertion formatting
+exception. Clean candidate source f370605, 56 Python and 19 installed Chromium
+passes, 115.99 kB gzip entry and schema 5. Performance and runtime gates remain
+open. Production release and owner refresh remain blocked.
