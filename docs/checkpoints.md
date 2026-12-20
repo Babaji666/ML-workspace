@@ -2697,3 +2697,11 @@ admission design. Registry remediation remains separate.
 reverse-order contention misses. Keep the existing resource limits and inline
 execution. Regression e30db35, 20 focused tests passed. Next approval is a
 disposable ownership and recovery proof across workspaces. No activation.
+
+## 2026-12-20 · Batch 9A ownership and recovery proof
+
+[Evidence and decision](batch9a.md). 100 races had one owner each. Creation-time
+Windows job binding reaped all 30 observed children after controller exit.
+Pre-intent reservations recovered with verified controller handles. Later
+interruptions retained capacity. Warm and locked p95 exceeded their latency
+screens. Stop before 9B. No production change or worker activation.
