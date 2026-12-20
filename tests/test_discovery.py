@@ -604,3 +604,33 @@ def test_constant_prefix_converts_once_and_preserves_counts(tmp_path, monkeypatc
     assert columns["c"]["type"] == "text"
     assert columns["d"]["constant_nonblank"]
     assert conversions == ["NaN", "-0", "word", "Inf", "1", "0", "NaN"]
+
+
+def test_repeated_rows_preserve_counts_and_late_type_changes(tmp_path):
+    from ml_workspace.profile import profile_csv
+
+    path = tmp_path / "repeated.csv"
+    pair = "A,-0,,1\nB,0, ,2\n"
+    path.write_bytes(
+        (
+            "group,zero,missing,mixed\n"
+            + pair * 50
+            + "A,0,x,NaN\n"
+            + pair * 50
+            + "B,-0,x,text\nA,0,x,NaN\n"
+        ).encode()
+    )
+    report = profile_csv(path)
+    assert report["rows"] == 203
+    columns = report["columns"]
+    assert list(columns) == ["group", "zero", "missing", "mixed"]
+    assert columns["missing"]["missing"] == 200
+    assert columns["missing"]["constant_nonblank"]
+    assert report["summary"]["non_finite_cells"] == 2
+    assert columns["mixed"]["type"] == "text"
+    assert columns["mixed"]["finite_min"] is columns["mixed"]["finite_max"] is None
+    assert str(columns["zero"]["finite_min"]) == str(columns["zero"]["finite_max"]) == "-0.0"
+    with path.open("ab") as file:
+        file.write(b"A,-0,,1,extra\n")
+    with pytest.raises(ValueError):
+        profile_csv(path)
