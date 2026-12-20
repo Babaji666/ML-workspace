@@ -2705,3 +2705,11 @@ Windows job binding reaped all 30 observed children after controller exit.
 Pre-intent reservations recovered with verified controller handles. Later
 interruptions retained capacity. Warm and locked p95 exceeded their latency
 screens. Stop before 9B. No production change or worker activation.
+
+## Batch 9 closed at 9A
+
+Owner accepted the 9A stopping point and deferred 9B. Preserve the recovery
+and latency failures. Keep production profiling inline, with existing release
+and runtime gates. The proposed next batch is a time-boxed browser rendering
+correction for S7-022, subject to approval. Full-profile transfer and broader
+Dataset Inspector qualification remain open.
