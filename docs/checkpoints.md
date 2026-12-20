@@ -2690,3 +2690,10 @@ the tall service-time gate. Admission remains local to each supervisor. Preserve
 inline production execution, owner and release holds, and all runtime gates.
 The next decision is whether to approve a narrowly scoped shared ownership and
 admission design. Registry remediation remains separate.
+
+## 2026-12-20 · Batch 8 profiling feasibility and admission design
+
+[Decision and evidence](batch8.md). Exact repeated-row prototype rejected after
+reverse-order contention misses. Keep the existing resource limits and inline
+execution. Regression e30db35, 20 focused tests passed. Next approval is a
+disposable ownership and recovery proof across workspaces. No activation.
