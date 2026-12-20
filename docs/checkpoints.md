@@ -2681,3 +2681,12 @@ journey with the live evaluator gated. Fixed the Ruff assertion formatting
 exception. Clean candidate source f370605, 56 Python and 19 installed Chromium
 passes, 115.99 kB gzip entry and schema 5. Performance and runtime gates remain
 open. Production release and owner refresh remain blocked.
+
+## 2026-12-19 · Batch 7B disposable profiling worker feasibility
+
+[Report, measurements and decision](batch7b.md). Installed worker passed the
+measured dual-profile responsiveness cells with both jobs complete, and failed
+the tall service-time gate. Admission remains local to each supervisor. Preserve
+inline production execution, owner and release holds, and all runtime gates.
+The next decision is whether to approve a narrowly scoped shared ownership and
+admission design. Registry remediation remains separate.
