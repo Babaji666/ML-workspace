@@ -616,6 +616,7 @@ kbd {
   }
   .sidebar-collapsed .sidebar-header .desktop-menu {
     order: -1;
+    align-self: center;
   }
   .sidebar-collapsed .sidebar nav {
     margin-top: 10px;
@@ -1018,16 +1019,6 @@ input[type="checkbox"]:checked {
   }
 }
 
-.brand-subtitle {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-.brand-subtitle .build-designation {
-  margin: 0;
-  padding: 0;
-}
 .build-diagnostics {
   padding-block: 0.65rem;
 }

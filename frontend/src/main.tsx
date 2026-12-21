@@ -272,12 +272,7 @@ function Dashboard() {
             <Brand />
             <div>
               ML Workspace
-              <small className="brand-subtitle">
-                Experiment console{" "}
-                {buildInformation.data?.designation === "development" && (
-                  <span className="build-designation">Development</span>
-                )}
-              </small>
+            <small>Experiment console</small>
             </div>
           </a>
           <button
