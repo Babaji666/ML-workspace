@@ -191,6 +191,11 @@ kbd {
   padding: 14px 18px;
   border-top: 1px solid var(--line);
 }
+.distribution-body .chart-select,
+.distribution-body .chart-select select {
+  min-width: 0;
+  max-width: 100%;
+}
 .chart-data p {
   margin: 8px 0;
   color: var(--muted);

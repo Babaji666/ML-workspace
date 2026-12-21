@@ -6,11 +6,12 @@ import {
   quantity,
 } from "./dataset-quality";
 import { ChartPanel } from "./charts/ChartPanel";
-import { lazy, useEffect, useRef, useState } from "react";
+import { lazy, useEffect, useMemo, useRef, useState } from "react";
 import {
   ErrorBox,
   Icon,
   needsReview,
+  Pager,
   useData,
   type Column,
   type Dataset,
@@ -18,6 +19,7 @@ import {
 } from "./shared";
 
 const Distribution = lazy(() => import("./charts/Distribution"));
+const COLUMN_PAGE_SIZE = 50;
 
 type Filter = "all" | "flagged" | "missing" | "nonfinite" | "constant";
 
@@ -38,13 +40,32 @@ function matchesFilter(column: Column, filter: Filter) {
 
 function ColumnTable({ profile, id }: { profile: Profile; id: string }) {
   const [showDistribution, setShowDistribution] = useState(false);
-  const numeric = Object.entries(profile.columns)
-    .filter(([, v]) => v.type === "numeric")
-    .map(([key]) => key);
+  const columns = useMemo(() => Object.entries(profile.columns), [profile]);
+  const numeric = useMemo(
+    () => columns.filter(([, v]) => v.type === "numeric").map(([key]) => key),
+    [columns],
+  );
   const [filter, setFilter] = useState<Filter>("all");
-  const columns = Object.entries(profile.columns);
-  const flagged = columns.filter(([, col]) => needsReview(col));
-  const visible = columns.filter(([, col]) => matchesFilter(col, filter));
+  const [query, setQuery] = useState("");
+  const [offset, setOffset] = useState(0);
+  const flagged = useMemo(
+    () => columns.filter(([, col]) => needsReview(col)).length,
+    [columns],
+  );
+  const matching = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return columns.filter(
+      ([name, col]) =>
+        matchesFilter(col, filter) &&
+        (!term || name.toLowerCase().includes(term)),
+    );
+  }, [columns, filter, query]);
+  const pageOffset = Math.min(
+    offset,
+    Math.floor(Math.max(0, matching.length - 1) / COLUMN_PAGE_SIZE) *
+      COLUMN_PAGE_SIZE,
+  );
+  const visible = matching.slice(pageOffset, pageOffset + COLUMN_PAGE_SIZE);
   const stats = profile.summary;
   const scroll = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
@@ -74,14 +95,14 @@ function ColumnTable({ profile, id }: { profile: Profile; id: string }) {
         ))}
       </div>
       <section
-        className={"notice " + (flagged.length ? "warning" : "good")}
+        className={"notice " + (flagged ? "warning" : "good")}
         aria-label="Quality findings"
       >
-        <Icon name={flagged.length ? "alert" : "done"} />
+        <Icon name={flagged ? "alert" : "done"} />
         <div>
           <strong>
-            {flagged.length
-              ? `Review ${flagged.length} of ${quantity(columns.length, "column")}`
+            {flagged
+              ? `Review ${flagged} of ${quantity(columns.length, "column")}`
               : "No flags in the column checks"}
           </strong>
           {stats.missing_cells > 0 && (
@@ -109,7 +130,7 @@ function ColumnTable({ profile, id }: { profile: Profile; id: string }) {
               Check whether those features can distinguish training examples.
             </p>
           )}
-          {!flagged.length && (
+          {!flagged && (
             <p>
               Each column has multiple observed values. No blanks, NaN or
               infinity were found. Label leakage and distribution drift require
@@ -137,26 +158,55 @@ function ColumnTable({ profile, id }: { profile: Profile; id: string }) {
           )}
         </section>
       )}
-      <section className="panel column-panel">
+      <section
+        className="panel column-panel"
+        aria-labelledby="column-profile-heading"
+      >
         <div className="panel-head">
-          <h2>Column profile</h2>
+          <h2 id="column-profile-heading">Column profile</h2>
+          {columns.length > COLUMN_PAGE_SIZE && (
+            <label className="searchbox">
+              <Icon name="search" />
+              <input
+                type="search"
+                aria-label="Find columns"
+                placeholder="Find columns"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setOffset(0);
+                }}
+              />
+            </label>
+          )}
           <label className="select-wrap">
             <Icon name="filter" size={15} />
             <select
               aria-label="Filter columns"
               value={filter}
-              onChange={(e) => setFilter(e.target.value as Filter)}
+              onChange={(e) => {
+                setFilter(e.target.value as Filter);
+                setOffset(0);
+              }}
             >
               <option value="all">
                 All ({quantity(columns.length, "column")})
               </option>
-              <option value="flagged">Needs review ({flagged.length})</option>
+              <option value="flagged">Needs review ({flagged})</option>
               <option value="missing">With blanks</option>
               <option value="nonfinite">With NaN or infinity</option>
               <option value="constant">Constant values</option>
             </select>
           </label>
         </div>
+        {columns.length > COLUMN_PAGE_SIZE && (
+          <Pager
+            offset={pageOffset}
+            total={matching.length}
+            limit={COLUMN_PAGE_SIZE}
+            onChange={setOffset}
+          />
+        )}
         {overflow && (
           <p className="scroll-hint muted" id="column-scroll-hint">
             Scroll sideways or use the left and right arrow keys to see all

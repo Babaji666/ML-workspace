@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import type { ChartConfiguration } from "chart.js";
 import { Figure, seriesColors } from "./Figure";
 import { useRecord, Notice, shortId } from "../runs/presentation";
+import { Pager } from "../shared";
 
 type Histogram = {
   column: string;
@@ -139,6 +140,18 @@ export default function Distribution({
 }) {
   const [selected, setSelected] = useState(columns[0]),
     [bins, setBins] = useState("12");
+  const [query, setQuery] = useState("");
+  const [offset, setOffset] = useState(0);
+  const bounded = columns.length > 50;
+  // Reserve one option for the current column when it falls outside this page.
+  const limit = 49;
+  const matches = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return term
+      ? columns.filter((name) => name.toLowerCase().includes(term))
+      : columns;
+  }, [columns, query]);
+  const options = bounded ? matches.slice(offset, offset + limit) : matches;
   const path =
     "/dataset-versions/" +
     encodeURIComponent(id) +
@@ -147,15 +160,43 @@ export default function Distribution({
   const source = useRecord<Histogram>(path);
   return (
     <div className="distribution-body">
+      {bounded && (
+        <div className="plot-tools">
+          <label className="searchbox">
+            <input
+              type="search"
+              aria-label="Find numeric columns"
+              placeholder="Find numeric columns"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setOffset(0);
+              }}
+            />
+          </label>
+          <Pager
+            offset={offset}
+            total={matches.length}
+            limit={limit}
+            onChange={setOffset}
+          />
+        </div>
+      )}
       <div className="plot-tools">
         <label className="chart-select">
           Column{" "}
           <select
+            aria-label="Column"
             value={selected}
             onChange={(e) => setSelected(e.target.value)}
           >
-            {columns.map((k) => (
-              <option key={k}>{k}</option>
+            {!options.includes(selected) && (
+              <option value={selected}>{selected}</option>
+            )}
+            {options.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
             ))}
           </select>
         </label>
