@@ -2784,3 +2784,45 @@ No engine startup or container execution occurred in this checkpoint.
 [Launch, evidence and rollback](owner-review.md#objective-1-checkpoint--2026-12-21).
 Verified e685567 at 8010 with repeated shortcut reuse, disposable shutdown
 and C4 rollback. Development only. Await review before Objective 2.
+
+## Objective 2 — trusted local Laboratory, 2026-12-21
+
+Owner-approved connected Windows development profile. See
+[Laboratory usage and trust boundaries](llm-laboratory.md) and
+[managed rollback](owner-review.md). Implementation c95e703, corrected
+history fc5b881, desktop pin c191fb7. The wheel from
+fc5b881ff61a29cbfb61265859ad35182bc6a8c2 has SHA-256
+259833ade2bf96b129c67dba5e934a25dcef5286d970f84f388384622cf4a48e.
+All 73 package members matched. The dashboard entry measured 114.24 kB gzip.
+66 focused Python and 3 installed browser tests passed. The 19 launcher
+tests passed again after pinning. TypeScript, scoped Ruff and build passed.
+
+Three installed Qwen CPU responses completed in 3.503, 3.866 and 3.455 s
+from browser submission through UI completion. First case text took
+906, 906 and 891 ms inside the service. Generation rates were 75.93, 74.70
+and 71.59 tokens/s. The model answered simple arithmetic and color questions
+incorrectly. Cancellation took 164 ms during output and 892 ms at startup
+through UI completion. Confirmed partial evidence, concurrent refusal,
+owned server interruption, journal recovery, five exact record round trips
+and two ordered results after restart. One interrupted run showed 657170432
+bytes peak job commit at the first sampled text frame. No sustained benchmark.
+Schema 5, healthy storage and four owner table fingerprints matched after
+locked backup, two-slot rehearsal and shortcut reuse. Inference tests used
+only disposable records.
+
+Local evidence under .cache/obj2 includes red-ui.txt, browser3.txt, final.txt,
+final.json, recovery.txt, compare.txt, pw.txt, suite.txt and backup-final.
+The initial browser selectors and installed fixture server configuration
+needed correction. The first rehearsal directory failed the runtime lookup
+and rolled back. The corrected sibling directory passed. The final snapshot
+check used an absolute database path after a relative-path invocation failed.
+
+Self-review 8.10 to 8.65/10, 100/100 weight sampled. Function, architecture,
+compatibility and documentation 9 for the bounded installed workflow,
+reuse, rollback and evidence. Science, security and performance 8 for
+limited answer quality, software trust and small samples. Reliability
+and testing 7 to 9 following crash recovery and installed replay. UX
+6 to 9 after reproducing misleading cancellation labels and verifying
+the evidence-based outcome. Wider hardware, extended loads and human
+accessibility review remain unmeasured. S9-001 and S9-002 remain open.
+Await owner review before synchronization or further development.
