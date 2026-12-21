@@ -97,7 +97,7 @@ svg {
   width: 224px;
   background: var(--neutral-1d);
   color: var(--neutral-e8);
-  padding: 30px 15px 18px;
+  padding: 12px 15px 10px;
   display: flex;
   flex-direction: column;
   z-index: 30;
@@ -110,6 +110,11 @@ svg {
 .sidebar :focus-visible {
   outline-offset: -3px;
 }
+.sidebar-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
 .brand {
   display: flex;
   align-items: center;
@@ -119,6 +124,8 @@ svg {
   font-size: 19px;
   font-weight: 750;
   letter-spacing: -0.065em;
+  min-width: 0;
+  flex: 1;
 }
 .brand small {
   display: block;
@@ -130,6 +137,7 @@ svg {
 }
 .brand-badge {
   display: grid;
+  flex-shrink: 0;
   grid-template-columns: repeat(3, 4px);
   gap: 3px;
   align-content: center;
@@ -164,19 +172,19 @@ svg {
   text-transform: uppercase;
   color: var(--neutral-a7);
   font-weight: 740;
-  margin: 48px 12px 10px;
+  margin: 16px 12px 4px;
 }
 .secondary-group {
-  margin-top: 34px;
+  margin-top: 13px;
 }
 .nav-link {
   color: var(--palette-c9cad9);
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 42px;
-  padding: 0 13px;
-  margin: 3px 0;
+  min-height: 36px;
+  padding: 4px 13px;
+  margin: 2px 0;
   font-weight: 530;
   border-radius: var(--radius-md);
   transition:
@@ -201,7 +209,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 19px 8px 0;
+  padding: 8px 8px 0;
 }
 .local-icon {
   width: 35px;

@@ -269,3 +269,28 @@ test("late record results keep the keyboard selection on the same destination", 
   await field.press("Enter");
   await expect(page).toHaveURL(/#\/datasets\?version=selected-version$/);
 });
+
+test("desktop sidebar fits nine destinations and keeps the rail toggle focused", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1536, height: 840 });
+  await page.goto("/#/runs");
+  const sidebar = page.getByRole("complementary", {
+    name: "Workspace sidebar",
+  });
+  await expect(sidebar.getByText("API connected")).toBeVisible();
+  const links = sidebar.locator("nav > a");
+  await expect(links).toHaveCount(9);
+  expect(
+    await sidebar.evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(1);
+  const collapse = sidebar.getByRole("button", { name: "Collapse sidebar" });
+  await collapse.focus();
+  await page.keyboard.press("Enter");
+  const expand = sidebar.getByRole("button", { name: "Expand sidebar" });
+  await expect(expand).toBeFocused();
+  await expect(links.first()).toHaveAttribute("aria-current", "page");
+  await expect(links.last()).toHaveAttribute("title", "Workspace Intelligence");
+  await page.keyboard.press("Enter");
+  await expect(collapse).toBeFocused();
+});

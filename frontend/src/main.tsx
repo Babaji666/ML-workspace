@@ -267,18 +267,38 @@ function Dashboard() {
         id="dashboard-nav"
         onKeyDown={mobile ? wrapFocus : undefined}
       >
-        <a className="brand" href="#/runs" title="ML Workspace">
-          <Brand />
-          <div>
-            ML Workspace
-            <small className="brand-subtitle">
-              Experiment console{" "}
-              {buildInformation.data?.designation === "development" && (
-                <span className="build-designation">Development</span>
-              )}
-            </small>
-          </div>
-        </a>
+        <div className="sidebar-header">
+          <a className="brand" href="#/runs" title="ML Workspace">
+            <Brand />
+            <div>
+              ML Workspace
+              <small className="brand-subtitle">
+                Experiment console{" "}
+                {buildInformation.data?.designation === "development" && (
+                  <span className="build-designation">Development</span>
+                )}
+              </small>
+            </div>
+          </a>
+          <button
+            className="icon-button desktop-menu"
+            aria-label={
+              preferences.collapsed ? "Expand sidebar" : "Collapse sidebar"
+            }
+            title={
+              preferences.collapsed ? "Expand sidebar" : "Collapse sidebar"
+            }
+            aria-controls="dashboard-nav"
+            aria-expanded={!preferences.collapsed}
+            onClick={preferences.toggleSidebar}
+          >
+            {preferences.collapsed ? (
+              <PanelLeftOpen size={17} />
+            ) : (
+              <PanelLeftClose size={17} />
+            )}
+          </button>
+        </div>
         {mobile && (
           <button
             className="mobile-nav-close"
@@ -372,24 +392,6 @@ function Dashboard() {
               onClick={() => setMobile(!mobile)}
             >
               <Icon name="menu" />
-            </button>
-            <button
-              className="icon-button desktop-menu"
-              aria-label={
-                preferences.collapsed ? "Expand sidebar" : "Collapse sidebar"
-              }
-              title={
-                preferences.collapsed ? "Expand sidebar" : "Collapse sidebar"
-              }
-              aria-controls="dashboard-nav"
-              aria-expanded={!preferences.collapsed}
-              onClick={preferences.toggleSidebar}
-            >
-              {preferences.collapsed ? (
-                <PanelLeftOpen size={17} />
-              ) : (
-                <PanelLeftClose size={17} />
-              )}
             </button>
             <span className="crumb-root">
               <Icon name="grid" size={15} /> Workspace
