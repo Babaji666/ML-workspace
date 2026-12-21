@@ -2713,3 +2713,11 @@ and latency failures. Keep production profiling inline, with existing release
 and runtime gates. The proposed next batch is a time-boxed browser rendering
 correction for S7-022, subject to approval. Full-profile transfer and broader
 Dataset Inspector qualification remain open.
+
+## S7-022 bounded Dataset Inspector browser checkpoint
+
+[Installed evidence](performance/s7-022-browser-rendering.md). Application
+af45c108 limits rendered table and numeric choices to 50 each with exact
+snapshot and column selection. Seven focused Chromium and 13 Python passes
+across applicable fixtures. Full-profile transfer remains open. No backend,
+schema, owner or activation changes.
