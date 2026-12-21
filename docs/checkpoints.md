@@ -2721,3 +2721,12 @@ af45c108 limits rendered table and numeric choices to 50 each with exact
 snapshot and column selection. Seven focused Chromium and 13 Python passes
 across applicable fixtures. Full-profile transfer remains open. No backend,
 schema, owner or activation changes.
+
+## Studio-to-analysis saved job handoff
+
+[Installed checkpoint](studio-analysis-handoff.md). Failed and cancelled
+Studio shortcuts lead to exact saved diagnostics. Narrow Back focus verified
+after closing the drawer. Source 46752ac. 38 Python passes, 14 of 16 installed
+Chromium checks passed, and five additional narrow Back repeats passed.
+Two adjacent palette failures reproduced on the prior wheel. Keep current
+release and runtime gates. Recommend Stage 10D reviewer coordination next.
