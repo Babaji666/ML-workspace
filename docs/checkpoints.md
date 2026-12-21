@@ -2826,3 +2826,23 @@ and testing 7 to 9 following crash recovery and installed replay. UX
 the evidence-based outcome. Wider hardware, extended loads and human
 accessibility review remain unmeasured. S9-001 and S9-002 remain open.
 Await owner review before synchronization or further development.
+
+## Compact dashboard sidebar
+
+The installed candidate at e1129b0 reduces sidebar spacing and moves the
+desktop toggle into the sidebar header. The mobile opener remains in the
+main header. At 1536 × 840 CSS pixels the sidebar fit without scrolling,
+compared with 44 px of overflow on the previous build. Checks at 1024 and
+801 px desktop widths, 390 px mobile width and 200% CSS zoom preserved
+access to the final link. Three focused Playwright and 19 launcher tests
+passed. The exploratory wider browser filter also selected two tests
+requiring seeded run artifacts. Those failed on the empty workspace and
+were excluded from the focused rerun. Native Chrome zoom and the owner's
+usual window are pending visual review.
+
+Frontend entry 114.25 kB gzip. All 73 wheel members matched.
+Wheel SHA-256 8d53ca340c2cb4c11929f025ec9d36fd0021e4c31e2babbf9ff4a942ffb0d5d0.
+Owner backup, disposable rehearsal and matching workspace identities
+verified. The existing shortcut reused the refreshed port 8010 listener
+and the Objective 2 Laboratory remained available. Previous wheel and
+frozen references retained. Local evidence under .cache/sidebar.
