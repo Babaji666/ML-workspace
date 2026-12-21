@@ -568,6 +568,28 @@ kbd {
   border-color: var(--line);
 }
 @media (min-width: 801px) {
+  .sidebar-header {
+    align-items: center;
+  }
+  .sidebar-header .brand {
+    gap: 6px;
+    padding-inline: 0;
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .sidebar-header .brand > div {
+    white-space: nowrap;
+  }
+  .sidebar-header .brand-badge {
+    width: 28px;
+    height: 30px;
+  }
+  .sidebar-header .desktop-menu {
+    align-self: flex-start;
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
+  }
   .sidebar-collapsed .sidebar {
     width: 70px;
     padding-left: 8px;
@@ -597,6 +619,11 @@ kbd {
   }
   .sidebar-collapsed .sidebar nav {
     margin-top: 10px;
+  }
+}
+@media (801px <= width <= 1250px) {
+  .sidebar:not(.mobile-open) {
+    padding-inline: 10px;
   }
 }
 @media (max-width: 1150px) {

@@ -293,4 +293,19 @@ test("desktop sidebar fits nine destinations and keeps the rail toggle focused",
   await expect(links.last()).toHaveAttribute("title", "Workspace Intelligence");
   await page.keyboard.press("Enter");
   await expect(collapse).toBeFocused();
+  for (const width of [1536, 801]) {
+    await page.setViewportSize({ width, height: 840 });
+    const brand = sidebar.locator(".brand > div");
+    const title = await brand.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNode(element.firstChild!);
+      const bounds = element.getBoundingClientRect();
+      const lines = [...range.getClientRects()];
+      return {
+        lines: lines.length,
+        fits: lines.every((line) => line.right <= bounds.right + 1),
+      };
+    });
+    expect(title).toEqual({ lines: 1, fits: true });
+  }
 });
