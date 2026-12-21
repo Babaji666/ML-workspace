@@ -8,6 +8,19 @@ measurements and acceptance thresholds remain in the original records.
 Status reflects scoped source and checkpoint evidence, not live owner
 acceptance or fresh qualification of every row.
 
+### Studio and Results Usability follow-up, 2026-12-21
+
+Installed candidate `e685567` extends UX-002 with compact Explorer numbers
+and keyboard disclosure of rounded values. UX-016 now names the feature
+and data row for new numeric validation errors. UX-018 remains partial.
+Snapshot profiles exclude known incompatible inputs and flag impossible
+targets. Exact class frequencies still require the training validator.
+UX-031 and UX-033 retain explicit roles, selection order and the cap.
+S8-002 covers the saved-status correction. UX-017, S7-009 and S8-001
+remain partial after in-place Studio validation rows and the Playground
+return link. No additional inference eligibility follows from a saved
+prediction. See [verification and limits](studio-results-usability.md).
+
 Sources are the ignored master plan and independent audit register under
 .cache/audit-review, the original AUDIT.md, [issue register](ISSUES.md),
 [checkpoints](checkpoints.md) and [runtime freeze](runtime-freeze.md).
