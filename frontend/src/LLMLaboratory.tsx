@@ -817,7 +817,14 @@ export function LLMLaboratory() {
                 {result.started_at
                   ? new Date(result.started_at).toLocaleString()
                   : result.id.slice(0, 8)}{" "}
-                · {result.state.replaceAll("_", " ")}
+                ·{" "}
+                {(
+                  chosen.find((item) => item.id === result.id)?.evidence
+                    ?.state ??
+                  (result.state === "failed"
+                    ? "incomplete · open for outcome"
+                    : result.state)
+                ).replaceAll("_", " ")}
               </button>
             </li>
           ))}

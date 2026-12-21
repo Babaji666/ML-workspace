@@ -74,3 +74,26 @@ test("Laboratory stays navigable when its code fails to load", async ({
     page.getByRole("heading", { name: "Experiment explorer" }),
   ).toBeVisible();
 });
+
+test("Laboratory distinguishes cancelled evidence from generic failed runs", async ({
+  page,
+}) => {
+  const record = {
+    id: "a".repeat(32),
+    state: "failed",
+    configuration: { model: "fixture" },
+  };
+  await page.route("**/lab/experiments?*", (route) =>
+    route.fulfill({ json: { items: [record], has_more: false } }),
+  );
+  await page.route("**/lab/experiments/" + record.id, (route) =>
+    route.fulfill({
+      json: { ...record, evidence: { state: "cancelled", cases: [] } },
+    }),
+  );
+  await page.goto("/#/lab");
+  const item = page.locator(".lab-history button");
+  await expect(item).toContainText("incomplete");
+  await item.click();
+  await expect(item).toContainText("cancelled");
+});
