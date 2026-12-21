@@ -2730,3 +2730,36 @@ after closing the drawer. Source 46752ac. 38 Python passes, 14 of 16 installed
 Chromium checks passed, and five additional narrow Back repeats passed.
 Two adjacent palette failures reproduced on the prior wheel. Keep current
 release and runtime gates. Recommend Stage 10D reviewer coordination next.
+
+## Stage 10D reviewer readiness
+
+[Reviewer instructions](c1/stage10d-reviewer-readiness.md) and
+[scoring worksheet](c1/stage10d-scoring-worksheet.md). Clean model-free
+wheel from 19062fb, SHA-256
+c643b3f66dbf2716c5a4d4ad4aae57659456e14d082583f286fa1a22f4a7566f.
+All 71 package members match committed source and installation. Served bytes
+and schema 5 verified. 26 focused Python checks passed, one training case
+excluded, one existing TestClient warning. Separate development rehearsal
+verified authorized reopening, denied-source audit and refusal to overwrite
+the original capture. Trial workspaces cleaned. The sdist omits the two
+helper scripts, so the issued reviewer kit supplies a verified helper archive
+from the same source with the capture adapter and exact environment manifest.
+
+Download the local kit from .cache/stage10d-readiness/stage10d-reviewer-kit.zip
+with SHA-256 2afc98e89a7e0447bed73601288d68cc6db9b4867b99193fcf06c7739c54ab93.
+No independent holdout material was collected, accessed or scored. AUD-010
+remains blocked on reviewer freeze and separate scoring approval. Keep
+historical 0/3 explanations and 1/4 lexical complete sets. No runtime,
+production, schema or release changes.
+
+Scoped self-review 8.22 to 8.94/10 over 90/90 applicable rubric weight.
+Functional 8→9, science 9→9, security 8→9, recovery 8→9, testing 8→9,
+maintainability 9→9, compatibility 8→8 and documentation 7→9. Independent
+scoring and independent installation remain unverified. Performance and
+UI were outside this readiness checkpoint. The helper archive and the
+exclusive capture output were checked from the actual reviewer procedure.
+
+[Earlier CPU LoRA proposal](stage11b-early-cpu-proposal.md) is available
+for separate review. The next engineering decision is a read-only decision
+packet for a tightly bounded disposable 11B trial. Current roadmap order,
+containment, reciprocal admission and recovery gates remain in force.
