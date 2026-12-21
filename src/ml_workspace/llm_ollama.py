@@ -35,6 +35,18 @@ OFFLINE_PROFILE = {
 }
 
 
+TRUSTED_PROFILE = {
+    "executable_sha256": OFFLINE_PROFILE["executable_sha256"],
+    "models": {
+        "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67": {
+            "name": "qwen2.5:0.5b",
+            "template_token_upper_bound": 1024,
+            "quantization": "Q4_K_M",
+        }
+    },
+}
+
+
 def sha256(path):
     with path.open("rb") as source:
         return hashlib.file_digest(source, "sha256").hexdigest()
@@ -81,6 +93,23 @@ class Ollama:
             and self.profile["models"] == QUALIFIED_MODELS
         )
 
+        self.trusted = False
+        if (
+            not self.qualification_only
+            and os.name == "nt"
+            and self.executable
+            and os.getenv("MLW_TRUSTED_OLLAMA") == "1"
+            and not os.getenv("MLW_OFFLINE_LAB")
+            and not os.getenv(PROFILE)
+        ):
+            try:
+                self.trusted = sha256(self.executable) == TRUSTED_PROFILE["executable_sha256"]
+            except OSError:
+                return
+            if self.trusted:
+                self.profile = TRUSTED_PROFILE
+                self.available = True
+
     def discover(self):
         root = self.models_root / "manifests" / "registry.ollama.ai" / "library"
         if not root.is_dir():
@@ -106,21 +135,19 @@ class Ollama:
                 if not all(self.has_local_blob(layer) for layer in [manifest["config"], *layers]):
                     continue
                 digest = self.manifest_identity(path, manifest)
+                name = path.parent.name + ":" + path.name
+                profile = OFFLINE_PROFILE if self.offline_enabled else self.profile
+                eligible = None
+                if self.offline_enabled or self.available:
+                    eligible = profile["models"].get(digest)
+                    if eligible and eligible.get("name", name) != name:
+                        eligible = None
                 result.append(
                     {
-                        "name": path.parent.name + ":" + path.name,
+                        "name": name,
                         "digest": digest,
-                        **(
-                            {"quantization": OFFLINE_PROFILE["models"][digest]["quantization"]}
-                            if self.offline_enabled and digest in OFFLINE_PROFILE["models"]
-                            else {}
-                        ),
-                        "qualified": (
-                            self.offline_enabled
-                            and digest in OFFLINE_PROFILE["models"]
-                            or self.available
-                            and digest in self.profile.get("models", {})
-                        ),
+                        **({"quantization": eligible["quantization"]} if eligible else {}),
+                        "qualified": bool(eligible),
                     }
                 )
             except (OSError, ValueError, KeyError, TypeError):
@@ -160,15 +187,15 @@ class Ollama:
         profile = OFFLINE_PROFILE if offline else self.profile
         enabled = self.offline_enabled if offline else self.available
         if not enabled or sha256(self.executable) != profile.get("executable_sha256"):
-            raise RuntimeError("A matching offline runtime qualification is required.")
+            raise RuntimeError("The local runtime failed identity verification.")
         qualified = profile.get("models", {}).get(request.digest)
-        if not isinstance(qualified, dict):
+        if not isinstance(qualified, dict) or qualified.get("name", request.model) != request.model:
             raise RuntimeError("Model context handling has no matching qualification.")
         if not any(
             m["name"] == request.model and m["digest"] == request.digest for m in self.discover()
         ):
             raise RuntimeError("Selected model identity is no longer installed.")
-        if offline:
+        if offline or self.trusted:
             self.verify_model_files(request)
         if verify_launch is not None:
             verify_launch()
@@ -208,13 +235,21 @@ class Ollama:
             environment = {
                 key: value
                 for key, value in os.environ.items()
-                if not key.upper().startswith("OLLAMA_")
-                and key.upper() not in {"HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"}
+                if key.upper()
+                in {"SYSTEMROOT", "WINDIR", "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS"}
             }
             environment.update(
                 {
                     "USERPROFILE": scratch,
                     "HOME": scratch,
+                    "TEMP": scratch,
+                    "TMP": scratch,
+                    "PATH": os.pathsep.join(
+                        [
+                            str(self.executable.parent),
+                            str(Path(os.environ["SystemRoot"]) / "System32"),
+                        ]
+                    ),
                     "OLLAMA_MODELS": str(self.models_root),
                     "OLLAMA_NO_CLOUD": "1",
                     "OLLAMA_NOPRUNE": "1",
@@ -298,6 +333,11 @@ class Session:
             version != VERSION
             or model is None
             or model["digest"] != self.request.digest
+            or (
+                self.qualified.get("name")
+                and model.get("details", {}).get("quantization_level")
+                != self.qualified["quantization"]
+            )
             or model.get("remote_host")
             or model.get("remote_model")
         ):

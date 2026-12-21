@@ -423,9 +423,11 @@ export function LLMLaboratory() {
       <section className="lab-status" aria-label="Generation readiness">
         <div role="status">
           <strong>
-            {canGenerate
-              ? "Ready to request generation"
-              : "Generation unavailable"}
+            {busy
+              ? "Generation in progress"
+              : canGenerate
+                ? "Ready to request generation"
+                : "Generation unavailable"}
           </strong>
           <p>
             Model discovery:{" "}
@@ -441,7 +443,7 @@ export function LLMLaboratory() {
             {offline
               ? "Offline verification required"
               : models?.enabled
-                ? "Reported available"
+                ? "Trusted local Ollama"
                 : models
                   ? "Unavailable"
                   : "Unknown"}
@@ -451,7 +453,9 @@ export function LLMLaboratory() {
             Selected model qualification:{" "}
             {model
               ? model.qualified
-                ? "Offline profile qualified"
+                ? offline
+                  ? "Offline profile qualified"
+                  : "Trusted local profile"
                 : "Unqualified"
               : "No model selected"}
             .
@@ -464,6 +468,12 @@ export function LLMLaboratory() {
             .
           </p>
           {offline && <p>{offlineState}</p>}
+          {models?.enabled && !offline && (
+            <p>
+              Prompts and responses are saved in this workspace. Cloud features
+              are disabled. Closing this page keeps generation running.
+            </p>
+          )}
         </div>
         {offline && (
           <>
@@ -525,7 +535,11 @@ export function LLMLaboratory() {
             <div className="lab-model">
               <p>
                 {model.quantization ?? "Quantization unavailable"} ·{" "}
-                {model.qualified ? "Offline probe qualified" : "Unqualified"}
+                {model.qualified
+                  ? offline
+                    ? "Offline probe qualified"
+                    : "Trusted local"
+                  : "Unqualified"}
               </p>
               <details>
                 <summary>Model identity and digest</summary>

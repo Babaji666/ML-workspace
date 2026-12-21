@@ -251,3 +251,61 @@ def test_ollama_checks_embedded_registry_manifest_identity(tmp_path):
     assert adapter.discover()[0]["digest"] == origin["digest"][7:]
     manifest.write_bytes(encode(source | {"layers": [weights | {"mediaType": "other"}, origin]}))
     assert adapter.discover() == []
+
+
+def test_trusted_local_requires_opt_in_and_exact_runtime(monkeypatch, tmp_path):
+    import hashlib
+
+    from ml_workspace import llm_ollama as adapter
+
+    executable = tmp_path / "ollama.exe"
+    executable.write_bytes(b"fixture")
+    monkeypatch.setattr(adapter.shutil, "which", lambda name: str(executable))
+    monkeypatch.setenv("OLLAMA_MODELS", str(tmp_path))
+    for key in ("MLW_TRUSTED_OLLAMA", "MLW_OFFLINE_LAB", adapter.PROFILE):
+        monkeypatch.delenv(key, raising=False)
+    if adapter.os.name != "nt":
+        pytest.skip("Windows managed runtime")
+    assert not adapter.Ollama().available
+    monkeypatch.setenv("MLW_TRUSTED_OLLAMA", "1")
+    assert not adapter.Ollama().available
+    monkeypatch.setitem(
+        adapter.TRUSTED_PROFILE, "executable_sha256", hashlib.sha256(b"fixture").hexdigest()
+    )
+    assert adapter.Ollama().available
+    monkeypatch.setenv("MLW_OFFLINE_LAB", "1")
+    assert not adapter.Ollama().available
+
+
+def test_trusted_rechecks_identity_before_launch(tmp_path, monkeypatch):
+    import hashlib
+    import threading
+
+    from ml_workspace import llm_ollama as adapter
+    from ml_workspace.llm_contracts import GenerateRequest
+
+    runtime = adapter.Ollama()
+    runtime.executable = tmp_path / "ollama.exe"
+    runtime.executable.write_bytes(b"fixture")
+    runtime.trusted = runtime.available = True
+    runtime.profile = adapter.TRUSTED_PROFILE | {
+        "executable_sha256": hashlib.sha256(b"fixture").hexdigest()
+    }
+    digest = next(iter(runtime.profile["models"]))
+    request = GenerateRequest(model="qwen2.5:0.5b", digest=digest, prompt="test")
+    monkeypatch.setattr(runtime, "discover", lambda: [{"name": request.model, "digest": digest}])
+    monkeypatch.setattr(runtime, "start_server", lambda *a, **k: pytest.fail("unexpected launch"))
+    runtime.models_root = tmp_path
+
+    def attempt():
+        with runtime.open(request.operation_id.hex, request, threading.Event()):
+            pytest.fail("unexpected session")
+
+    with pytest.raises(FileNotFoundError):
+        attempt()
+    request = request.model_copy(update={"model": "alias:latest"})
+    with pytest.raises(RuntimeError, match="context"):
+        attempt()
+    runtime.executable.write_bytes(b"modified")
+    with pytest.raises(RuntimeError, match="identity"):
+        attempt()
