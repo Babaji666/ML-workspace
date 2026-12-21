@@ -24,6 +24,7 @@ WORKSPACE_FILES = ("workspace.json", "metadata.sqlite3", "blobs")
 TOKEN = re.compile(r"[0-9a-f]{32}")
 WAIT_SECONDS = 30
 SETTINGS = ("OLLAMA_MODELS", "MLW_OFFLINE_LAB", "MLW_OLLAMA_QUALIFICATION")
+TRUSTED = "MLW_TRUSTED_OLLAMA"
 
 
 def existing_workspace(path):
@@ -110,14 +111,20 @@ def launch_settings(model_store=None):
 
 
 def child_environment(settings):
-    if set(settings) != set(SETTINGS) or any(
+    if set(settings) - {TRUSTED} != set(SETTINGS) or any(
         value is not None and (not isinstance(value, str) or "\0" in value)
         for value in settings.values()
     ):
         raise ValueError("Invalid recorded launch environment.")
     if not settings["OLLAMA_MODELS"] or not Path(settings["OLLAMA_MODELS"]).is_absolute():
         raise ValueError("The recorded model directory must be absolute.")
-    environment = {key: value for key, value in os.environ.items() if key.upper() not in SETTINGS}
+    if TRUSTED in settings and (
+        settings[TRUSTED] != "1" or any(settings[key] for key in SETTINGS[1:])
+    ):
+        raise ValueError("Conflicting Laboratory profiles.")
+    environment = {
+        key: value for key, value in os.environ.items() if key.upper() not in (*SETTINGS, TRUSTED)
+    }
     environment.update({key: value for key, value in settings.items() if value is not None})
     return environment
 
@@ -310,17 +317,18 @@ def start(slot, review, port, settings=None):
 
 def development_identity(slot):
     inventory = slot / "verified-slot.json"
-    digest = "9067f3797ac0fd4b57b5ed08534ac69de176bae76fb02041d6335756a600ad68"
+    digest = "4d9f6def4fd5574000ce6aa2f161719ef684e509dd9111cb714618f0dcf947ae"
     if slot.resolve() != slot or hashlib.sha256(inventory.read_bytes()).hexdigest() != digest:
         raise ValueError("Unexpected development runtime inventory.")
     return slot_identity(slot)
 
 
 def open_development(review, port):
-    slot = review.parent / "studio-e685567" / "runtime"
+    slot = review.parent / "lab-fc5b881" / "runtime"
     expected = development_identity(slot)
     settings = launch_settings(Path.home() / ".ollama" / "models")
     settings.update(MLW_OFFLINE_LAB=None, MLW_OLLAMA_QUALIFICATION=None)
+    settings[TRUSTED] = "1"
     if listener(port) is None:
         start(slot, review, port, settings)
     marker = review / "active.json"
@@ -405,6 +413,9 @@ def serve(review, port, token):
                 server.should_exit = True
                 return
 
+    settings = launch_settings()
+    if os.getenv(TRUSTED) == "1":
+        settings[TRUSTED] = "1"
     record = json.dumps(
         {
             "pid": os.getpid(),
@@ -414,7 +425,7 @@ def serve(review, port, token):
             "workspace": str(workspace),
             "assets": expected["assets"],
             "identity": expected,
-            "environment": launch_settings(),
+            "environment": settings,
         }
     ).encode("utf-8")
     pending = review / ("launch-" + token + ".tmp")

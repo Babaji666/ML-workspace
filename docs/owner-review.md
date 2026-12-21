@@ -1,5 +1,16 @@
 # Persistent Stage 7 owner review
 
+## Current development shortcut — Objective 2
+
+The existing shortcut now selects `.cache/lab-fc5b881/runtime` on port 8010
+with the [trusted local profile](llm-laboratory.md). Keep its verified slot
+and the previous installation. For rollback, stop via
+`.\scripts\Start-OwnerReview.ps1 -Action Stop`, then run
+`.\scripts\Start-OwnerReview.ps1 -Action Start -Runtime .cache\studio-e685567\runtime`.
+Use the browser directly for the previous build. Stop it before using
+the shortcut again. This switches installed code and preserves current data.
+The records below document earlier builds.
+
 The review workspace is relative to the Stage 7 checkout at `.cache/owner-review/workspace`. It contains newly trained Wine logistic regression and decision-tree runs. It uses schema 5 and a separate loopback server on port 8010. No personal workspace was opened. Port 8000 had no listener during preflight. Stable main and the peeled rc6 tag resolved to `e2efaf9`.
 
 The original editable environment imports current RC6 source from the main checkout. Its installed distribution metadata remains `0.2.0rc3`, and its editable registration points to the main checkout. Editable source follows the checkout while distribution metadata changes at installation. The Stage 7 checkout has its own verified `.stage7-venv`, with Python 3.12.10 and development source corresponding to the accepted `ee2c1d3` application. Its installed distribution still reports `0.2.0rc6`. The existing environment was reused offline. The launch record includes the application source path, commit, interpreter and compiled asset SHA-256 values. Served asset hashes were checked against the checkout.

@@ -213,7 +213,7 @@ def test_managed_windows_server_avoids_proactor_reset_leak(tmp_path, monkeypatch
 @pytest.mark.parametrize("field", ["created", "identity", "workspace", "slot", "environment"])
 def test_desktop_rejects_unverified_listener_before_http(tmp_path, monkeypatch, field):
     switch = load_script()
-    slot = tmp_path / "studio-e685567" / "runtime"
+    slot = tmp_path / "lab-fc5b881" / "runtime"
     slot.mkdir(parents=True)
     (slot / "verified-slot.json").write_bytes(b"fixture")
     monkeypatch.setattr(switch, "development_identity", lambda path: {})
@@ -222,6 +222,7 @@ def test_desktop_rejects_unverified_listener_before_http(tmp_path, monkeypatch, 
     review = tmp_path / "review"
     settings = switch.launch_settings(Path.home() / ".ollama" / "models")
     settings.update(MLW_OFFLINE_LAB=None, MLW_OLLAMA_QUALIFICATION=None)
+    settings[switch.TRUSTED] = "1"
     record = dict(
         created=123,
         identity={},

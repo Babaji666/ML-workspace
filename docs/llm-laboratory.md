@@ -1,11 +1,38 @@
 # LLM Laboratory development candidate
 
+## Objective 2 — trusted local generation
+
+Open the development shortcut and choose LLM Laboratory, then select
+`qwen2.5:0.5b`. Enter an input prompt, optionally configure a system prompt,
+seed and generation settings, and choose **Run inference**. Use **Cancel
+generation** to stop. Closing the page detaches the observer. Open the
+experiment from history to resume observation or inspect saved results.
+Select two records for side-by-side review. The generic run status groups
+unsuccessful outcomes under FAILED. History labels these incomplete until
+the selected evidence supplies the exact outcome.
+
+The approved Windows development launcher opts into `MLW_TRUSTED_OLLAMA=1`
+for the pinned development wheel. A regular installation defaults to disabled.
+This profile trusts the verified Ollama 0.40.13 binary and approved Q4_K_M
+model. It checks executable and layer hashes before execution, filters the
+child environment, requires local-only startup confirmation and checks
+runtime identity and quantization. It allows ordinary internet connectivity.
+Cloud features are disabled by configuration. This relies on trusted software
+behavior and provides no OS-level egress guarantee. Keep prompts suitable
+for local persistence. Generated answers can contain factual errors.
+
+S9-001 and S9-002 retain their original scope and open status. The physical
+transition and enforced network isolation requirements apply to those
+historical profiles. The trusted profile retains the limits described below.
+
+## Historical restricted qualification
+
 The dashboard provides prompt configuration, an advisory pattern inspector,
 streaming output, experiment history, two-run comparison and reference-answer
 evaluation. **Qualification stopped on 2026-12-10.** All procedures below are
 historical evidence, with no further execution authorized. Offline model checks
 passed within their tested scope. Physical reconnection remains unresolved.
-Owner generation stays gated and the native online allowlist stays empty.
+The restricted native online allowlist stays empty.
 See the [stopping checkpoint](checkpoints.md#stage-9-stopping-checkpoint). No automatic model installation
 or downloads are part of the workflow.
 
