@@ -15,7 +15,7 @@ import {
   type Run as RunRow,
   type Page,
 } from "../shared";
-import type { RunRecord } from "./types";
+import type { RunNavigationContext, RunRecord } from "./types";
 import {
   Card,
   Copy,
@@ -614,7 +614,7 @@ const sections = [
 type RunActions = {
   tab: string | null;
   context: URLSearchParams;
-  onContext: (run: { id: string; model: string; experiment: string }) => void;
+  onContext: (run: RunNavigationContext) => void;
   artifactOffset: number;
   onCompare: (id: string) => void;
   onCreated: (id: string) => void;
@@ -639,6 +639,9 @@ function LoadedRun({
       id: run.id,
       model: labelModel(run, run.manifest),
       experiment: run.experiment_name,
+      studioEndedWithoutResult:
+        run.status === "FAILED" &&
+        Object.hasOwn(run.parameters, "studio.config.v1"),
     });
   }, [run, onContext]);
   const section =

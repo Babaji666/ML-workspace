@@ -20,6 +20,13 @@ export type ArtifactRegistration = {
   size_bytes: number;
 };
 
+export type RunNavigationContext = {
+  id: string;
+  model: string;
+  experiment: string;
+  studioEndedWithoutResult: boolean;
+};
+
 export type RunRecord = Omit<RunRow, "dataset_name" | "artifact_count"> & {
   dataset_version_id: string;
   dataset_version: {

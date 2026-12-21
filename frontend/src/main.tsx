@@ -19,6 +19,7 @@ import { Explorer } from "./Explorer";
 import { Comparison } from "./runs/Comparison";
 import { runTab, shortId } from "./runs/presentation";
 import { RunDetail } from "./runs/RunDetail";
+import type { RunNavigationContext } from "./runs/types";
 import WorkspaceActions from "./WorkspaceActions";
 import { ErrorBox, Icon, Overview, useData } from "./shared";
 import { PanelLeftClose, PanelLeftOpen, Moon, Sun } from "lucide-react";
@@ -58,11 +59,7 @@ function Brand() {
 }
 function Dashboard() {
   const preferences = useShellPreferences();
-  const [runContext, setRunContext] = useState<{
-    id: string;
-    model: string;
-    experiment: string;
-  }>();
+  const [runContext, setRunContext] = useState<RunNavigationContext>();
   const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -286,12 +283,20 @@ function Dashboard() {
                 {selected.experiment} · {shortId(selected.id)}
               </small>
               <div role="navigation" aria-label="Selected run analysis">
-                {[
-                  ["predictions", "Prediction Explorer"],
-                  ["playground", "Model Playground"],
-                  ["lineage", "Model lineage"],
-                  ["artifacts", "Artifacts"],
-                ].map(([tab, label]) => (
+                {(selected.studioEndedWithoutResult
+                  ? [
+                      ["logs", "Run logs"],
+                      ["configuration", "Configuration"],
+                      ["lineage", "Model lineage"],
+                      ["artifacts", "Artifacts"],
+                    ]
+                  : [
+                      ["predictions", "Prediction Explorer"],
+                      ["playground", "Model Playground"],
+                      ["lineage", "Model lineage"],
+                      ["artifacts", "Artifacts"],
+                    ]
+                ).map(([tab, label]) => (
                   <a
                     key={tab}
                     className="nav-link"
