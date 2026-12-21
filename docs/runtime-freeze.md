@@ -10,6 +10,15 @@ Keep the unchanged offline guard. Preserve the [LPAC decision](final-native-runt
 and its linked adverse data, including Python, Winsock, aggregate peaks and
 earlier short CPU failures.
 
+The [standing offline-first requirement](development-plan.md#standing-product-requirement--offline-first-operation)
+applies to normal product operation. The offline Docker procedure is temporary
+qualification. The successful Pass 1 preflight is recorded in
+[checkpoints](checkpoints.md#docker-qualification-pass-1-preflight). It
+establishes the observed precondition with the physical adapter disabled.
+Pass 2 remains unapproved and requires evidence that Desktop startup will
+not activate existing workloads. Preserve the earlier failed preflight and
+all existing runtime restrictions.
+
 ## Mandatory gates at freeze
 
 | Stage | State and remaining gates |

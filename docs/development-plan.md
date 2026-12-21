@@ -1,5 +1,25 @@
 # Development plan
 
+## Standing product requirement — Offline-first operation
+
+Core workflows must work without an internet connection after installation.
+Users must also be able to browse and use the internet normally while running
+supported local ML workflows. Tracking, dataset inspection, recorded analysis
+and supported local execution must remain usable in both conditions.
+
+External downloads and communication require explicit user authorization.
+State the destination and purpose before initiating an external action. An
+unavailable network or a declined action must leave independently supported
+local workflows usable.
+
+Restricted execution must ultimately enforce its approved boundaries around
+the process or container and any supporting broker while the host remains
+connected. Verify the applicable filesystem, egress, resource, admission and
+recovery controls before activation. The current offline Docker experiment
+is temporary qualification. It creates neither a normal operating requirement
+to disconnect the laptop nor a product dependency on Docker. Existing offline
+guards, refusals and capability-specific qualification gates remain in force.
+
 ## Stage 1 — Define the first release
 
 Status: initial planning baseline complete.

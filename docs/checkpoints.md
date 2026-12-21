@@ -2763,3 +2763,18 @@ exclusive capture output were checked from the actual reviewer procedure.
 for separate review. The next engineering decision is a read-only decision
 packet for a tightly bounded disposable 11B trial. Current roadmap order,
 containment, reciprocal admission and recovery gates remain in force.
+
+## Docker qualification Pass 1 preflight
+
+Verified pass from .cache/docker-qualification/pass1-20261221-063102Z-15364.
+From 06:31:02.060Z to 06:31:02.712Z on 2026-12-21 the selected physical
+Wi-Fi GUID 6e96c8a7-56cb-4f0d-85fb-8c6e52d19250 was disabled, the unchanged
+guard found zero default routes and zero connected hardware links, both WSL
+distributions and the Docker service were stopped, and no watched runtime
+process was present. Internal WSL virtual interface routes remained.
+preflight.json SHA-256 676b3c0ab4d5989b92836a408587ef1714a074581cfbd86ec6bdbE139f5db7c5.
+transcript.txt SHA-256 2f6893f9b6bfeb0237cc364a3691ff9767ec560f17030fa1c52d3d09323a3adb.
+Preserve the earlier retained-route rejection. Pass 1 establishes a point-in-time
+offline precondition only. Pass 2 inventory is proposed. Before starting
+Desktop, require applicable evidence of no existing auto-start workloads.
+No engine startup or container execution occurred in this checkpoint.
