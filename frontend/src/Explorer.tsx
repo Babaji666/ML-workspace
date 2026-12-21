@@ -14,7 +14,7 @@ import {
   useData,
 } from "./shared";
 import { RunTime, Relationship } from "./RunIdentity";
-import { MetricColumns, useColumns, metricValue } from "./MetricColumns";
+import { MetricColumns, useColumns, ExplorerMetric } from "./MetricColumns";
 import { LatestEvidence } from "./LatestEvidence";
 import { label } from "./runs/presentation";
 
@@ -402,7 +402,7 @@ export function Explorer({
                         {prefs.columns.map((k) => (
                           <td className="metric" key={k}>
                             {Object.hasOwn(run.metrics, k) ? (
-                              metricValue(run, k)
+                              <ExplorerMetric run={run} name={k} />
                             ) : (
                               <span aria-label="Not recorded" role="img">
                                 —

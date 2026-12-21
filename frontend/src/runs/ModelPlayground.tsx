@@ -740,7 +740,15 @@ export function ModelPlayground({
         />
       )}
       {data?.state === "unavailable" && (
-        <Notice text={unavailable[data.reason]} />
+        <>
+          <Notice text={unavailable[data.reason]} />
+          <a
+            className="rv-textlink"
+            href={"#/runs/" + encodeURIComponent(id) + "?tab=predictions"}
+          >
+            View recorded predictions
+          </a>
+        </>
       )}
       {data?.state === "available" &&
         (data.capabilities.output_kind !== "classification" ? (

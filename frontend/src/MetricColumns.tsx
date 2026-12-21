@@ -23,6 +23,56 @@ export function metricValue(
   }
 }
 
+export function ExplorerMetric({
+  run,
+  name,
+}: {
+  run: Pick<Run, "metrics" | "metric_units">;
+  name: string;
+}) {
+  const exact = metricValue(run, name);
+  if (!Object.hasOwn(run.metrics, name)) return <>—</>;
+  const value = run.metrics[name];
+  const raw = Object.is(value, -0) ? "-0" : String(value);
+  const unit = run.metric_units?.[name];
+  const unknown = unit !== "fraction" && unit !== "unitless";
+  const short =
+    unknown && raw.length > 8
+      ? value.toLocaleString("en-US", {
+          maximumSignificantDigits: 4,
+          notation:
+            Math.abs(value) < 0.0001 || Math.abs(value) >= 1000000
+              ? "scientific"
+              : "standard",
+          useGrouping: false,
+        })
+      : raw;
+  const display = unknown ? short : exact;
+  const label = unknown ? (
+    <>
+      {" "}
+      <small>(unit unrecorded)</small>
+    </>
+  ) : null;
+  if (display === raw)
+    return (
+      <>
+        <span className="metric-number">{display}</span>
+        {label}
+      </>
+    );
+  return (
+    <details className="metric-disclosure">
+      <summary>
+        <span className="metric-number">{display}</span>
+        {label}
+      </summary>
+      <span>Exact value </span>
+      <code>{raw}</code>
+    </details>
+  );
+}
+
 export function useColumns() {
   const workspace = useData<{
     preference_scope: string;

@@ -1212,11 +1212,23 @@ td {
 }
 .evidence-values {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: 10px;
   margin: 18px 0 13px;
 }
+.metric-number,
+.metric-disclosure code {
+  white-space: nowrap;
+}
+.metric-disclosure summary {
+  cursor: pointer;
+}
+.metric-disclosure {
+  overflow-x: auto;
+}
+.evidence-values .metric-number,
 .evidence-values b {
+  font-weight: 700;
   font-size: 23px;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;

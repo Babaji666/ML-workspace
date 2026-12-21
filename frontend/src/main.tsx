@@ -13,7 +13,6 @@ import {
   useState,
 } from "react";
 import { createRoot } from "react-dom/client";
-import { TrainingStudio } from "./TrainingStudio";
 import { ModelRegistry } from "./ModelRegistry";
 import { Catalog } from "./Catalog";
 import { Explorer } from "./Explorer";
@@ -31,6 +30,21 @@ import "./style.css";
 import "./workbench.css";
 import "./intelligence.css";
 
+const TrainingStudio = lazy(() =>
+  import("./TrainingStudio").then(
+    ({ TrainingStudio }) => ({
+      default: TrainingStudio,
+    }),
+    () => ({
+      default: () => (
+        <ErrorBox
+          message="Could not load Training Studio."
+          onRetry={() => location.reload()}
+        />
+      ),
+    }),
+  ),
+);
 const LLMLaboratory = lazy(() =>
   import("./LLMLaboratory").then(
     ({ LLMLaboratory }) => ({ default: LLMLaboratory }),
@@ -478,7 +492,9 @@ function Dashboard() {
               <LLMLaboratory />
             </Suspense>
           ) : section === "studio" ? (
-            <TrainingStudio params={params} request={studioJob} />
+            <Suspense fallback={<p role="status">Opening Training Studio…</p>}>
+              <TrainingStudio params={params} request={studioJob} />
+            </Suspense>
           ) : section === "models" ? (
             <ModelRegistry
               id={id}

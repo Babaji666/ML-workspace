@@ -1,4 +1,4 @@
-import { metricValue } from "./MetricColumns";
+import { ExplorerMetric } from "./MetricColumns";
 import { useState } from "react";
 import {
   ErrorBox,
@@ -91,15 +91,30 @@ export function LatestEvidence({
               <>
                 <div className="evidence-values">
                   <div>
-                    <b>{metricValue(detail.data, "validation_accuracy")}</b>
+                    <ExplorerMetric
+                      run={detail.data}
+                      name="validation_accuracy"
+                    />
                     <small>Validation accuracy</small>
                   </div>
                   <div>
-                    <b>{metricValue(detail.data, "validation_f1_macro")}</b>
+                    <ExplorerMetric
+                      run={detail.data}
+                      name="validation_f1_macro"
+                    />
                     <small>Macro-F1</small>
                   </div>
                   <div>
-                    <b>{detail.data.split_counts?.validation ?? "—"}</b>
+                    <b>
+                      {detail.data.split_counts?.validation ?? (
+                        <span
+                          aria-label="Validation count unavailable in summary"
+                          role="img"
+                        >
+                          —
+                        </span>
+                      )}
+                    </b>
                     <small>Validation rows</small>
                   </div>
                 </div>

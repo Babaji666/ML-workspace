@@ -5,7 +5,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ml_workspace.api import create_app
+from ml_workspace.errors import InvalidInput
 from ml_workspace.storage import Workspace
+from ml_workspace.studio_recipes import read_inputs
+
+
+@pytest.mark.parametrize("value", ["réussi", "nan", "inf", ""])
+def test_feature_error_identifies_column_and_data_row(value):
+    raw = f"x,y,z\n0,1,a\n1,{value},b\n".encode()
+    with pytest.raises(InvalidInput, match="Feature 'y'.*data row 2"):
+        read_inputs(raw, {"target": "z", "features": ["x", "y"]})
 
 
 @pytest.fixture

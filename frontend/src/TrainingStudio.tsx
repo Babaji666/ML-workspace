@@ -6,6 +6,7 @@ import {
   Pager,
   useData,
   type Dataset,
+  type Profile,
   type Page,
 } from "./shared";
 import { ChartPanel } from "./charts/ChartPanel";
@@ -95,12 +96,32 @@ function historyFrom(epochs: Epoch[]): History {
   };
 }
 
+export function StudioPredictions({ run }: { run: string }) {
+  const evaluation = useData<Evaluation>(
+    "/studio/jobs/" + encodeURIComponent(run) + "/evaluation",
+  );
+  if (evaluation.error)
+    return <ErrorBox message={evaluation.error} onRetry={evaluation.retry} />;
+  if (!evaluation.data)
+    return <p role="status">Checking recorded predictions…</p>;
+  return (
+    <EvaluationPanel
+      key={run}
+      run={run}
+      evaluation={evaluation.data}
+      showRows
+    />
+  );
+}
+
 function EvaluationPanel({
   evaluation,
   run,
+  showRows = false,
 }: {
   evaluation: Evaluation;
   run: string;
+  showRows?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const rows = evaluation.predictions ?? [];
@@ -138,7 +159,7 @@ function EvaluationPanel({
         <Fields values={evaluation.metrics} />
       </details>
       {row ? (
-        <details className="prediction-disclosure">
+        <details className="prediction-disclosure" open={showRows}>
           <summary>Recorded validation predictions</summary>
           <div className="rv-actions">
             <button
@@ -174,6 +195,18 @@ function EvaluationPanel({
         <p>Validation predictions unavailable.</p>
       )}
       <div className="rv-actions">
+        {showRows ? (
+          <a
+            className="rv-button"
+            href={"#/studio?" + new URLSearchParams({ job: run })}
+          >
+            Open Studio evaluation
+          </a>
+        ) : (
+          <a className="rv-button" href={runTab(run, "predictions")}>
+            View recorded predictions
+          </a>
+        )}
         <a className="rv-button" href={runHref(run)}>
           Open run
         </a>
@@ -219,9 +252,34 @@ export function TrainingStudio({
   const [recipe, setRecipe] = useState("decision-tree");
   const [target, setTarget] = useState("");
   const [features, setFeatures] = useState<string[]>([]);
-  const eligible = (columns.data?.columns ?? []).filter(
+  const profile = useData<Profile>(
+    columns.data
+      ? "/dataset-versions/" + encodeURIComponent(snapshot) + "/profile"
+      : null,
+  );
+  const candidates = (columns.data?.columns ?? []).filter(
     (name) => name !== target,
   );
+  function column(name: string) {
+    const values = profile.data?.columns;
+    return values && Object.hasOwn(values, name) ? values[name] : undefined;
+  }
+  function featureIssue(name: string) {
+    const info = column(name);
+    if (info?.type === "text") return "Contains non-numeric values";
+    if (info?.missing || info?.type === "empty") return "Contains blank values";
+    if (info?.non_finite_count) return "Contains non-finite values";
+    return "";
+  }
+  const eligible = candidates.filter((name) => !featureIssue(name));
+  const targetInfo = column(target);
+  const targetIssue =
+    profile.data && profile.data.rows < 20
+      ? "At least 20 data rows are required."
+      : targetInfo?.missing || targetInfo?.constant_nonblank
+        ? "This target has blanks or only one class. Choose another target."
+        : "";
+  const checking = Boolean(columns.data && !profile.data && !profile.error);
   const [seed, setSeed] = useState(42);
   const [experiment, setExperiment] = useState("Training Studio");
   const [overrides, setOverrides] = useState<Record<string, number>>({});
@@ -235,8 +293,8 @@ export function TrainingStudio({
     }
   });
   const submitBusy = useRef(false);
-  const operation = params.get("job");
   const job = request.job;
+  const operation = params.get("job") ?? request.key;
   const busy = Boolean(operation && (!job || !completed.has(job.phase)));
   const evaluation = useData<Evaluation>(
     job?.phase === "completed" && operation
@@ -251,6 +309,9 @@ export function TrainingStudio({
       columns.data &&
       target &&
       features.length &&
+      !checking &&
+      !targetIssue &&
+      features.every((name) => eligible.includes(name)) &&
       !busy &&
       !pending &&
       !draft,
@@ -428,11 +489,20 @@ export function TrainingStudio({
                 <p>
                   Training checks 2–8 classes with at least 10 rows each. Column
                   names alone cannot establish eligibility.
+                  {targetIssue && <strong role="alert"> {targetIssue}</strong>}
                 </p>
               )}
               {target && (
                 <fieldset className="studio-features">
                   <legend>Input features</legend>
+                  <p>
+                    Choose finite numeric inputs.{" "}
+                    {checking
+                      ? "Checking snapshot…"
+                      : profile.error
+                        ? "Profile unavailable. Training will check values."
+                        : ""}
+                  </p>
                   <p role="status">
                     {features.length} selected · {eligible.length} available ·
                     Limit 64
@@ -442,6 +512,7 @@ export function TrainingStudio({
                       type="button"
                       className="rv-button"
                       disabled={
+                        checking ||
                         eligible.length > 64 ||
                         eligible.length === features.length
                       }
@@ -465,13 +536,15 @@ export function TrainingStudio({
                       Clear selection
                     </button>
                   </div>
-                  {eligible.map((name) => (
+                  {candidates.map((name) => (
                     <label key={name}>
                       <input
                         type="checkbox"
                         checked={features.includes(name)}
                         disabled={
-                          features.length >= 64 && !features.includes(name)
+                          checking ||
+                          Boolean(featureIssue(name)) ||
+                          (features.length >= 64 && !features.includes(name))
                         }
                         onChange={(e) =>
                           setFeatures(
@@ -481,7 +554,10 @@ export function TrainingStudio({
                           )
                         }
                       />{" "}
-                      {name}
+                      {name}{" "}
+                      {featureIssue(name) && (
+                        <small>{featureIssue(name)}</small>
+                      )}
                     </label>
                   ))}
                   {features.length > 0 && (
@@ -569,7 +645,7 @@ export function TrainingStudio({
                 : "Training monitor"
             }
           >
-            {!operation && (
+            {!operation && !job && !request.error && (
               <p role="status">
                 {pending
                   ? "Submitting training configuration…"

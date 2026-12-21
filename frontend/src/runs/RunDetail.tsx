@@ -6,7 +6,7 @@ import { LineageMap } from "./LineageMap";
 import { Predictions } from "./Predictions";
 import { ModelPlayground } from "./ModelPlayground";
 import { Artifacts, useArtifactPage } from "./Artifacts";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Icon,
   Status,
@@ -30,6 +30,22 @@ import {
   size,
   useRecord,
 } from "./presentation";
+
+const StudioPredictions = lazy(() =>
+  import("../TrainingStudio").then(
+    ({ StudioPredictions }) => ({
+      default: StudioPredictions,
+    }),
+    () => ({
+      default: () => (
+        <Notice
+          text="Could not load Studio predictions."
+          retry={() => location.reload()}
+        />
+      ),
+    }),
+  ),
+);
 
 function RunLinks({
   items,
@@ -763,16 +779,20 @@ function LoadedRun({
       {section === "Charts" && <RunCharts run={run} />}
       {section === "Predictions" &&
         (Object.hasOwn(run.parameters, "studio.config.v1") ? (
-          <Card title="Studio predictions">
+          <>
             {run.status === "COMPLETED" &&
             run.artifact_references["studio-evaluation.v1.json"] ? (
-              <a href={"#/studio?" + new URLSearchParams({ job: run.id })}>
-                Open Studio evaluation
-              </a>
+              <Suspense
+                fallback={<p role="status">Opening recorded predictions…</p>}
+              >
+                <StudioPredictions key={run.id} run={run.id} />
+              </Suspense>
             ) : (
-              <Notice text="Studio validation predictions are unavailable for this run." />
+              <Card title="Studio predictions">
+                <Notice text="Studio validation predictions are unavailable for this run." />
+              </Card>
             )}
-          </Card>
+          </>
         ) : (
           <Predictions
             id={run.id}

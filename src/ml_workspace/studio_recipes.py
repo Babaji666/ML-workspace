@@ -114,12 +114,19 @@ def read_inputs(raw, config):
         label = row[target]
         if not label.strip() or len(label) > 128:
             raise InvalidInput(f"Invalid classification label on data row {index}.")
-        try:
-            values = [float(row[column]) for column in features]
-        except ValueError as error:
-            raise InvalidInput(f"Selected features must be numeric on data row {index}.") from error
-        if any(not math.isfinite(value) for value in values):
-            raise InvalidInput(f"Feature values must be finite on data row {index}.")
+        values = []
+        for column in features:
+            try:
+                value = float(row[column])
+            except ValueError as error:
+                raise InvalidInput(
+                    f"Feature {columns[column]!r} must be numeric on data row {index}."
+                ) from error
+            if not math.isfinite(value):
+                raise InvalidInput(
+                    f"Feature {columns[column]!r} must be finite on data row {index}."
+                )
+            values.append(value)
         matrix.append(values)
         labels.append(label)
     counts = Counter(labels)
