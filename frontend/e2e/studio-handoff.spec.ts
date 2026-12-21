@@ -52,7 +52,6 @@ for (const [digit, phase, detail, width] of [
       "aria-current",
       "location",
     );
-    if (width === 360) await page.keyboard.press("Escape");
     await page.goBack();
     await expect(page).toHaveURL(new RegExp(studio.replace("?", "\\?") + "$"));
     await expect(page.getByRole("main")).toBeFocused();

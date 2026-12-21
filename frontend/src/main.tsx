@@ -8,6 +8,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -82,6 +83,7 @@ function Dashboard() {
     [mobile, setMobile] = useState(false);
   const main = useRef<HTMLElement>(null),
     navToggle = useRef<HTMLButtonElement>(null);
+  const focusDestination = useRef(false);
   useEffect(() => {
     const change = (event: HashChangeEvent) => {
       setHash(location.hash);
@@ -120,12 +122,17 @@ function Dashboard() {
       if (oldRun && oldRun === artifactRun(event.newURL)) return;
       setMobile(false);
       setSearchOpen(false);
-      window.scrollTo(0, 0);
-      main.current?.focus({ preventScroll: true });
+      focusDestination.current = true;
     };
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
   }, []);
+  useLayoutEffect(() => {
+    if (!focusDestination.current) return;
+    focusDestination.current = false;
+    window.scrollTo(0, 0);
+    main.current?.focus({ preventScroll: true });
+  }, [hash]);
   useEffect(() => {
     if (!mobile) return;
     const activeNav =
@@ -140,7 +147,10 @@ function Dashboard() {
     const close = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
         setMobile(false);
-        requestAnimationFrame(() => navToggle.current?.focus());
+        const dismissedAt = location.hash;
+        requestAnimationFrame(() => {
+          if (location.hash === dismissedAt) navToggle.current?.focus();
+        });
       }
     };
     window.addEventListener("keydown", close);
