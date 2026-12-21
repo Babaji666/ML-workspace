@@ -580,10 +580,6 @@ kbd {
   .sidebar-header .brand > div {
     white-space: nowrap;
   }
-  .sidebar-header .brand-badge {
-    width: 28px;
-    height: 30px;
-  }
   .sidebar-header .desktop-menu {
     align-self: flex-start;
     flex-basis: 28px;
@@ -624,7 +620,11 @@ kbd {
 }
 @media (801px <= width <= 1250px) {
   .sidebar:not(.mobile-open) {
-    padding-inline: 10px;
+    padding-inline: 8px;
+  }
+  .sidebar-header .brand {
+    gap: 5px;
+    font-size: 14px;
   }
 }
 @media (max-width: 1150px) {
