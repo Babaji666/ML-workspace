@@ -1,5 +1,30 @@
 # Development plan
 
+## Final roadmap and scope freeze
+
+The owner approved these eight objectives as the complete active development
+scope, in priority order. The product serves students, individual developers
+and a small user base, with the owner's laptop as the primary environment.
+
+| Priority | Objective | First outcome |
+| --- | --- | --- |
+| 1 | Reliable dashboard access and one-click launch | Verified development dashboard, managed restart and recovery, and a Windows shortcut. [Implementation plan](objective-1-dashboard-launch.md) |
+| 2 | Functional LLM Laboratory | Real inference under an explicitly approved execution profile, with recorded model identity, cancellation and evidence. |
+| 3 | Regression support | One bounded numeric Ridge recipe, recorded validation predictions and compatible comparisons using bundled Diabetes data. |
+| 4 | Generalized Model Playground | One additional qualified numerical export and evaluator, with parity against recorded predictions. |
+| 5 | Clustering support | One bounded recipe with recorded assignments and permutation-aware comparisons. |
+| 6 | Workspace Intelligence | Improve the existing Intelligence workflow within its evidence, authorization and independent evaluation contracts. |
+| 7 | Standard LoRA fine-tuning | Establish one approved CPU or explicitly authorized alternative profile with reproducible training and verified adapters. |
+| 8 | QLoRA fine-tuning | Qualify the device, quantization and evaluator against a Standard LoRA reference. |
+
+Historical stage plans, audit findings, failed trials and acceptance evidence
+remain below and in their linked records. The order above supersedes earlier
+queue positions and estimates of the next milestone. Preserve existing
+classification behavior and evidence. Additional features, general
+stabilization, speculative optimization and architecture redesign are outside
+this roadmap. Reopen LPAC, Batch 9B, Docker or comparable infrastructure work
+only when a named objective requires it and no simpler suitable path exists.
+
 ## Standing product requirement — Offline-first operation
 
 Core workflows must work without an internet connection after installation.
@@ -12,13 +37,38 @@ State the destination and purpose before initiating an external action. An
 unavailable network or a declined action must leave independently supported
 local workflows usable.
 
-Restricted execution must ultimately enforce its approved boundaries around
-the process or container and any supporting broker while the host remains
-connected. Verify the applicable filesystem, egress, resource, admission and
-recovery controls before activation. The current offline Docker experiment
-is temporary qualification. It creates neither a normal operating requirement
-to disconnect the laptop nor a product dependency on Docker. Existing offline
-guards, refusals and capability-specific qualification gates remain in force.
+Local execution is preferred. If local hardware, runtime compatibility or
+isolation cost makes a goal disproportionate on the owner's laptop, consider
+a trusted local, hybrid or explicitly authorized remote profile. The user
+must approve the destination, purpose and data sent for external operations.
+Previously verified local functionality remains usable without remote access.
+
+### Runtime gate applicability
+
+Complete isolation is no longer a universal product requirement. Approve the
+trust model and operational boundary for each new execution profile before
+activation. Historical gate results retain their original disposition.
+
+| Applies to | Required evidence |
+| --- | --- |
+| Every execution profile | Scientific validity, verified inputs and artifacts, accountable runtime identity, authorized data access, explicit consent for external transfers, reasonable resource and concurrency limits, reliable cancellation, and failure and recovery evidence. Show what cancellation can confirm for the chosen backend. |
+| Trusted local | Verify the exact trusted runtime and allowed operations, sensible filesystem and credential exposure, and the means to honor the declared communication policy. Limit this profile to approved inputs and execution. |
+| Restricted or untrusted | Require enforceable confinement of the process or container, descendants and brokers, with least-privilege access, native egress controls and containment evidence for the risk being tested. |
+| Hybrid or remote | Keep local project state and artifact verification local. Before any transfer, document the recipient, payload, retention and deletion terms, authentication, cancellation and returned artifact validation. Declining transfer must preserve the supported local workflow. |
+
+S9-001 remains open for the existing offline physical-reconnection profile,
+including the 1/3/4-second thresholds and single-attempt restriction.
+S9-002 remains open for the existing restricted native online profile.
+The failed enabled-but-disconnected preflight stays adverse evidence.
+Neither gate is marked passed by this policy decision. A different
+Laboratory profile requires a separate, approved qualification proposal
+that names the preserved, replaced and inapplicable controls before
+execution or activation. Apply the same rule to applicable AUD-009 and
+fine-tuning gates. See [Runtime freeze and historical gates](runtime-freeze.md).
+The single Stage 9 trial stopped before runtime startup after 119 preflight
+samples rejected a default route. See the tracked
+[retained-route investigation](c1/runtime-qualification-resumption.md) for
+the procedure and earlier qualification context.
 
 ## Stage 1 — Define the first release
 
@@ -150,7 +200,7 @@ Completion means another student can install, use, and evaluate the documented w
 
 Start with validation prediction evidence for the two supported Wine recipes, including new supported reruns. The [artifact contract](decisions/005-validation-predictions.md) keeps rc6 records readable and reserves the held-out test partition. The development branch adds a read-only prediction explorer in Stage 7.2. The checkpoint requires a safety audit, regressions, archived compatibility verification and documented acceptance results. Subsequent milestones follow the same gates. Stage 7.3 adds read-only paired validation evidence to aggregate comparisons. Local inference, explanations and a read-only model catalog require separate approval.
 
-## Later stages
+## Historical later-stage plans
 
 - **Stage 8 — Training Studio.** Live measurements and configurable local training.
 - **Stage 9 — LLM Laboratory, stopped before activation.** Retain the candidate,
@@ -174,7 +224,8 @@ Start with validation prediction evidence for the two supported Wine recipes, in
 
 ### Stage 10D preparation — Independent model-free evidence qualification
 
-The next unfinished development milestone is Stage 10D. The accepted B1
+Under the earlier stage ordering, Stage 10D was the next unfinished
+development milestone. The accepted B1
 regressions and disposable model-free qualification provide implementation
 evidence. AUD-010 requires a separate independent claim-level evaluation.
 Prepare that evaluation offline using the existing Intelligence packet and
