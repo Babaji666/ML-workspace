@@ -185,3 +185,51 @@ def test_launcher_does_not_follow_redirects():
         finally:
             server.shutdown()
             thread.join()
+
+
+def test_managed_windows_server_avoids_proactor_reset_leak(tmp_path, monkeypatch):
+    import asyncio
+    import sys
+
+    import uvicorn
+
+    switch = load_script()
+    workspace = Workspace.initialize(tmp_path / "workspace")
+    WorkspaceService(workspace).database.migrate()
+    monkeypatch.setattr(switch, "slot_identity", lambda slot: {"assets": {}})
+    monkeypatch.setattr(sys, "argv", ["launcher"])
+    observed = []
+
+    def inspect_loop(server, sockets):
+        observed.append(server.config.get_loop_factory())
+        server.started = True
+
+    monkeypatch.setattr(uvicorn.Server, "run", inspect_loop)
+    switch.serve(tmp_path, 0, "f" * 32)
+    assert observed == [asyncio.SelectorEventLoop]
+    assert not (tmp_path / "active.json").exists()
+
+
+@pytest.mark.parametrize("field", ["created", "identity", "workspace", "slot", "environment"])
+def test_desktop_rejects_unverified_listener_before_http(tmp_path, monkeypatch, field):
+    switch = load_script()
+    slot = tmp_path / "studio-e685567" / "runtime"
+    slot.mkdir(parents=True)
+    (slot / "verified-slot.json").write_bytes(b"fixture")
+    monkeypatch.setattr(switch, "development_identity", lambda path: {})
+    monkeypatch.setattr(switch, "listener", lambda port: 123)
+    monkeypatch.setattr(switch, "request", lambda *args: pytest.fail("unexpected HTTP"))
+    review = tmp_path / "review"
+    settings = switch.launch_settings(Path.home() / ".ollama" / "models")
+    settings.update(MLW_OFFLINE_LAB=None, MLW_OLLAMA_QUALIFICATION=None)
+    record = dict(
+        created=123,
+        identity={},
+        workspace=str(review / "workspace"),
+        slot=str(slot),
+        environment=settings,
+    )
+    del record[field]
+    monkeypatch.setattr(switch, "owned_record", lambda *args: record)
+    with pytest.raises(ValueError, match="Unexpected dashboard"):
+        switch.open_development(review, 8010)

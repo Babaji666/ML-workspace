@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Start', 'Stop', 'Refresh', 'Inspect', 'Recover')][string]$Action = 'Start',
+    [ValidateSet('Start', 'Stop', 'Refresh', 'Inspect', 'Recover', 'Open')][string]$Action = 'Start',
     [string]$Runtime,
     [string]$RollbackRuntime,
     [string]$Models

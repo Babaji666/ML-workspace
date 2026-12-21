@@ -176,3 +176,54 @@ To return to the verified rollback runtime from the Stage 7 checkout:
 
 Confirm matched build `0101612` on port 8010. Rollback switches runtimes
 against the same schema-5 workspace.
+
+
+## Objective 1 checkpoint — 2026-12-21
+
+Double-click **ML Workspace — Development** on the Windows desktop. The
+shortcut uses system Windows PowerShell and scripts/Open-Development.ps1.
+It opens http://127.0.0.1:8010/ after managed verification. Closing the tab
+leaves the server running. Keep the checkout, .stage7-venv and both cached
+runtime slots intact. Check .cache/owner-review/desktop-launch.log and
+wheel-server.log if startup fails. Never delete active.json to force startup.
+Recovery remains a separate verified operation.
+
+From the stage-7 checkout, stop with:
+
+```powershell
+.\scripts\Start-OwnerReview.ps1 -Action Stop
+```
+
+For C4 rollback only, after confirmed stop:
+
+```powershell
+.\scripts\Start-OwnerReview.ps1 -Action Start -Runtime .cache\c4\wheel\runtime312
+```
+
+Stop C4 before using the shortcut again. No workspace restore is required.
+The shortcut pins the verified inventory of e685567391a610213efce1c5d5cb3adb3a289041
+(wheel SHA-256 ed30fa2c7e57485bf1e4c6bf42f199be161c0fd597394f9704c8831f20a5b6eb).
+Future updates require deliberate slot and inventory verification.
+
+Historical Windows 10054 errors in .cache/owner-dev-19062fb/rehearsal and
+the transport probe showed a Proactor cleanup path skipping detach. The
+managed server uses Uvicorn's selector loop and graceful exit flag. Recheck
+the binding and workspace lock against the CLI on future upgrades. The regular
+CLI and wheel are unchanged. Two 32-reset cycles and candidate/C4/candidate
+rehearsal all passed shutdown including process exit, marker and lock checks.
+All 73 package files matched, 18 blobs healthy, schema 5 and four table
+fingerprints preserved. Guarded stale C4 recovery succeeded. Initial shortcut
+target resolved to the Codex shell directory and failed. Pinning system
+Windows PowerShell fixed launch. Two desktop launches used PID 29924.
+Chromium checked two recorded Studio rows. Generation stayed disabled.
+Evidence and verified backup are local under .cache/objective1/ including
+backup/workspace. Launcher tests 19 passed and scoped Ruff checks passed.
+
+Self-review 7.81 to 8.75/10, 80/85 applicable weight. Function 7 to 9 and UX
+6 to 9 after shortcut correction and reuse verification. Testing 8 to 9 with
+live navigation, docs 7 to 9 with rollback guidance. Security and compatibility
+9 each for identity refusals and C4 rehearsal on this machine. Recovery and
+maintainability 8 each given finite reset coverage and separate managed
+server setup. Recheck after Python or Uvicorn upgrades. No reboot or extended
+soak, accessibility study or latency measurement. Performance unscored,
+scientific calculations unaffected. Development access only.

@@ -2778,3 +2778,9 @@ Preserve the earlier retained-route rejection. Pass 1 establishes a point-in-tim
 offline precondition only. Pass 2 inventory is proposed. Before starting
 Desktop, require applicable evidence of no existing auto-start workloads.
 No engine startup or container execution occurred in this checkpoint.
+
+## 2026-12-21 — Objective 1 managed dashboard
+
+[Launch, evidence and rollback](owner-review.md#objective-1-checkpoint--2026-12-21).
+Verified e685567 at 8010 with repeated shortcut reuse, disposable shutdown
+and C4 rollback. Development only. Await review before Objective 2.

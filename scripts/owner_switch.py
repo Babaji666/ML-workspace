@@ -7,7 +7,6 @@ import json
 import msvcrt
 import os
 import re
-import signal
 import socket
 import sqlite3
 import subprocess
@@ -309,6 +308,42 @@ def start(slot, review, port, settings=None):
     raise ValueError("Timed out waiting for the managed wheel.")
 
 
+def development_identity(slot):
+    inventory = slot / "verified-slot.json"
+    digest = "9067f3797ac0fd4b57b5ed08534ac69de176bae76fb02041d6335756a600ad68"
+    if slot.resolve() != slot or hashlib.sha256(inventory.read_bytes()).hexdigest() != digest:
+        raise ValueError("Unexpected development runtime inventory.")
+    return slot_identity(slot)
+
+
+def open_development(review, port):
+    slot = review.parent / "studio-e685567" / "runtime"
+    expected = development_identity(slot)
+    settings = launch_settings(Path.home() / ".ollama" / "models")
+    settings.update(MLW_OFFLINE_LAB=None, MLW_OLLAMA_QUALIFICATION=None)
+    if listener(port) is None:
+        start(slot, review, port, settings)
+    marker = review / "active.json"
+    pid = listener(port)
+    record = owned_record(marker, pid)
+    if (
+        not record.get("created")
+        or record.get("slot") != str(slot)
+        or record.get("workspace") != str(review / "workspace")
+        or record.get("identity") != expected
+        or record.get("environment") != settings
+    ):
+        raise ValueError("Unexpected dashboard, workspace or runtime settings.")
+    if json.loads(request(port, "/api/v1/health"))["status"] != "ok":
+        raise ValueError("Dashboard unhealthy.")
+    if json.loads(request(port, "/api/v1/build")) != expected["build"] | {"workspace_schema": 5}:
+        raise ValueError("Live development build mismatch.")
+    served_assets(port, expected["assets"])
+    if owned_record(marker, listener(port)) != record:
+        raise ValueError("Dashboard changed during verification.")
+    return pid
+
+
 def stop(review, port):
     marker = review / "active.json"
     pid = listener(port)
@@ -349,7 +384,11 @@ def signal_stop(review, port, record, kernel, process_handle):
 
 
 def serve(review, port, token):
-    from ml_workspace.cli import main
+    import uvicorn
+
+    from ml_workspace.api import create_app
+    from ml_workspace.storage import Workspace
+    from ml_workspace.workspace_lock import serve_lock
 
     workspace = existing_workspace(review / "workspace")
     slot = Path(sys.prefix).resolve()
@@ -363,7 +402,7 @@ def serve(review, port, token):
     def watch():
         while not finished.wait(0.25):
             if stop_file.exists():
-                signal.raise_signal(signal.SIGINT)
+                server.should_exit = True
                 return
 
     record = json.dumps(
@@ -386,9 +425,25 @@ def serve(review, port, token):
     finally:
         pending.unlink()
     try:
-        threading.Thread(target=watch, daemon=True).start()
-        sys.argv = ["mlw", "serve", "--workspace", str(workspace), "--port", str(port)]
-        main()
+        host = "127.0.0.1"
+        with socket.socket() as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            sock.bind((host, port))
+            port = sock.getsockname()[1]
+            with serve_lock(Workspace.open(workspace).root):
+                # CPython 3.12 Proactor can skip transport detach on WinError 10054.
+                config = uvicorn.Config(
+                    create_app(workspace, local_port=port),
+                    host=host,
+                    port=port,
+                    proxy_headers=False,
+                    loop="asyncio:SelectorEventLoop",
+                )
+                server = uvicorn.Server(config)
+                threading.Thread(target=watch, daemon=True).start()
+                server.run(sockets=[sock])
+                if not server.started:
+                    raise RuntimeError("Managed server failed to start.")
     finally:
         finished.set()
         stop_file.unlink(missing_ok=True)
@@ -454,7 +509,8 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "action", choices=("probe", "serve", "start", "stop", "refresh", "inspect", "recover")
+        "action",
+        choices=("probe", "serve", "start", "stop", "refresh", "inspect", "recover", "open"),
     )
     parser.add_argument("review", nargs="?", type=Path)
     parser.add_argument("port", nargs="?", type=int)
@@ -487,7 +543,9 @@ def main():
         if (review / ".switch.lock").resolve() != review / ".switch.lock":
             raise ValueError("The launcher lock is redirected.")
         with serve_lock(review, name=".switch.lock"):
-            if args.action == "recover":
+            if args.action == "open":
+                print(open_development(review, args.port))
+            elif args.action == "recover":
                 print(recover(review, args.port, slots[0]))
             elif args.action == "start":
                 start(slots[0], review, args.port, launch_settings(args.models))
