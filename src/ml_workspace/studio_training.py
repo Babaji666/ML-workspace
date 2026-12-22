@@ -31,7 +31,7 @@ def environment():
     }
 
 
-def fit(raw, config, report):
+def fit(raw, config, report, *, export=None):
     import numpy as np
     from sklearn.linear_model import LogisticRegression, SGDClassifier
     from sklearn.metrics import accuracy_score, f1_score, log_loss
@@ -39,6 +39,8 @@ def fit(raw, config, report):
     from sklearn.preprocessing import StandardScaler
     from sklearn.tree import DecisionTreeClassifier
     from threadpoolctl import threadpool_limits
+
+    from ml_workspace.studio_inference import extract
 
     matrix, labels = read_inputs(raw, config)
     if config["recipe"] == "ridge":
@@ -60,6 +62,8 @@ def fit(raw, config, report):
             model.fit(x[train], np.asarray(labels)[train])
             report({"phase": "evaluating"})
             predicted = model.predict(x[split["validation"]]).tolist()
+        if export is not None:
+            export.update(extract(model, "ridge"))
         return evaluation(config, labels, predicted, environment()), pickle.dumps(model, protocol=5)
     classes = sorted(set(labels))
     identities = {label: index for index, label in enumerate(classes)}
@@ -166,6 +170,8 @@ def fit(raw, config, report):
     }
     if history is not None:
         evidence["history"] = history
+    if export is not None and recipe == "decision-tree":
+        export.update(extract(model, recipe))
     return evidence, pickle.dumps(model, protocol=5)
 
 
@@ -191,7 +197,10 @@ def worker(connection, ready, buffer_name, size, config):
                 "NUMEXPR_NUM_THREADS",
             ):
                 os.environ[name] = "1"
-            evidence, model = fit(raw, config, report)
+            export = {}
+            evidence, model = fit(raw, config, report, export=export)
+            if export:
+                evidence["_numeric"] = export
             encoded = encode(evidence)
             if len(encoded) > MAX_EVIDENCE or len(model) > MAX_MODEL:
                 raise InvalidInput("Training output exceeds the Studio evidence or model budget.")

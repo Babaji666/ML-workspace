@@ -203,11 +203,20 @@ class Studio:
                 raise InvalidInput("Training was cancelled.")
             record_event(self.service, job.run_id, "verified", "Dataset digest verified.")
             evidence, binary = self._run_worker(job, config, raw)
+            export = evidence.pop("_numeric", None)
             validate_evidence(raw, config, evidence)
+            if export is not None:
+                from ml_workspace.studio_inference import reconcile
+                from ml_workspace.studio_recipes import read_inputs
+
+                matrix, _ = read_inputs(raw, config)
+                reconcile(export, evidence, matrix)
             record_event(self.service, job.run_id, "reconciled", "Validation evidence reconciled.")
             with self.mutex:
                 self._check_lifetime(job)
-                publish(self.service, job.run_id, version["digest"], evidence, binary)
+                publish(
+                    self.service, job.run_id, version["digest"], evidence, binary, export=export
+                )
                 self.active = None
         except (InvalidInput, csv.Error) as error:
             reason = "cancelled" if job.cancelled.is_set() else "invalid_training"
@@ -392,27 +401,46 @@ def mount_studio(app: FastAPI, studio: Studio):
             StudioEvaluation | RegressionEvaluation, errors=(404, 409, 422, 500)
         ),
     )
-    def evaluation(operation: UUID, row_index: int | None = None):
+    def evaluation(
+        operation: UUID, row_index: int | None = None, expected_digest: str | None = None
+    ):
         with studio.read():
             job = get_job(studio.service, operation)
             if job["status"] != "COMPLETED":
                 raise Conflict("Evaluation is available after successful training.")
-            run = studio.service.run(job["run_id"], artifact_names=(EVIDENCE_NAME, "model.pkl"))
+            from ml_workspace.studio_inference import NAME
+
+            run = studio.service.run(
+                job["run_id"], artifact_names=(EVIDENCE_NAME, "model.pkl", NAME)
+            )
             artifacts = {entry["name"]: entry for entry in run["artifacts"]}
             if not {EVIDENCE_NAME, "model.pkl"} <= artifacts.keys():
                 raise InvalidInput("Studio evidence is incomplete.")
+
+            def with_export(record):
+                if NAME in artifacts:
+                    record["numerical_export_digest"] = artifacts[NAME]["digest"]
+                return record
+
+            if (
+                expected_digest is not None
+                and artifacts[EVIDENCE_NAME]["digest"] != expected_digest
+            ):
+                raise Conflict("Evaluation changed. Reload the Playground.")
             if run["parameters"].get("model") == "ridge" or row_index is not None:
                 from ml_workspace.studio_comparison import read_studio
 
                 try:
-                    return read_studio(
-                        studio.service,
-                        run,
-                        lambda entry, limit: _verified_bytes(studio.service, entry, limit),
-                        row_index=row_index,
-                    )[0]
+                    return with_export(
+                        read_studio(
+                            studio.service,
+                            run,
+                            lambda entry, limit: _verified_bytes(studio.service, entry, limit),
+                            row_index=row_index,
+                        )[0]
+                    )
                 except (ValueError, KeyError, TypeError, OverflowError, csv.Error) as exc:
-                    raise InvalidInput("Regression evidence did not verify.") from exc
+                    raise InvalidInput("Studio evidence did not verify.") from exc
             evidence = json.loads(
                 _verified_bytes(studio.service, artifacts[EVIDENCE_NAME], MAX_EVIDENCE)
             )
@@ -424,4 +452,4 @@ def mount_studio(app: FastAPI, studio: Studio):
                 or evidence["metrics"] != run["metrics"]
             ):
                 raise InvalidInput("Studio evaluation provenance did not verify.")
-            return evidence
+            return with_export(evidence)

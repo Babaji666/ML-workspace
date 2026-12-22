@@ -192,7 +192,7 @@ def validate_history(config, evidence, metrics):
         raise InvalidInput("This recipe does not record epoch histories.")
 
 
-def publish(service, run_id, digest, evidence, binary):
+def publish(service, run_id, digest, evidence, binary, *, export=None):
     binary_digest = hashlib.sha256(binary).hexdigest()
     evidence = {
         **evidence,
@@ -207,6 +207,13 @@ def publish(service, run_id, digest, evidence, binary):
         ("model.pkl", binary),
         (EVIDENCE_NAME, encoded),
     ]
+    if export is not None:
+        from ml_workspace.studio_inference import NAME, binding
+
+        record = encode({**binding(evidence, hashlib.sha256(encoded).hexdigest()), "state": export})
+        if len(record) > MAX_EVIDENCE:
+            raise InvalidInput("Numerical export exceeds Studio limits.")
+        pending.append((NAME, record))
     if evidence.get("history"):
         pending.append(("metric-history.json", encode(evidence["history"])))
     registered = [(name, *service.store.put(io.BytesIO(data))) for name, data in pending]

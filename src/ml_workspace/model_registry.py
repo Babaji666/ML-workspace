@@ -152,7 +152,7 @@ def inspect_model(service, run_id, name, row_index=None):
             "evaluator_revision": model.revision,
         }
 
-    if trace is not None:
+    if trace is not None or (bound and model.studio):
         predictions = _state("verified")
     else:
         try:

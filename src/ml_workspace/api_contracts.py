@@ -352,12 +352,21 @@ class ModelFeature(TypedDict):
     training_max: float
 
 
+class StudioBinding(TypedDict):
+    target: str
+    validation: list[int]
+    model_digest: str
+    evaluation_digest: str
+    dataset_digest: str
+
+
 class ModelCapabilities(TypedDict):
-    output_kind: Literal["classification"]
+    output_kind: Literal["classification", "regression"]
     validation_samples: bool
 
 
 class ModelAvailable(TypedDict):
+    studio: NotRequired[StudioBinding]
     state: Literal["available"]
     run_id: str
     family: str
@@ -386,7 +395,7 @@ class ModelInputIdentity(TypedDict):
 ClassProbability = TypedDict("ClassProbability", {"class": int | str, "value": float})
 
 
-class ClassificationReceipt(TypedDict):
+class ReceiptIdentity(TypedDict):
     version: Literal[1]
     run_id: str
     model_reference: str
@@ -394,6 +403,14 @@ class ClassificationReceipt(TypedDict):
     evaluator_revision: str
     inputs: list[ModelInputIdentity]
     input_sha256: str
+
+
+class RegressionReceipt(ReceiptIdentity):
+    output_kind: Literal["regression"]
+    predicted_value: float
+
+
+class ClassificationReceipt(ReceiptIdentity):
     output_kind: Literal["classification"]
     predicted_class: int | str
     probabilities: list[ClassProbability]
@@ -406,7 +423,7 @@ class RangeWarning(TypedDict):
 
 class PlaygroundPrediction(TypedDict):
     kind: Literal["computed_playground_prediction"]
-    receipt: ClassificationReceipt
+    receipt: ClassificationReceipt | RegressionReceipt
     range_warnings: list[RangeWarning]
     persisted: Literal[False]
 
@@ -651,6 +668,8 @@ class StudioPrediction(TypedDict):
 
 
 class StudioEvaluation(TypedDict):
+    numerical_export_digest: NotRequired[str]
+    inspection: NotRequired["RegressionInspection"]
     schema_version: Literal[1]
     task: Literal["classification"]
     recipe: str
@@ -689,6 +708,7 @@ class RegressionInspection(TypedDict):
 
 
 class RegressionEvaluation(TypedDict):
+    numerical_export_digest: NotRequired[str]
     inspection: NotRequired[RegressionInspection]
     schema_version: Literal[1]
     task: Literal["regression"]

@@ -88,7 +88,25 @@ def test_imported_training_and_idempotent_start(workspace, recipe):
         )
         assert evaluation["metrics"]["validation_accuracy"] == 1
         assert client.get("/api/v1/models", params={"run_id": run}).json()["total"] == 1
-        assert client.get(f"/api/v1/runs/{run}/playground").json()["state"] == "unavailable"
+        url = f"/api/v1/runs/{run}/playground"
+        meta = client.get(url).json()
+        if recipe == "logistic":
+            assert meta["state"] == "unavailable"
+            return
+        assert meta["state"] == "available", meta
+        assert meta["classes"] == sorted(identities)
+        assert [f["name"] for f in meta["features"]] == features
+        for row in evaluation["predictions"]:
+            i = row["index"]
+            response = client.post(
+                url + "/predict",
+                json=dict(
+                    expected_model_digest=meta["model_digest"],
+                    expected_evaluator_revision=meta["evaluator_revision"],
+                    features={"level": i / 10, "duration": i % 2 * 2 + i / 100},
+                ),
+            )
+            assert response.json()["receipt"]["predicted_class"] == row["predicted"], response.text
 
 
 def test_restart_recovers_only_registered_ownership(workspace):

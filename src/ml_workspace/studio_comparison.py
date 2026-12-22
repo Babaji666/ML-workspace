@@ -157,6 +157,13 @@ def read_studio(service, run, content, *, row_index=None):
         validate_history(config, doc, doc["metrics"])
         return doc, None, False
     validate_evidence(data, config, doc)
+    if row_index is not None:
+        from ml_workspace.studio_recipes import read_inputs
+
+        if row_index not in doc["split"]["validation"]:
+            raise InvalidInput("Select a recorded validation row.")
+        matrix, _ = read_inputs(data, config)
+        doc["inspection"] = {"index": row_index, "values": matrix[row_index]}
     classes = doc["classes"]
     canonical = all(
         re.fullmatch(r"0|-?[1-9][0-9]*", label) and abs(int(label)) <= 2**53 - 1

@@ -22,6 +22,7 @@ from ml_workspace.reproduce import (
     verify_source,
 )
 from ml_workspace.service import WorkspaceService
+from ml_workspace.studio_inference import StudioAdapter
 
 ClassIdentity = int | str
 Unavailable = Literal[
@@ -53,7 +54,7 @@ class ClassificationOutput(TypedDict):
 
 @dataclass(frozen=True)
 class Capabilities:
-    output_kind: Literal["classification"]
+    output_kind: Literal["classification", "regression"]
     validation_samples: bool
 
 
@@ -66,12 +67,15 @@ class PreparedModel:
     features: tuple[Feature, ...]
     classes: tuple[ClassIdentity, ...]
     capabilities: Capabilities
-    predict: Callable[[list[float]], ClassificationOutput]
+    predict: Callable[[list[float]], ClassificationOutput | dict]
     fitted_artifact_name: str | None = None
     decision_path: Callable[[int], dict] | None = None
 
+    studio: dict | None = None
+
     def metadata(self, run_id: str) -> dict:
         return {
+            **({"studio": self.studio} if self.studio else {}),
             "state": "available",
             "run_id": run_id,
             "family": self.family,
@@ -183,7 +187,7 @@ class WineTreeAdapter:
         return "export_not_recorded"
 
 
-ADAPTERS: tuple[ModelAdapter, ...] = (WineTreeAdapter(),)
+ADAPTERS: tuple[ModelAdapter, ...] = (WineTreeAdapter(), StudioAdapter())
 
 
 def inference_artifact_names() -> tuple[str, ...]:
