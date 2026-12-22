@@ -23,6 +23,14 @@ def encode(payload):
     return json.dumps(payload, allow_nan=False, ensure_ascii=False, separators=(",", ":")).encode()
 
 
+def environment():
+    return {
+        "python": platform.python_version(),
+        "platform": sys.platform,
+        **{key: version(key) for key in ("numpy", "scikit-learn", "ml-workspace-local")},
+    }
+
+
 def fit(raw, config, report):
     import numpy as np
     from sklearn.linear_model import LogisticRegression, SGDClassifier
@@ -33,6 +41,26 @@ def fit(raw, config, report):
     from threadpoolctl import threadpool_limits
 
     matrix, labels = read_inputs(raw, config)
+    if config["recipe"] == "ridge":
+        from sklearn.linear_model import Ridge
+
+        from ml_workspace.studio_regression import evaluation, split_rows
+
+        split = split_rows(len(labels), config["seed"])
+        report({"phase": "fitting", "counts": {k: len(v) for k, v in split.items()}})
+        x = np.asarray(matrix, dtype=np.float64)
+        train = split["train"]
+        with threadpool_limits(limits=1):
+            model = Pipeline(
+                [
+                    ("scale", StandardScaler()),
+                    ("ridge", Ridge(solver="svd", **config["parameters"])),
+                ]
+            )
+            model.fit(x[train], np.asarray(labels)[train])
+            report({"phase": "evaluating"})
+            predicted = model.predict(x[split["validation"]]).tolist()
+        return evaluation(config, labels, predicted, environment()), pickle.dumps(model, protocol=5)
     classes = sorted(set(labels))
     identities = {label: index for index, label in enumerate(classes)}
     split = partition(labels, config["seed"])
@@ -134,13 +162,7 @@ def fit(raw, config, report):
                 validation, predictions, probabilities, strict=True
             )
         ],
-        "environment": {
-            "python": platform.python_version(),
-            "platform": sys.platform,
-            "numpy": version("numpy"),
-            "scikit-learn": version("scikit-learn"),
-            "ml-workspace-local": version("ml-workspace-local"),
-        },
+        "environment": environment(),
     }
     if history is not None:
         evidence["history"] = history

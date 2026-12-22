@@ -19,6 +19,7 @@ from fastapi import FastAPI, Request
 from pydantic import ValidationError
 
 from ml_workspace.api_contracts import (
+    RegressionEvaluation,
     StudioColumns,
     StudioEvaluation,
     StudioJob,
@@ -38,6 +39,7 @@ from ml_workspace.studio_recipes import (
     MAX_MODEL,
     MEMORY,
     RECIPES,
+    REGRESSION_RECIPES,
     StudioConfig,
     csv_rows,
     header,
@@ -334,7 +336,11 @@ async def read_config(request):
 
 def mount_studio(app: FastAPI, studio: Studio):
     @app.get("/api/v1/studio/recipes", responses=json_responses(StudioRecipes))
-    def recipes():
+    def recipes(task: str = "classification"):
+        if task == "regression":
+            return {"enabled": studio.enabled, "task": task, "recipes": REGRESSION_RECIPES}
+        if task != "classification":
+            raise InvalidInput("Unsupported Studio task.")
         return {"enabled": studio.enabled, "task": "classification", "recipes": RECIPES}
 
     @app.get(
@@ -382,9 +388,11 @@ def mount_studio(app: FastAPI, studio: Studio):
 
     @app.get(
         "/api/v1/studio/jobs/{operation}/evaluation",
-        responses=json_responses(StudioEvaluation, errors=(404, 409, 422, 500)),
+        responses=json_responses(
+            StudioEvaluation | RegressionEvaluation, errors=(404, 409, 422, 500)
+        ),
     )
-    def evaluation(operation: UUID):
+    def evaluation(operation: UUID, row_index: int | None = None):
         with studio.read():
             job = get_job(studio.service, operation)
             if job["status"] != "COMPLETED":
@@ -393,11 +401,24 @@ def mount_studio(app: FastAPI, studio: Studio):
             artifacts = {entry["name"]: entry for entry in run["artifacts"]}
             if not {EVIDENCE_NAME, "model.pkl"} <= artifacts.keys():
                 raise InvalidInput("Studio evidence is incomplete.")
+            if run["parameters"].get("model") == "ridge" or row_index is not None:
+                from ml_workspace.studio_comparison import read_studio
+
+                try:
+                    return read_studio(
+                        studio.service,
+                        run,
+                        lambda entry, limit: _verified_bytes(studio.service, entry, limit),
+                        row_index=row_index,
+                    )[0]
+                except (ValueError, KeyError, TypeError, OverflowError, csv.Error) as exc:
+                    raise InvalidInput("Regression evidence did not verify.") from exc
             evidence = json.loads(
                 _verified_bytes(studio.service, artifacts[EVIDENCE_NAME], MAX_EVIDENCE)
             )
             if (
-                evidence["run_id"] != run["id"]
+                evidence.get("task") != "classification"
+                or evidence["run_id"] != run["id"]
                 or evidence["dataset_digest"] != run["dataset_version"]["digest"]
                 or evidence["model_digest"] != artifacts["model.pkl"]["digest"]
                 or evidence["metrics"] != run["metrics"]

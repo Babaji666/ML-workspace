@@ -597,9 +597,9 @@ def registry_responses(model):
 
 class StudioRule(TypedDict):
     label: str
-    default: int
-    min: int
-    max: int
+    default: int | float
+    min: int | float
+    max: int | float
 
 
 class StudioRecipe(TypedDict):
@@ -611,7 +611,7 @@ class StudioRecipe(TypedDict):
 
 class StudioRecipes(TypedDict):
     enabled: bool
-    task: Literal["classification"]
+    task: Literal["classification", "regression"]
     recipes: dict[str, StudioRecipe]
 
 
@@ -669,3 +669,41 @@ class StudioEvaluation(TypedDict):
     dataset_digest: str
     model_digest: str
     history: NotRequired[dict[str, object]]
+
+
+class RegressionPrediction(TypedDict):
+    index: int
+    observed: float
+    predicted: float
+    residual: float
+
+
+class RegressionBaseline(TypedDict):
+    mean: float
+    metrics: dict[str, float | None]
+
+
+class RegressionInspection(TypedDict):
+    index: int
+    values: list[float]
+
+
+class RegressionEvaluation(TypedDict):
+    inspection: NotRequired[RegressionInspection]
+    schema_version: Literal[1]
+    task: Literal["regression"]
+    recipe: str
+    recipe_revision: int
+    preprocessing: str
+    features: list[str]
+    target: str
+    seed: int
+    parameters: dict[str, float]
+    split: dict[str, list[int]]
+    metrics: dict[str, float | None]
+    predictions: list[RegressionPrediction]
+    environment: dict[str, str]
+    run_id: str
+    dataset_digest: str
+    model_digest: str
+    baseline: RegressionBaseline

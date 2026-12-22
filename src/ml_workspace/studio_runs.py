@@ -120,6 +120,10 @@ def validation_protocol(raw, config, evidence):
 
 
 def validate_evidence(raw, config, evidence):
+    if config["recipe"] == "ridge":
+        from ml_workspace.studio_regression import validate
+
+        return validate(raw, config, evidence)
     labels, expected, classes = validation_protocol(raw, config, evidence)
     if [row["index"] for row in evidence["predictions"]] != expected["validation"]:
         raise InvalidInput("The fitted evidence must contain the exact validation rows.")
@@ -216,7 +220,11 @@ def publish(service, run_id, digest, evidence, binary):
             db.execute("INSERT INTO artifacts VALUES (?, ?, ?)", (run_id, name, artifact_digest))
         db.executemany(
             "INSERT INTO metrics VALUES (?, ?, ?)",
-            [(run_id, name, value) for name, value in evidence["metrics"].items()],
+            [
+                (run_id, name, value)
+                for name, value in evidence["metrics"].items()
+                if value is not None
+            ],
         )
         db.execute(
             "UPDATE runs SET status='COMPLETED', ended_at=? WHERE id=?", (timestamp(), run_id)

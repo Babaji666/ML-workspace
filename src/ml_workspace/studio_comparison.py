@@ -66,7 +66,7 @@ def validate_metric_denominators(labels, validation, metrics):
     raise InvalidInput("Macro-F1 disagrees with validation class supports.")
 
 
-def read_studio(service, run, content):
+def read_studio(service, run, content, *, row_index=None):
     job = get_job(service, UUID(run["id"]))
     claim = run["parameters"][STUDIO_KEY]
     config = StudioConfig.model_validate_json(claim).resolved()
@@ -83,6 +83,22 @@ def read_studio(service, run, content):
     entry = entries[EVIDENCE_NAME]
     data = content(run["dataset_version"], MAX_DATA)
     doc = parse(content(entry, MAX_EVIDENCE))
+    if config["recipe"] == "ridge":
+        body = dict(doc)
+        if (
+            body.pop("run_id") != run["id"]
+            or body.pop("dataset_digest") != run["dataset_version"]["digest"]
+            or body.pop("model_digest") != entries["model.pkl"]["digest"]
+        ):
+            raise InvalidInput("Invalid regression provenance.")
+        matrix = validate_evidence(data, config, body)
+        if row_index is not None:
+            if row_index not in body["split"]["validation"]:
+                raise InvalidInput("Select a recorded validation row.")
+            doc["inspection"] = {"index": row_index, "values": matrix[row_index]}
+        if {k: v for k, v in body["metrics"].items() if v is not None} != run["metrics"]:
+            raise InvalidInput("Invalid recorded regression metrics.")
+        return doc, None, False
     required = {
         "schema_version",
         "recipe_revision",
@@ -203,11 +219,14 @@ def studio_pair(service, left, right):
             csv.Error,
         ):
             reasons.append(
-                f"Run {run['id']}: unavailable or invalid Studio classification v1 evidence."
+                f"Run {run['id']}: unavailable or invalid Studio regression v1 evidence."
+                if run["parameters"].get("model") == "ridge"
+                else f"Run {run['id']}: unavailable or invalid Studio classification v1 evidence."
             )
     if not reasons:
         a, b = (item[0] for item in pair)
         for field in (
+            "task",
             "dataset_version_id",
             "dataset_digest",
             "target",
@@ -227,4 +246,7 @@ def studio_pair(service, left, right):
                 differences[field] = {"left": x, "right": y}
                 if field not in ("recipe", "parameters", "environment"):
                     reasons.append(f"Different {field}.")
-    return comparison_report(left, right, reasons, differences), pair
+    keys = METRICS
+    if not reasons and a["task"] == "regression":
+        keys = tuple(k for k in a["metrics"] if k in left["metrics"] and k in right["metrics"])
+    return comparison_report(left, right, reasons, differences, keys), pair

@@ -38,6 +38,7 @@ def entry(row) -> dict:
         {
             "tree": "Decision tree",
             "logistic": "Logistic regression",
+            "ridge": "Ridge regression",
             "decision-tree": "Decision tree",
             "sgd": "SGD classifier (log loss)",
         }.get(recorded, recorded)

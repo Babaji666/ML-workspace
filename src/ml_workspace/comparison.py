@@ -157,7 +157,7 @@ def compare_evidence(left: dict, right: dict, read: ReadArtifact):
     return comparison_report(left, right, reasons, differences), tuple(records)
 
 
-def comparison_report(left, right, reasons, differences):
+def comparison_report(left, right, reasons, differences, metrics=METRICS):
     return {
         "left": {"id": left["id"], "metrics": left["metrics"]},
         "right": {"id": right["id"], "metrics": right["metrics"]},
@@ -166,5 +166,5 @@ def comparison_report(left, right, reasons, differences):
         "differences": differences,
         "delta_right_minus_left": {}
         if reasons
-        else {key: right["metrics"][key] - left["metrics"][key] for key in METRICS},
+        else {key: right["metrics"][key] - left["metrics"][key] for key in metrics},
     }
