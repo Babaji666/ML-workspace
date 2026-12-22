@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { metricSummary } from "./MetricColumns";
+function compact(value: number) {
+  return metricSummary({ metrics: { value }, metric_units: {} }, "value")
+    .number;
+}
 export type Cluster = {
   task: "clustering";
   history?: never;
@@ -46,8 +51,8 @@ function Plot({ doc }: { doc: Cluster }) {
     doc.centroids.forEach(([x, y], i) => {
       const u = 20 + 760 * position(x, 0),
         v = 380 - 360 * position(y, 1);
-      ctx.fillStyle = color(i);
-      ctx.strokeStyle = "#222";
+      ctx.fillStyle = "#fff";
+      ctx.strokeStyle = color(i);
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(u, v, 15, 0, Math.PI * 2);
@@ -90,6 +95,7 @@ function Plot({ doc }: { doc: Cluster }) {
   );
 }
 export function ClusterResults({ doc }: { doc: Cluster }) {
+  const [exact, setExact] = useState(false);
   const [start, setStart] = useState(0);
   const n = doc.assignments.length;
   return (
@@ -106,9 +112,11 @@ export function ClusterResults({ doc }: { doc: Cluster }) {
           : "(stopped early)"}
       </p>
       <p>
-        Inertia <strong>{doc.metrics.inertia}</strong> · Silhouette{" "}
+        Inertia <strong>{compact(doc.metrics.inertia)}</strong> · Silhouette{" "}
         <strong>
-          {doc.metrics.silhouette ?? "Unavailable above 1,000 rows"}
+          {doc.metrics.silhouette !== null
+            ? compact(doc.metrics.silhouette)
+            : "Unavailable above 1,000 rows"}
         </strong>
       </p>
       {doc.features.length > 1 ? (
@@ -116,7 +124,26 @@ export function ClusterResults({ doc }: { doc: Cluster }) {
       ) : (
         <p>Select at least two features for a scatter plot.</p>
       )}
-      <div style={{ overflowX: "auto" }}>
+      <label>
+        <input
+          type="checkbox"
+          checked={exact}
+          onChange={(e) => setExact(e.target.checked)}
+        />{" "}
+        Exact metrics and centroids
+      </label>
+      {exact && (
+        <p style={{ overflowWrap: "anywhere" }}>
+          Inertia {doc.metrics.inertia} · Silhouette{" "}
+          {doc.metrics.silhouette ?? "Unavailable"}
+        </p>
+      )}
+      <div
+        style={{ overflowX: "auto" }}
+        tabIndex={0}
+        role="region"
+        aria-label="Fitted centroids"
+      >
         <table>
           <caption>Fitted centroids · original units</caption>
           <thead>
@@ -136,7 +163,7 @@ export function ClusterResults({ doc }: { doc: Cluster }) {
                 </th>
                 <td>{doc.sizes[i]}</td>
                 {row.map((v, j) => (
-                  <td key={j}>{v}</td>
+                  <td key={j}>{exact ? v : compact(v)}</td>
                 ))}
               </tr>
             ))}

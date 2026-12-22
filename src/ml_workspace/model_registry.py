@@ -73,6 +73,7 @@ def model_page(service, *, q, run_id, experiment_id, dataset_version_id, limit, 
             OR e.name LIKE ? ESCAPE '!' OR d.name LIKE ? ESCAPE '!'
             OR EXISTS (SELECT 1 FROM parameters p WHERE p.run_id = r.id AND p.name = 'model'
                        AND (CASE p.value_json
+                           WHEN '"kmeans"' THEN 'K-Means'
                            WHEN '"tree"' THEN 'Decision tree'
                            WHEN '"logistic"' THEN 'Logistic regression'
                            ELSE p.value_json END) LIKE ? ESCAPE '!')

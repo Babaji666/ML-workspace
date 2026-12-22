@@ -70,3 +70,38 @@ def test_parity_and_silhouette_budget():
     for key in ["sizes", "centroids", "axes", "split", "iterations", "requested", "realized"]:
         with pytest.raises(InvalidInput):
             validate_evidence(raw, c, {**doc, key: None})
+
+
+def test_verified_pair(tmp_path):
+    import io
+    from uuid import UUID
+
+    from ml_workspace.service import WorkspaceService
+    from ml_workspace.storage import Workspace
+    from ml_workspace.studio_comparison import studio_pair
+    from ml_workspace.studio_runs import claim, publish
+
+    service = WorkspaceService(Workspace.initialize(tmp_path / "workspace"))
+    service.database.migrate()
+    raw = b"x,y,label\n" + b"".join(f"{i},{i % 3},unused\n".encode() for i in range(30))
+    source = service.ingest(io.BytesIO(raw), "test", "data.csv", str(uuid4()))
+
+    def run(seed, features):
+        c = dict(config(), seed=seed, features=features, dataset_version_id=source["id"])
+        operation = UUID(c["operation_id"])
+        claim(service, operation, c)
+        export = {}
+        doc, model = fit(raw, c, lambda event: None, export=export)
+        publish(service, operation.hex, source["digest"], doc, model, export=export)
+        return service.run(operation.hex)
+
+    a, b = run(0, ["x", "y"]), run(1, ["x", "y"])
+    pair = studio_pair(service, a, b)[0]
+    assert pair["comparable"] and "adjusted_rand_index" in pair
+    assert (
+        pair["delta_right_minus_left"]["inertia"]
+        == b["metrics"]["inertia"] - a["metrics"]["inertia"]
+    )
+    assert not studio_pair(service, a, run(0, ["y", "x"]))[0]["comparable"]
+    a["metrics"]["inertia"] += 1
+    assert not studio_pair(service, a, b)[0]["comparable"]

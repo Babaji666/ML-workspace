@@ -343,3 +343,30 @@ from verification. Legacy manifest, split and training source checks retain
 their original scope. Studio comparison differences may include existing
 left/right values for recorded settings. Omitted evidence supplies no
 configuration equality claim.
+
+### Studio exploratory clustering v1
+
+Use GET /api/v1/studio/recipes?task=clustering and POST /api/v1/studio/jobs
+with recipe `kmeans`, ordered numeric features, seed and integer
+`parameters.n_clusters` (2-20, default 3). Omit target or send null. Select
+20-10,000 rows with at least k distinct feature vectors and more rows than k.
+Exclude labels and identifiers manually. Existing Studio feature, CSV,
+worker time, memory and artifact ceilings apply.
+
+All observations fit StandardScaler then Lloyd K-Means (k-means++, ten
+starts, tolerance 0.0001, at most 300 iterations). No holdout is used.
+Evaluation array position is the zero-based snapshot data row. The UI uses
+one-based data rows. The first two features provide plot coordinates in
+original units. Centroids use original units, state.centers standardized
+units. Requested and realized k must agree for publication. Reaching the
+iteration cap does not establish convergence. Inertia sums squared distances.
+Euclidean silhouette uses all rows through 1,000, otherwise null with no
+metric entry. Neither measure estimates generalization.
+
+Compare the same verified snapshot and feature order using the existing
+comparisons endpoint. Seeds and k may differ. adjusted_rand_index compares
+partitions independently of cluster numbering. Metric deltas are B minus A.
+Playground returns output_kind clustering, zero-based cluster and standardized
+Euclidean distance. Exact ties select the first nearest centroid. The exported
+numerical state is bound to run, evaluation, model and dataset digests and
+must reproduce assignments. No pickle deserialization or class probabilities.
