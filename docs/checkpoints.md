@@ -2906,3 +2906,10 @@ the score. Limits include shared-library numerical checks, first-two-axis
 plots, manual feature exclusion, untested archived environments and human
 accessibility, no new containment proof or worst-case performance benchmark.
 Owner review pending. No push or Objective 6.
+
+## Objective 5 owner acceptance
+
+The owner completed hands-on review and accepted the clustering workflow
+within its implemented and qualified scope. No additional measurements or
+test cases were reported. The earlier Laboratory identity refusal remains
+a separate qualification matter. Next is Objective 6 planning only.

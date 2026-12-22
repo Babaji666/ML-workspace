@@ -12,7 +12,7 @@ and a small user base, with the owner's laptop as the primary environment.
 | 2 | Functional LLM Laboratory | Real inference under an explicitly approved execution profile, with recorded model identity, cancellation and evidence. |
 | 3 | Regression support | One bounded numeric Ridge recipe, recorded validation predictions and compatible comparisons using bundled Diabetes data. |
 | 4 | Generalized Model Playground | One additional qualified numerical export and evaluator, with parity against recorded predictions. |
-| 5 | Clustering support | One bounded recipe with recorded assignments and permutation-aware comparisons. |
+| 5 | Clustering support | Owner accepted bounded K-Means after hands-on review within the implemented and qualified scope. Workspace Intelligence is next for planning. |
 | 6 | Workspace Intelligence | Improve the existing Intelligence workflow within its evidence, authorization and independent evaluation contracts. |
 | 7 | Standard LoRA fine-tuning | Establish one approved CPU or explicitly authorized alternative profile with reproducible training and verified adapters. |
 | 8 | QLoRA fine-tuning | Qualify the device, quantization and evaluator against a Standard LoRA reference. |
