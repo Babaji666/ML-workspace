@@ -83,15 +83,21 @@ def read_studio(service, run, content, *, row_index=None):
     entry = entries[EVIDENCE_NAME]
     data = content(run["dataset_version"], MAX_DATA)
     doc = parse(content(entry, MAX_EVIDENCE))
-    if config["recipe"] == "ridge":
+    if config["recipe"] in ("ridge", "kmeans"):
         body = dict(doc)
         if (
             body.pop("run_id") != run["id"]
             or body.pop("dataset_digest") != run["dataset_version"]["digest"]
             or body.pop("model_digest") != entries["model.pkl"]["digest"]
         ):
-            raise InvalidInput("Invalid regression provenance.")
+            raise InvalidInput("Invalid Studio provenance.")
         matrix = validate_evidence(data, config, body)
+        if config["recipe"] == "kmeans":
+            if row_index is not None:
+                raise InvalidInput("No validation rows for exploratory clustering.")
+            if run["metrics"] != {k: v for k, v in body["metrics"].items() if v is not None}:
+                raise InvalidInput("Invalid clustering metrics.")
+            return doc, None, False
         if row_index is not None:
             if row_index not in body["split"]["validation"]:
                 raise InvalidInput("Select a recorded validation row.")
@@ -226,7 +232,9 @@ def studio_pair(service, left, right):
             csv.Error,
         ):
             reasons.append(
-                f"Run {run['id']}: unavailable or invalid Studio regression v1 evidence."
+                f"Run {run['id']}: unavailable or invalid clustering evidence."
+                if run["parameters"].get("model") == "kmeans"
+                else f"Run {run['id']}: unavailable or invalid Studio regression v1 evidence."
                 if run["parameters"].get("model") == "ridge"
                 else f"Run {run['id']}: unavailable or invalid Studio classification v1 evidence."
             )
@@ -251,8 +259,17 @@ def studio_pair(service, left, right):
             )
             if x != y:
                 differences[field] = {"left": x, "right": y}
+                if field == "seed" and a["task"] == b["task"] == "clustering":
+                    continue
                 if field not in ("recipe", "parameters", "environment"):
                     reasons.append(f"Different {field}.")
+    if not reasons and a["task"] == "clustering":
+        from ml_workspace.studio_clusters import ari
+
+        keys = tuple(k for k in a["metrics"] if k in left["metrics"] and k in right["metrics"])
+        result = comparison_report(left, right, reasons, differences, keys)
+        result["adjusted_rand_index"] = ari(a["assignments"], b["assignments"])
+        return result, pair
     keys = METRICS
     if not reasons and a["task"] == "regression":
         keys = tuple(k for k in a["metrics"] if k in left["metrics"] and k in right["metrics"])

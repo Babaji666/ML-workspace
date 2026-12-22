@@ -8,7 +8,11 @@ from ml_workspace.inference_model import _tree_input
 from ml_workspace.studio_recipes import EVIDENCE_NAME, MAX_EVIDENCE, MAX_MODEL, read_inputs
 
 NAME = "studio-inference.v1.json"
-REVISIONS = {"ridge": "studio-ridge-v1", "decision-tree": "studio-tree-v1"}
+REVISIONS = {
+    "kmeans": "studio-kmeans-v1",
+    "ridge": "studio-ridge-v1",
+    "decision-tree": "studio-tree-v1",
+}
 
 
 def extract(model, recipe):
@@ -123,6 +127,11 @@ def classifier(state, n, labels, depth):
 
 def reconcile(state, doc, matrix):
     n = len(doc["features"])
+    if doc["recipe"] == "kmeans":
+        from ml_workspace.studio_clusters import evaluator
+
+        require(state == doc["state"])
+        return evaluator(state)
     numeric = doc["recipe"] == "ridge"
     predict = (
         ridge(state, n)
@@ -170,7 +179,7 @@ class StudioAdapter:
         from ml_workspace.service import STUDIO_KEY
 
         params = run["parameters"]
-        if STUDIO_KEY in params and params.get("model") in ("ridge", "decision-tree"):
+        if STUDIO_KEY in params and params.get("model") in REVISIONS:
             return "export_not_recorded"
         return None
 
@@ -226,7 +235,12 @@ class StudioAdapter:
             return "recipe_unsupported"
         features = []
         for j, name in enumerate(doc["features"]):
-            column = [matrix[i][j] for i in doc["split"]["train"]]
+            column = [
+                matrix[i][j]
+                for i in (
+                    range(len(matrix)) if doc["task"] == "clustering" else doc["split"]["train"]
+                )
+            ]
             features.append(Feature(name, min(column), max(column)))
         return PreparedModel(
             family="studio-" + doc["recipe"],
@@ -235,12 +249,12 @@ class StudioAdapter:
             revision=export["revision"],
             features=tuple(features),
             classes=tuple(doc.get("classes", [])),
-            capabilities=Capabilities(doc["task"], True),
+            capabilities=Capabilities(doc["task"], doc["task"] != "clustering"),
             predict=predict,
             fitted_artifact_name="model.pkl",
             studio={
                 "target": doc["target"],
-                "validation": doc["split"]["validation"],
+                "validation": doc["split"].get("validation", []),
                 "model_digest": doc["model_digest"],
                 "evaluation_digest": export["evaluation_digest"],
                 "dataset_digest": doc["dataset_digest"],

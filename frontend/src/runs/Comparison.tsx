@@ -220,6 +220,7 @@ function ComparisonResult({
   candidate: string;
 }) {
   const [chart, setChart] = useState(false);
+  const ari = report.adjusted_rand_index;
   const regression =
     report.comparable &&
     Object.hasOwn(report.delta_right_minus_left, "validation_mae");
@@ -259,8 +260,15 @@ function ComparisonResult({
           </h2>
           {report.comparable ? (
             <p>
-              Both runs use the same recorded data, split rows, target and
-              metric definitions.
+              {ari !== undefined ? (
+                <>
+                  Adjusted Rand Index <strong>{ari}</strong> · Same observations
+                  and ordered features. Cluster IDs may differ. Inertia tends to
+                  decrease with larger k. These are internal measures only.
+                </>
+              ) : (
+                "Both runs use the same recorded data, split rows, target and metric definitions."
+              )}
             </p>
           ) : (
             <>
@@ -346,7 +354,9 @@ function ComparisonResult({
                               report.delta_right_minus_left[key],
                             )}
                           >
-                            {regression || (units[0]?.[key] && units[1]?.[key])
+                            {ari !== undefined ||
+                            regression ||
+                            (units[0]?.[key] && units[1]?.[key])
                               ? formatDelta(
                                   key,
                                   report.delta_right_minus_left[key],
@@ -389,7 +399,8 @@ function ComparisonResult({
           right={report.right.id}
         />
       ) : (
-        report.comparable && (
+        report.comparable &&
+        ari === undefined && (
           <Disagreements
             left={report.left.id}
             right={report.right.id}

@@ -253,7 +253,21 @@ function Overview({
           </p>
         </Card>
       )}
-      <Card title="Evaluation metrics">
+      <Card
+        title={
+          run.parameters.model === "kmeans"
+            ? "Exploratory metrics · all rows"
+            : "Evaluation metrics"
+        }
+      >
+        {run.parameters.model === "kmeans" && run.status === "COMPLETED" && (
+          <a
+            className="rv-textlink"
+            href={"#/runs/" + run.id + "?tab=predictions"}
+          >
+            Inspect assignments and centroids
+          </a>
+        )}
         {Object.keys(run.metrics).length ? (
           <div className="rv-scores">
             {Object.keys(run.metrics).map((key) => (
@@ -299,7 +313,7 @@ function Overview({
               <p>
                 {run.evidence_issue ||
                   (studio
-                    ? "A Studio evaluation is registered. Open Studio to inspect its recorded validation evidence."
+                    ? "A Studio evaluation is registered. Open Studio to inspect the recorded evidence."
                     : "The saved record passes the comparison evidence checks.")}
               </p>
               {studioEvaluation && (
@@ -413,9 +427,11 @@ function Overview({
           </>
         ) : (
           <p className="rv-sub">
-            {studioEvaluation
-              ? "Open Studio evaluation for the recorded training, validation and held-out test counts."
-              : "No verified row counts are available for this run."}
+            {run.parameters.model === "kmeans"
+              ? "All observations used for fitting. No held-out performance."
+              : studioEvaluation
+                ? "Open Studio evaluation for the recorded training, validation and held-out test counts."
+                : "No verified row counts are available for this run."}
           </p>
         )}
       </Card>
@@ -515,7 +531,10 @@ function Configuration({ run }: { run: RunRecord }) {
               <Fields
                 values={{
                   Recipe: config.recipe,
-                  Target: config.target,
+                  Target:
+                    config.recipe === "kmeans"
+                      ? "None · feature-only"
+                      : config.target,
                   Seed: config.seed,
                 }}
               />

@@ -353,7 +353,7 @@ class ModelFeature(TypedDict):
 
 
 class StudioBinding(TypedDict):
-    target: str
+    target: str | None
     validation: list[int]
     model_digest: str
     evaluation_digest: str
@@ -361,7 +361,7 @@ class StudioBinding(TypedDict):
 
 
 class ModelCapabilities(TypedDict):
-    output_kind: Literal["classification", "regression"]
+    output_kind: Literal["classification", "regression", "clustering"]
     validation_samples: bool
 
 
@@ -405,6 +405,12 @@ class ReceiptIdentity(TypedDict):
     input_sha256: str
 
 
+class ClusterReceipt(ReceiptIdentity):
+    output_kind: Literal["clustering"]
+    cluster: int
+    distance: float
+
+
 class RegressionReceipt(ReceiptIdentity):
     output_kind: Literal["regression"]
     predicted_value: float
@@ -423,7 +429,7 @@ class RangeWarning(TypedDict):
 
 class PlaygroundPrediction(TypedDict):
     kind: Literal["computed_playground_prediction"]
-    receipt: ClassificationReceipt | RegressionReceipt
+    receipt: ClassificationReceipt | RegressionReceipt | ClusterReceipt
     range_warnings: list[RangeWarning]
     persisted: Literal[False]
 
@@ -439,6 +445,7 @@ class ComparisonDifference(TypedDict):
 
 
 class ComparisonResponse(TypedDict):
+    adjusted_rand_index: NotRequired[float]
     left: ComparedRun
     right: ComparedRun
     comparable: bool
@@ -628,7 +635,7 @@ class StudioRecipe(TypedDict):
 
 class StudioRecipes(TypedDict):
     enabled: bool
-    task: Literal["classification", "regression"]
+    task: Literal["classification", "regression", "clustering"]
     recipes: dict[str, StudioRecipe]
 
 
@@ -705,6 +712,25 @@ class RegressionBaseline(TypedDict):
 class RegressionInspection(TypedDict):
     index: int
     values: list[float]
+
+
+class ClusterEvaluation(TypedDict):
+    task: Literal["clustering"]
+    recipe: str
+    run_id: str
+    dataset_digest: str
+    model_digest: str
+    features: list[str]
+    axes: list[list[float]]
+    assignments: list[int]
+    sizes: list[int]
+    centroids: list[list[float]]
+    state: dict[str, object]
+    iterations: int
+    requested: int
+    realized: int
+    metrics: dict[str, float | None]
+    numerical_export_digest: NotRequired[str]
 
 
 class RegressionEvaluation(TypedDict):

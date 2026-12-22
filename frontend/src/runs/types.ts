@@ -59,5 +59,6 @@ export type Report = {
   comparable: boolean;
   reasons: string[];
   differences: Record<string, string | { left: unknown; right: unknown }>;
+  adjusted_rand_index?: number;
   delta_right_minus_left: Record<string, number>;
 };

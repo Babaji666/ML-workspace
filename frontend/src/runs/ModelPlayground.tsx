@@ -21,14 +21,14 @@ type Available = {
   features: Feature[];
   classes: ClassIdentity[];
   studio?: {
-    target: string;
+    target: string | null;
     validation: number[];
     model_digest: string;
     evaluation_digest: string;
     dataset_digest: string;
   };
   capabilities: {
-    output_kind: "classification" | "regression";
+    output_kind: "classification" | "regression" | "clustering";
     validation_samples: boolean;
   };
 };
@@ -71,6 +71,7 @@ type Receipt = {
   input_sha256: string;
   inputs: { name: string; binary64_hex: string }[];
 } & (
+  | { output_kind: "clustering"; cluster: number; distance: number }
   | { output_kind: "regression"; predicted_value: number }
   | {
       output_kind: "classification";
@@ -151,7 +152,13 @@ function ComputedResult({ result }: { result: Result }) {
   const { receipt } = result;
   return (
     <Card title="Computed locally">
-      {receipt.output_kind === "regression" ? (
+      {receipt.output_kind === "clustering" ? (
+        <>
+          <p className="playground-class">Cluster {receipt.cluster}</p>
+          <p>Standardized distance to nearest centroid · {receipt.distance}</p>
+          <p>Local group ID, not a class label.</p>
+        </>
+      ) : receipt.output_kind === "regression" ? (
         <p className="playground-class" style={{ overflowWrap: "anywhere" }}>
           {receipt.predicted_value}
         </p>
@@ -423,6 +430,11 @@ function PlaygroundForm({
       const { receipt } = response;
       if (
         receipt.output_kind !== model.capabilities.output_kind ||
+        (receipt.output_kind === "clustering" &&
+          (!Number.isInteger(receipt.cluster) ||
+            receipt.cluster < 0 ||
+            !Number.isFinite(receipt.distance) ||
+            receipt.distance < 0)) ||
         (receipt.output_kind === "regression" &&
           !Number.isFinite(receipt.predicted_value)) ||
         receipt.run_id !== model.run_id ||
@@ -781,7 +793,7 @@ export function ModelPlayground({
             <p>
               {label(data.family.replaceAll("-", " "))} · Local numerical
               inference{" "}
-              {data.studio && (
+              {data.studio?.target && (
                 <>
                   {" "}
                   · Target <strong>{data.studio.target}</strong>
@@ -828,7 +840,7 @@ export function ModelPlayground({
         </>
       )}
       {data?.state === "available" &&
-        (!["regression", "classification"].includes(
+        (!["regression", "classification", "clustering"].includes(
           data.capabilities.output_kind,
         ) ? (
           <Notice text="This output type is unavailable in the Playground." />

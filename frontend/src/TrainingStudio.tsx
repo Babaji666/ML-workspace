@@ -1,3 +1,4 @@
+import { ClusterResults, type Cluster } from "./ClusterResults";
 import { RegressionResults, type Regression } from "./Regression";
 import { ExactProbabilities } from "./runs/PredictionEvidence";
 import { lazy, useRef, useState } from "react";
@@ -55,12 +56,13 @@ type Configuration = {
   dataset_version_id: string;
   experiment: string;
   recipe: string;
-  target: string;
+  target: string | null;
   features: string[];
   seed: number;
   parameters: Record<string, number>;
 };
 type Evaluation =
+  | Cluster
   | Regression
   | {
       task: "classification";
@@ -129,6 +131,31 @@ function EvaluationPanel({
   run: string;
   showRows?: boolean;
 }) {
+  if (evaluation.task === "clustering")
+    return (
+      <Card title="Exploratory clustering">
+        <ClusterResults key={run} doc={evaluation} />
+        <div className="rv-actions">
+          {evaluation.numerical_export_digest && (
+            <a className="rv-button" href={runTab(run, "playground")}>
+              Open Playground
+            </a>
+          )}
+          <a className="rv-button" href={runHref(run)}>
+            Open run
+          </a>
+          <a className="rv-button" href={cmpHref(run, "")}>
+            Compare clusters
+          </a>
+          <a
+            className="rv-button"
+            href={"#/models?run_id=" + encodeURIComponent(run)}
+          >
+            Open Model Registry
+          </a>
+        </div>
+      </Card>
+    );
   return (
     <Card title="Validation evaluation">
       {evaluation.task === "regression" ? (
@@ -153,7 +180,7 @@ function ClassificationResults({
   evaluation,
   showRows,
 }: {
-  evaluation: Exclude<Evaluation, Regression>;
+  evaluation: Exclude<Evaluation, Regression | Cluster>;
   showRows: boolean;
 }) {
   const [index, setIndex] = useState(0);
@@ -289,9 +316,11 @@ export function TrainingStudio({
   params: URLSearchParams;
   request: ReturnType<typeof useStudioJob>;
 }) {
-  const [regression, setRegression] = useState(false);
+  const [task, setTask] = useState("classification");
+  const regression = task === "regression",
+    cluster = task === "clustering";
   const catalog = useData<Recipes>(
-    "/studio/recipes" + (regression ? "?task=regression" : ""),
+    "/studio/recipes" + (task !== "classification" ? "?task=" + task : ""),
   );
   const [offset, setOffset] = useState(0);
   const datasets = useData<Page<Dataset>>(
@@ -365,7 +394,7 @@ export function TrainingStudio({
       selected &&
       snapshot &&
       columns.data &&
-      target &&
+      (cluster || target) &&
       features.length &&
       !checking &&
       !targetIssue &&
@@ -430,8 +459,7 @@ export function TrainingStudio({
     <div className="rv-view">
       <h1 className="page-title">Training Studio</h1>
       <p className="rv-sub">
-        Configure, train and evaluate a local classification or regression
-        model.
+        Fit local classification, regression and clustering models.
       </p>
       {catalog.error && (
         <ErrorBox message={catalog.error} onRetry={catalog.retry} />
@@ -452,7 +480,7 @@ export function TrainingStudio({
                 dataset_version_id: snapshot,
                 experiment,
                 recipe,
-                target,
+                target: cluster ? null : target,
                 features,
                 seed,
                 parameters: Object.fromEntries(
@@ -511,16 +539,27 @@ export function TrainingStudio({
               <label>
                 Task
                 <select
-                  value={regression ? "regression" : "classification"}
+                  value={task}
                   onChange={(e) => {
-                    const numeric = e.target.value === "regression";
-                    setRegression(numeric);
-                    setRecipe(numeric ? "ridge" : "decision-tree");
+                    const next = e.target.value;
+                    setTask(next);
+                    if (cluster || next === "clustering") {
+                      setTarget("");
+                      setFeatures([]);
+                    }
+                    setRecipe(
+                      next === "clustering"
+                        ? "kmeans"
+                        : next === "regression"
+                          ? "ridge"
+                          : "decision-tree",
+                    );
                     setOverrides({});
                   }}
                 >
                   <option value="classification">Classification</option>
                   <option value="regression">Regression</option>
+                  <option value="clustering">Clustering</option>
                 </select>
               </label>
               <label>
@@ -541,23 +580,31 @@ export function TrainingStudio({
                   )}
                 </select>
               </label>
-              <label>
-                Target column
-                <select
-                  value={target}
-                  onChange={(e) => {
-                    setTarget(e.target.value);
-                    setFeatures(
-                      features.filter((name) => name !== e.target.value),
-                    );
-                  }}
-                >
-                  <option value="">Select target</option>
-                  {columns.data?.columns.map((name) => (
-                    <option key={name}>{name}</option>
-                  ))}
-                </select>
-              </label>
+              {!cluster && (
+                <label>
+                  Target column
+                  <select
+                    value={target}
+                    onChange={(e) => {
+                      setTarget(e.target.value);
+                      setFeatures(
+                        features.filter((name) => name !== e.target.value),
+                      );
+                    }}
+                  >
+                    <option value="">Select target</option>
+                    {columns.data?.columns.map((name) => (
+                      <option key={name}>{name}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {cluster && (
+                <p>
+                  Select numerical features only. Exclude identifiers and known
+                  labels. The plot uses the first two selected features.
+                </p>
+              )}
               {target && (
                 <p>
                   {regression
@@ -566,7 +613,7 @@ export function TrainingStudio({
                   {targetIssue && <strong role="alert"> {targetIssue}</strong>}
                 </p>
               )}
-              {target && (
+              {(cluster || target) && (
                 <fieldset className="studio-features">
                   <legend>Input features</legend>
                   <p>
@@ -642,7 +689,9 @@ export function TrainingStudio({
                 </fieldset>
               )}
               <p>
-                Partition · about 60% training, 20% validation, 20% held out
+                {cluster
+                  ? "Exploratory · standardize and fit all rows. No holdout."
+                  : "Partition · about 60% training, 20% validation, 20% held out"}
               </p>
               <label>
                 Random seed{" "}

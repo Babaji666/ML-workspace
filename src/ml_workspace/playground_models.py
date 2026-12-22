@@ -54,7 +54,7 @@ class ClassificationOutput(TypedDict):
 
 @dataclass(frozen=True)
 class Capabilities:
-    output_kind: Literal["classification", "regression"]
+    output_kind: Literal["classification", "regression", "clustering"]
     validation_samples: bool
 
 

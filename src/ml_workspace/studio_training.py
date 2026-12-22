@@ -43,6 +43,14 @@ def fit(raw, config, report, *, export=None):
     from ml_workspace.studio_inference import extract
 
     matrix, labels = read_inputs(raw, config)
+    if config["recipe"] == "kmeans":
+        from ml_workspace.studio_clusters import train
+
+        with threadpool_limits(limits=1):
+            doc, model = train(matrix, config, report, environment())
+        if export is not None:
+            export.update(doc["state"])
+        return doc, pickle.dumps(model, protocol=5)
     if config["recipe"] == "ridge":
         from sklearn.linear_model import Ridge
 

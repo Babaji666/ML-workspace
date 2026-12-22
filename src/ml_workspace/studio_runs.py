@@ -120,6 +120,10 @@ def validation_protocol(raw, config, evidence):
 
 
 def validate_evidence(raw, config, evidence):
+    if config["recipe"] == "kmeans":
+        from ml_workspace.studio_clusters import validate
+
+        return validate(raw, config, evidence)
     if config["recipe"] == "ridge":
         from ml_workspace.studio_regression import validate
 

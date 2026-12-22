@@ -63,6 +63,15 @@ REGRESSION_RECIPES = {
     }
 }
 
+CLUSTERS = {
+    "kmeans": {
+        "label": "K-Means",
+        "preprocessing": "standard scaling",
+        "history": False,
+        "parameters": {"n_clusters": {"label": "Clusters (k)", "min": 2, "max": 20, "default": 3}},
+    }
+}
+
 Column = Annotated[str, Field(min_length=1, max_length=256)]
 Key = Annotated[str, Field(min_length=1, max_length=64)]
 
@@ -74,13 +83,19 @@ class StudioConfig(BaseModel):
     dataset_version_id: Key
     experiment: Annotated[str, Field(min_length=1, max_length=200, pattern=r"\S")]
     recipe: Key
-    target: Column
+    target: Column | None = None
     features: list[Column] = Field(min_length=1, max_length=MAX_FEATURES)
     seed: int = Field(ge=0, le=2**32 - 1, strict=True)
     parameters: dict[Key, StrictInt | StrictFloat] = Field(default_factory=dict, max_length=8)
 
     def resolved(self) -> dict:
-        recipe = RECIPES.get(self.recipe) or REGRESSION_RECIPES.get(self.recipe)
+        recipe = (
+            RECIPES.get(self.recipe)
+            or REGRESSION_RECIPES.get(self.recipe)
+            or CLUSTERS.get(self.recipe)
+        )
+        if (self.target is None) != (self.recipe in CLUSTERS):
+            raise InvalidInput("Only clustering omits the target.")
         if recipe is None:
             raise InvalidInput("Choose a supported training recipe.")
         fields = recipe["parameters"]
@@ -89,8 +104,8 @@ class StudioConfig(BaseModel):
         values = {}
         for name, rule in fields.items():
             value = self.parameters.get(name, rule["default"])
-            if self.recipe in RECIPES and type(value) is not int:
-                raise InvalidInput("Classification parameters must be integers.")
+            if self.recipe not in REGRESSION_RECIPES and type(value) is not int:
+                raise InvalidInput("Discrete parameters must be integers.")
             if not rule["min"] <= value <= rule["max"]:
                 raise InvalidInput(f"{name} is outside the supported range.")
             values[name] = float(value) if self.recipe in REGRESSION_RECIPES else value
@@ -119,15 +134,18 @@ def header(reader):
 def read_inputs(raw, config):
     reader = csv_rows(raw)
     columns = header(reader)
-    if config["target"] not in columns or any(name not in columns for name in config["features"]):
+    cluster = config.get("recipe") in CLUSTERS
+    if (not cluster and config["target"] not in columns) or any(
+        name not in columns for name in config["features"]
+    ):
         raise InvalidInput("The target or a selected feature is absent from the snapshot.")
-    target = columns.index(config["target"])
+    target = None if cluster else columns.index(config["target"])
     features = [columns.index(name) for name in config["features"]]
     matrix, labels = [], []
     for index, row in enumerate(reader, 1):
         if index > MAX_ROWS or len(row) != len(columns):
             raise InvalidInput("Studio requires rectangular CSV data with at most 10,000 rows.")
-        label = row[target]
+        label = None if cluster else row[target]
         if config.get("recipe") in REGRESSION_RECIPES:
             try:
                 label = float(label)
@@ -137,7 +155,7 @@ def read_inputs(raw, config):
                 ) from exc
             if not math.isfinite(label):
                 raise InvalidInput(f"Regression target must be finite on data row {index}.")
-        elif not label.strip() or len(label) > 128:
+        elif not cluster and (not label.strip() or len(label) > 128):
             raise InvalidInput(f"Invalid classification label on data row {index}.")
         values = []
         for column in features:
@@ -158,6 +176,10 @@ def read_inputs(raw, config):
         if len(labels) < 20:
             raise InvalidInput("Regression requires at least 20 rows.")
         return matrix, labels
+    if cluster:
+        if len(matrix) < 20:
+            raise InvalidInput("Clustering requires at least 20 rows.")
+        return matrix, []
     counts = Counter(labels)
     if not 2 <= len(counts) <= MAX_CLASSES or min(counts.values()) < 10:
         raise InvalidInput("Studio requires 2–8 classes and at least ten rows in every class.")

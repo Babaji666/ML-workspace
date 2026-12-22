@@ -19,6 +19,7 @@ from fastapi import FastAPI, Request
 from pydantic import ValidationError
 
 from ml_workspace.api_contracts import (
+    ClusterEvaluation,
     RegressionEvaluation,
     StudioColumns,
     StudioEvaluation,
@@ -31,6 +32,7 @@ from ml_workspace.errors import Conflict, InvalidInput
 from ml_workspace.prediction_explorer import _verified_bytes
 from ml_workspace.profile_worker import _worker_job
 from ml_workspace.studio_recipes import (
+    CLUSTERS,
     DEADLINE,
     EVIDENCE_NAME,
     MAX_CONTROL,
@@ -211,7 +213,7 @@ class Studio:
 
                 matrix, _ = read_inputs(raw, config)
                 reconcile(export, evidence, matrix)
-            record_event(self.service, job.run_id, "reconciled", "Validation evidence reconciled.")
+            record_event(self.service, job.run_id, "reconciled", "Evaluation evidence reconciled.")
             with self.mutex:
                 self._check_lifetime(job)
                 publish(
@@ -311,7 +313,7 @@ class Studio:
                     phase,
                     {
                         "fitting": "Fitting the configured recipe.",
-                        "evaluating": "Measuring validation predictions.",
+                        "evaluating": "Computing evaluation evidence.",
                     }[phase],
                 )
             with self.mutex:
@@ -346,6 +348,8 @@ async def read_config(request):
 def mount_studio(app: FastAPI, studio: Studio):
     @app.get("/api/v1/studio/recipes", responses=json_responses(StudioRecipes))
     def recipes(task: str = "classification"):
+        if task == "clustering":
+            return {"enabled": studio.enabled, "task": task, "recipes": CLUSTERS}
         if task == "regression":
             return {"enabled": studio.enabled, "task": task, "recipes": REGRESSION_RECIPES}
         if task != "classification":
@@ -398,7 +402,7 @@ def mount_studio(app: FastAPI, studio: Studio):
     @app.get(
         "/api/v1/studio/jobs/{operation}/evaluation",
         responses=json_responses(
-            StudioEvaluation | RegressionEvaluation, errors=(404, 409, 422, 500)
+            StudioEvaluation | RegressionEvaluation | ClusterEvaluation, errors=(404, 409, 422, 500)
         ),
     )
     def evaluation(
@@ -427,7 +431,7 @@ def mount_studio(app: FastAPI, studio: Studio):
                 and artifacts[EVIDENCE_NAME]["digest"] != expected_digest
             ):
                 raise Conflict("Evaluation changed. Reload the Playground.")
-            if run["parameters"].get("model") == "ridge" or row_index is not None:
+            if run["parameters"].get("model") in ("ridge", "kmeans") or row_index is not None:
                 from ml_workspace.studio_comparison import read_studio
 
                 try:
