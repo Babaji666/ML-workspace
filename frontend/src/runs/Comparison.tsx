@@ -1,3 +1,5 @@
+import { RegressionPair } from "../Regression";
+import { score } from "./presentation";
 import { Disagreements } from "./Disagreements";
 import { ChartPanel } from "../charts/ChartPanel";
 import { ScoreBars } from "../charts/RunCharts";
@@ -219,6 +221,9 @@ function ComparisonResult({
   candidate: string;
 }) {
   const [chart, setChart] = useState(false);
+  const regression =
+    report.comparable &&
+    Object.hasOwn(report.delta_right_minus_left, "validation_mae");
   const chartKeys = Object.keys(report.delta_right_minus_left).filter((k) =>
     Boolean(units[0]?.[k] && units[1]?.[k]),
   );
@@ -318,16 +323,20 @@ function ComparisonResult({
                   <tr key={key}>
                     <th scope="row">{label(key)}</th>
                     <td title={formatValue(report.left.metrics[key])}>
-                      {metricValue(
-                        { ...report.left, metric_units: units[0] },
-                        key,
-                      )}
+                      {regression
+                        ? score(key, report.left.metrics[key])
+                        : metricValue(
+                            { ...report.left, metric_units: units[0] },
+                            key,
+                          )}
                     </td>
                     <td title={formatValue(report.right.metrics[key])}>
-                      {metricValue(
-                        { ...report.right, metric_units: units[1] },
-                        key,
-                      )}
+                      {regression
+                        ? score(key, report.right.metrics[key])
+                        : metricValue(
+                            { ...report.right, metric_units: units[1] },
+                            key,
+                          )}
                     </td>
                     {report.comparable && (
                       <td>
@@ -338,7 +347,7 @@ function ComparisonResult({
                               report.delta_right_minus_left[key],
                             )}
                           >
-                            {units[0]?.[key] && units[1]?.[key]
+                            {regression || (units[0]?.[key] && units[1]?.[key])
                               ? formatDelta(
                                   key,
                                   report.delta_right_minus_left[key],
@@ -359,6 +368,13 @@ function ComparisonResult({
         ) : (
           <p className="rv-sub">Neither run has recorded metrics.</p>
         )}
+        {regression && (
+          <p className="rv-foot">
+            B − A · Lower MAE and RMSE are better. Higher R² is better.{" "}
+            {!metrics.includes("validation_r2") &&
+              "R² undefined for constant validation targets."}
+          </p>
+        )}
         {report.comparable && chartKeys.length === 2 && (
           <p className="rv-foot">
             Accuracy differences are in percentage points (pp). Macro-F1 uses a
@@ -367,14 +383,22 @@ function ComparisonResult({
           </p>
         )}
       </Card>
-      {report.comparable && (
-        <Disagreements
+      {regression ? (
+        <RegressionPair
+          key={report.left.id + report.right.id}
           left={report.left.id}
           right={report.right.id}
-          baseline={baseline}
-          candidate={candidate}
-          context={context}
         />
+      ) : (
+        report.comparable && (
+          <Disagreements
+            left={report.left.id}
+            right={report.right.id}
+            baseline={baseline}
+            candidate={candidate}
+            context={context}
+          />
+        )
       )}
       {report.comparable && chartKeys.length > 0 && (
         <section className="panel optional-chart">

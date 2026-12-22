@@ -1,3 +1,4 @@
+import { RegressionResults, type Regression } from "./Regression";
 import { ExactProbabilities } from "./runs/PredictionEvidence";
 import { lazy, useRef, useState } from "react";
 import {
@@ -59,19 +60,22 @@ type Configuration = {
   seed: number;
   parameters: Record<string, number>;
 };
-type Evaluation = {
-  recipe: string;
-  metrics: Record<string, number>;
-  split: Record<string, number[]>;
-  classes: string[];
-  predictions?: {
-    index: number;
-    observed: string;
-    predicted: string;
-    probabilities: number[];
-  }[];
-  history?: History;
-};
+type Evaluation =
+  | Regression
+  | {
+      task: "classification";
+      recipe: string;
+      metrics: Record<string, number>;
+      split: Record<string, number[]>;
+      classes: string[];
+      predictions?: {
+        index: number;
+        observed: string;
+        predicted: string;
+        probabilities: number[];
+      }[];
+      history?: History;
+    };
 
 const workspaceDraft = "mlw.studio.pending.v1";
 
@@ -123,11 +127,33 @@ function EvaluationPanel({
   run: string;
   showRows?: boolean;
 }) {
+  return (
+    <Card title="Validation evaluation">
+      {evaluation.task === "regression" ? (
+        <RegressionResults doc={evaluation} open={showRows} />
+      ) : (
+        <ClassificationResults evaluation={evaluation} showRows={showRows} />
+      )}
+      <EvaluationLinks
+        run={run}
+        showRows={showRows}
+        history={!!evaluation.history}
+      />
+    </Card>
+  );
+}
+function ClassificationResults({
+  evaluation,
+  showRows,
+}: {
+  evaluation: Exclude<Evaluation, Regression>;
+  showRows: boolean;
+}) {
   const [index, setIndex] = useState(0);
   const rows = evaluation.predictions ?? [];
   const row = rows[index];
   return (
-    <Card title="Validation evaluation">
+    <>
       <p>Recorded recipe · {evaluation.recipe}</p>
       <div className="rv-scores">
         <div>
@@ -194,38 +220,50 @@ function EvaluationPanel({
       ) : (
         <p>Validation predictions unavailable.</p>
       )}
-      <div className="rv-actions">
-        {showRows ? (
-          <a
-            className="rv-button"
-            href={"#/studio?" + new URLSearchParams({ job: run })}
-          >
-            Open Studio evaluation
-          </a>
-        ) : (
-          <a className="rv-button" href={runTab(run, "predictions")}>
-            View recorded predictions
-          </a>
-        )}
-        <a className="rv-button" href={runHref(run)}>
-          Open run
-        </a>
-        <a className="rv-button" href={cmpHref(run, "")}>
-          Compare as baseline
-        </a>
+    </>
+  );
+}
+function EvaluationLinks({
+  run,
+  showRows,
+  history,
+}: {
+  run: string;
+  showRows: boolean;
+  history: boolean;
+}) {
+  return (
+    <div className="rv-actions">
+      {showRows ? (
         <a
           className="rv-button"
-          href={"#/models?run_id=" + encodeURIComponent(run)}
+          href={"#/studio?" + new URLSearchParams({ job: run })}
         >
-          Open Model Registry
+          Open Studio evaluation
         </a>
-        {evaluation.history && (
-          <a className="rv-button" href={runTab(run, "charts")}>
-            Open saved learning curves
-          </a>
-        )}
-      </div>
-    </Card>
+      ) : (
+        <a className="rv-button" href={runTab(run, "predictions")}>
+          View recorded predictions
+        </a>
+      )}
+      <a className="rv-button" href={runHref(run)}>
+        Open run
+      </a>
+      <a className="rv-button" href={cmpHref(run, "")}>
+        Compare as baseline
+      </a>
+      <a
+        className="rv-button"
+        href={"#/models?run_id=" + encodeURIComponent(run)}
+      >
+        Open Model Registry
+      </a>
+      {history && (
+        <a className="rv-button" href={runTab(run, "charts")}>
+          Open saved learning curves
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -236,7 +274,10 @@ export function TrainingStudio({
   params: URLSearchParams;
   request: ReturnType<typeof useStudioJob>;
 }) {
-  const catalog = useData<Recipes>("/studio/recipes");
+  const [regression, setRegression] = useState(false);
+  const catalog = useData<Recipes>(
+    "/studio/recipes" + (regression ? "?task=regression" : ""),
+  );
   const [offset, setOffset] = useState(0);
   const datasets = useData<Page<Dataset>>(
     "/dataset-versions?limit=25&offset=" + offset,
@@ -276,9 +317,11 @@ export function TrainingStudio({
   const targetIssue =
     profile.data && profile.data.rows < 20
       ? "At least 20 data rows are required."
-      : targetInfo?.missing || targetInfo?.constant_nonblank
-        ? "This target has blanks or only one class. Choose another target."
-        : "";
+      : regression
+        ? featureIssue(target)
+        : targetInfo?.missing || targetInfo?.constant_nonblank
+          ? "This target has blanks or only one class. Choose another target."
+          : "";
   const checking = Boolean(columns.data && !profile.data && !profile.error);
   const [seed, setSeed] = useState(42);
   const [experiment, setExperiment] = useState("Training Studio");
@@ -372,7 +415,8 @@ export function TrainingStudio({
     <div className="rv-view">
       <h1 className="page-title">Training Studio</h1>
       <p className="rv-sub">
-        Configure, train and evaluate a local classification model.
+        Configure, train and evaluate a local classification or regression
+        model.
       </p>
       {catalog.error && (
         <ErrorBox message={catalog.error} onRetry={catalog.retry} />
@@ -449,7 +493,21 @@ export function TrainingStudio({
                   required
                 />
               </label>
-              <p>Task · Classification</p>
+              <label>
+                Task
+                <select
+                  value={regression ? "regression" : "classification"}
+                  onChange={(e) => {
+                    const numeric = e.target.value === "regression";
+                    setRegression(numeric);
+                    setRecipe(numeric ? "ridge" : "decision-tree");
+                    setOverrides({});
+                  }}
+                >
+                  <option value="classification">Classification</option>
+                  <option value="regression">Regression</option>
+                </select>
+              </label>
               <label>
                 Training recipe
                 <select
@@ -487,8 +545,9 @@ export function TrainingStudio({
               </label>
               {target && (
                 <p>
-                  Training checks 2–8 classes with at least 10 rows each. Column
-                  names alone cannot establish eligibility.
+                  {regression
+                    ? "Choose a finite numeric target. Scaling uses training rows only."
+                    : "Training checks 2–8 classes with at least 10 rows each. Column names alone cannot establish eligibility."}
                   {targetIssue && <strong role="alert"> {targetIssue}</strong>}
                 </p>
               )}
@@ -593,6 +652,7 @@ export function TrainingStudio({
                     <input
                       type="number"
                       required
+                      step={regression ? "any" : 1}
                       min={rule.min}
                       max={rule.max}
                       value={overrides[name] ?? rule.default}

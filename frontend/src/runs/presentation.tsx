@@ -24,6 +24,9 @@ export const shortId = (id: string) => id.slice(0, 8);
 
 export function label(key: string) {
   const names: Record<string, string> = {
+    validation_mae: "Validation MAE",
+    validation_rmse: "Validation RMSE",
+    validation_r2: "Validation R²",
     validation_f1_macro: "Validation macro-F1",
     validation_accuracy: "Validation accuracy",
     code_digest: "Training code fingerprint",

@@ -269,6 +269,7 @@ export function labelModel(
   manifest?: { classifier: string } | null,
 ) {
   const model = manifest?.classifier ?? run.parameters.model;
+  if (model === "ridge") return "Ridge regression";
   if (model === "logistic" || model === "LogisticRegression")
     return "Logistic regression";
   if (

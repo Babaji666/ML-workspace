@@ -93,16 +93,32 @@ export function LatestEvidence({
                   <div>
                     <ExplorerMetric
                       run={detail.data}
-                      name="validation_accuracy"
+                      name={
+                        run.parameters.model === "ridge"
+                          ? "validation_mae"
+                          : "validation_accuracy"
+                      }
                     />
-                    <small>Validation accuracy</small>
+                    <small>
+                      {run.parameters.model === "ridge"
+                        ? "Validation MAE"
+                        : "Validation accuracy"}
+                    </small>
                   </div>
                   <div>
                     <ExplorerMetric
                       run={detail.data}
-                      name="validation_f1_macro"
+                      name={
+                        run.parameters.model === "ridge"
+                          ? "validation_rmse"
+                          : "validation_f1_macro"
+                      }
                     />
-                    <small>Macro-F1</small>
+                    <small>
+                      {run.parameters.model === "ridge"
+                        ? "Validation RMSE"
+                        : "Macro-F1"}
+                    </small>
                   </div>
                   <div>
                     <b>
