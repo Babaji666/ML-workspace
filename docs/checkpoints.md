@@ -2871,3 +2871,38 @@ The invalid classification configuration was correctly refused. Generalized
 decision-tree support rests on the earlier installed qualification, with
 no additional owner tree trial claimed. See the [inference record](decisions/studio-numerical-inference.md).
 Next step is review of the Objective 5 clustering plan.
+
+## 2026-12-22 — Objective 5 installed development review
+
+Approved typography 4916c7e (launcher ada1cbb) preceded K-Means ca4bf5f,
+compact centroids and Registry checks 2e3ad9a. Packaging rejected a CRLF
+input mismatch. Rebuilding after Prettier normalization produced clean
+045c71b4caf050715a791d740ccc10be3051a0e5 (launcher 1e4a6c9).
+Wheel SHA-256 f07f6cefd18eae3a9c6596bf8bb9b330ff7c6d83c2665c58a7f95bfbd2466218.
+See [API protocol](api.md#studio-exploratory-clustering-v1).
+
+Disposable installed Iris (150 rows, four features, species excluded)
+matched sklearn assignments, centers, inertia and silhouette. Three clusters
+gave sizes 53/50/47 and four gave 56/25/44/25. ARI 0.8065597016253838.
+Mixed tasks refused. Tree and Ridge training, Registry lookup, six numerical
+assignments and stale digest refusal passed. Chromium checked configuration,
+exact display, paging, prediction invalidation and comparison, with no page
+overflow at 1440 or 360 px on the results view. Entry 117.56 kB gzip.
+120 focused tests passed, three historical workspace fixtures skipped and
+one TestClient deprecation warning. 19 launcher checks passed. Evidence
+under .cache/obj5 (suite.txt, final.txt, final-evidence, browser.txt,
+cleanbuild.txt, refresh.txt, backup). The schema 5 snapshot matched after
+both rehearsals and managed startup. For rollback restore the previous
+launcher pin via reviewed revert of 1e4a6c9 and managed switch to retained
+4916c7e after verifying ownership and backing up current data.
+
+The original readiness rehearsal failed. Installed Ollama SHA-256 starts
+78b35355 versus trusted c1cca293. Both prior and current dashboards discover
+Qwen but refuse generation. Verified unchanged refusal only, no new trust.
+Self-review in rubric order 8/9/8/8/8/8/-/9/7/7 to 9/9/8/9/9/8/-/9/9/9
+(8.11 to 8.74 of 10, weight 95/100). Compact summaries and exact display,
+comparison corruption tests, API documentation and rollback checks improved
+the score. Limits include shared-library numerical checks, first-two-axis
+plots, manual feature exclusion, untested archived environments and human
+accessibility, no new containment proof or worst-case performance benchmark.
+Owner review pending. No push or Objective 6.
