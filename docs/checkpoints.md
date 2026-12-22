@@ -2913,3 +2913,26 @@ The owner completed hands-on review and accepted the clustering workflow
 within its implemented and qualified scope. No additional measurements or
 test cases were reported. The earlier Laboratory identity refusal remains
 a separate qualification matter. Next is Objective 6 planning only.
+
+## Trusted-local Laboratory requalification after Objective 5
+
+Windows reported a valid Ollama Inc. Authenticode signature and installed
+version 0.40.25. SHA-256 78b3535503c3a79d6b8cd6eb1ae5819497b31b4ce73eac458a7c0bb1be1130ff
+differs from the historical 0.40.13 pin. The previous refusal was correct.
+Only trusted-local Qwen 2.5 0.5B Q4_K_M changed. The historical offline
+profile, S9-001 and S9-002 are unchanged. No OS egress guarantee.
+
+Clean installed 7d7b9ff, launcher 3ae5229. Three synthetic prompts completed
+(first text visible in 6579/3450/3493 ms). Cancellation during streaming
+retained partial text, cancellation before output retained zero cases.
+Browser-observed cancellation to UI completion was 292/871 ms respectively.
+Two history records reopened. The generic failed wrapper preserves the exact
+cancelled evidence state. All five named jobs exited, no dedicated listener
+or new scratch remained. Initial cleanup reporting assumed a generated case
+for early cancellation. Corrected the check and verified the same records.
+14 Laboratory and 19 launcher tests passed. Local evidence in .cache/ollama25
+(signature.txt, before.json, red.txt, unit.txt, browser.txt, final.json,
+cleanup.txt, refresh.txt). Locked backup, both rehearsals and healthy schema
+5 owner startup verified. Revert the launcher pin and perform a managed switch
+to retained 045c71b with fresh backup for rollback. Expect generation refusal
+with this executable on that build. No owner prompts used.
