@@ -309,3 +309,31 @@ def test_trusted_rechecks_identity_before_launch(tmp_path, monkeypatch):
     runtime.executable.write_bytes(b"modified")
     with pytest.raises(RuntimeError, match="identity"):
         attempt()
+
+
+def test_trusted_version_is_bound_separately_from_offline(monkeypatch):
+    from ml_workspace.llm_ollama import OFFLINE_PROFILE, TRUSTED_PROFILE, VERSION, Session
+
+    digest, model = next(iter(TRUSTED_PROFILE["models"].items()))
+    assert TRUSTED_PROFILE["executable_sha256"] != OFFLINE_PROFILE["executable_sha256"]
+    assert model["runtime_version"] == "0.40.25"
+    request = GenerateRequest(model=model["name"], digest=digest, prompt="Synthetic")
+    metadata = {
+        "/api/version": {"version": VERSION},
+        "/api/tags": {
+            "models": [
+                dict(
+                    name=request.model,
+                    digest=digest,
+                    details={"quantization_level": model["quantization"]},
+                )
+            ]
+        },
+        "/api/show": {"capabilities": ["completion"]},
+    }
+    session = Session(None, request, model)
+    monkeypatch.setattr(session, "metadata", lambda method, path, **kw: metadata[path])
+    with pytest.raises(RuntimeError, match="identity"):
+        session.identity()
+    metadata["/api/version"]["version"] = model["runtime_version"]
+    assert session.identity()["version"] == model["runtime_version"]

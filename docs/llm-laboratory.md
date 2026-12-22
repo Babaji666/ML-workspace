@@ -13,7 +13,7 @@ the selected evidence supplies the exact outcome.
 
 The approved Windows development launcher opts into `MLW_TRUSTED_OLLAMA=1`
 for the pinned development wheel. A regular installation defaults to disabled.
-This profile trusts the verified Ollama 0.40.13 binary and approved Q4_K_M
+This profile trusts the verified Ollama 0.40.25 binary and approved Q4_K_M
 model. It checks executable and layer hashes before execution, filters the
 child environment, requires local-only startup confirmation and checks
 runtime identity and quantization. It allows ordinary internet connectivity.

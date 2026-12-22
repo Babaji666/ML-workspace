@@ -36,10 +36,11 @@ OFFLINE_PROFILE = {
 
 
 TRUSTED_PROFILE = {
-    "executable_sha256": OFFLINE_PROFILE["executable_sha256"],
+    "executable_sha256": "78b3535503c3a79d6b8cd6eb1ae5819497b31b4ce73eac458a7c0bb1be1130ff",
     "models": {
         "a8b0c51577010a279d933d14c2a8ab4b268079d44c5c8830c0a93900f1827c67": {
             "name": "qwen2.5:0.5b",
+            "runtime_version": "0.40.25",
             "template_token_upper_bound": 1024,
             "quantization": "Q4_K_M",
         }
@@ -330,7 +331,7 @@ class Session:
         models = self.metadata("GET", "/api/tags")["models"]
         model = next((model for model in models if model["name"] == self.request.model), None)
         if (
-            version != VERSION
+            version != self.qualified.get("runtime_version", VERSION)
             or model is None
             or model["digest"] != self.request.digest
             or (
