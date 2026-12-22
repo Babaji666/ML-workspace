@@ -20,7 +20,17 @@ type Available = {
   evaluator_revision: string;
   features: Feature[];
   classes: ClassIdentity[];
-  capabilities: { output_kind: "classification"; validation_samples: boolean };
+  studio?: {
+    target: string;
+    validation: number[];
+    model_digest: string;
+    evaluation_digest: string;
+    dataset_digest: string;
+  };
+  capabilities: {
+    output_kind: "classification" | "regression";
+    validation_samples: boolean;
+  };
 };
 const unavailable = {
   run_incomplete: "Inference requires a completed run.",
@@ -40,6 +50,7 @@ type Sample = Row & {
   observed: ClassIdentity;
   predicted: ClassIdentity;
   probabilities: number[] | null;
+  residual?: number;
   reference: string;
 };
 type SamplePage =
@@ -59,10 +70,14 @@ type Receipt = {
   evaluator_revision: string;
   input_sha256: string;
   inputs: { name: string; binary64_hex: string }[];
-  output_kind: "classification";
-  predicted_class: ClassIdentity;
-  probabilities: { class: ClassIdentity; value: number }[];
-};
+} & (
+  | { output_kind: "regression"; predicted_value: number }
+  | {
+      output_kind: "classification";
+      predicted_class: ClassIdentity;
+      probabilities: { class: ClassIdentity; value: number }[];
+    }
+);
 type Result = {
   kind: "computed_playground_prediction";
   receipt: Receipt;
@@ -136,15 +151,23 @@ function ComputedResult({ result }: { result: Result }) {
   const { receipt } = result;
   return (
     <Card title="Computed locally">
-      <p className="playground-class">Class {receipt.predicted_class}</p>
-      <RecordedProbabilities
-        kind="Computed"
-        columns={["Probability"]}
-        rows={receipt.probabilities.map(({ class: identity, value }) => ({
-          label: identity,
-          values: [value],
-        }))}
-      />
+      {receipt.output_kind === "regression" ? (
+        <p className="playground-class" style={{ overflowWrap: "anywhere" }}>
+          {receipt.predicted_value}
+        </p>
+      ) : (
+        <>
+          <p className="playground-class">Class {receipt.predicted_class}</p>
+          <RecordedProbabilities
+            kind="Computed"
+            columns={["Probability"]}
+            rows={receipt.probabilities.map(({ class: identity, value }) => ({
+              label: identity,
+              values: [value],
+            }))}
+          />
+        </>
+      )}
       <details className="prediction-disclosure playground-receipt">
         <summary>Computation receipt</summary>
         <dl>
@@ -178,20 +201,35 @@ function ComputedResult({ result }: { result: Result }) {
   );
 }
 
-function RecordedSample({ sample }: { sample: Sample }) {
+function RecordedSample({
+  sample,
+  studio,
+}: {
+  sample: Sample;
+  studio: boolean;
+}) {
   return (
     <Card title="Recorded validation prediction">
-      <p>
-        Row {sample.row_index} · Observed class {sample.observed} · Predicted
-        class {sample.predicted}
-      </p>
-      <RecordedProbabilities
-        columns={["Probability"]}
-        rows={sample.labels.map((identity, index) => ({
-          label: identity,
-          values: [sample.probabilities?.[index] ?? null],
-        }))}
-      />
+      {sample.residual !== undefined ? (
+        <p>
+          Data row {sample.row_index + 1} · Observed {sample.observed} ·
+          Predicted {sample.predicted} · Residual {sample.residual}
+        </p>
+      ) : (
+        <>
+          <p>
+            Row {sample.row_index + (studio ? 1 : 0)} · Observed class{" "}
+            {sample.observed} · Predicted class {sample.predicted}
+          </p>
+          <RecordedProbabilities
+            columns={["Probability"]}
+            rows={sample.labels.map((identity, index) => ({
+              label: identity,
+              values: [sample.probabilities?.[index] ?? null],
+            }))}
+          />
+        </>
+      )}
       <details className="prediction-disclosure playground-receipt">
         <summary>Validation row reference</summary>
         <p>
@@ -273,7 +311,7 @@ function PlaygroundForm({
   }
   const predictions = path + "/predictions";
   const rows = useRecord<SamplePage>(
-    model.capabilities.validation_samples
+    model.capabilities.validation_samples && !model.studio
       ? predictions + "?limit=10&offset=" + offset
       : "",
   );
@@ -323,10 +361,12 @@ function PlaygroundForm({
     const controller = new AbortController();
     sampling.current = controller;
     try {
-      const record = await api<Sample>(
-        predictions + "/" + encodeURIComponent(index),
-        controller.signal,
-      );
+      const record = model.studio
+        ? await studioSample(model, Number(index), controller.signal)
+        : await api<Sample>(
+            predictions + "/" + encodeURIComponent(index),
+            controller.signal,
+          );
       if (sampling.current !== controller || controller.signal.aborted) return;
       setSample(record);
       setCheckedInputs(false);
@@ -382,6 +422,9 @@ function PlaygroundForm({
       if (!active()) return;
       const { receipt } = response;
       if (
+        receipt.output_kind !== model.capabilities.output_kind ||
+        (receipt.output_kind === "regression" &&
+          !Number.isFinite(receipt.predicted_value)) ||
         receipt.run_id !== model.run_id ||
         receipt.model_digest !== model.model_digest ||
         receipt.evaluator_revision !== model.evaluator_revision ||
@@ -427,12 +470,25 @@ function PlaygroundForm({
     }
   }
 
-  const page = rows.data?.available ? rows.data : undefined;
+  const page = model.studio
+    ? {
+        offset,
+        limit: 10,
+        total: model.studio.validation.length,
+        items: model.studio.validation
+          .slice(offset, offset + 10)
+          .map((row_index) => ({ row_index })),
+      }
+    : rows.data?.available
+      ? rows.data
+      : undefined;
   const edited =
     sample &&
     model.features.filter(
       ({ name }, index) => values[index] !== sampleToken(sample.features[name]),
     ).length;
+  const rowLabel = (i: number) =>
+    model.studio ? "Data row " + (i + 1) : "Row " + i;
   return (
     <div className="playground-layout">
       <Card title="Model inputs">
@@ -447,10 +503,14 @@ function PlaygroundForm({
               {selection &&
                 !page?.items.some(
                   (row) => String(row.row_index) === selection,
-                ) && <option value={selection}>Row {selection}</option>}
+                ) && (
+                  <option value={selection}>
+                    {rowLabel(Number(selection))}
+                  </option>
+                )}
               {page?.items.map(({ row_index }) => (
                 <option key={row_index} value={row_index}>
-                  Row {row_index}
+                  {rowLabel(row_index)}
                 </option>
               ))}
             </PredictionSelect>
@@ -463,7 +523,7 @@ function PlaygroundForm({
                 noun="samples"
               />
             )}
-            {!rows.data && (
+            {!model.studio && !rows.data && (
               <Notice
                 text={rows.error || "Loading validation samples…"}
                 retry={rows.error ? rows.retry : undefined}
@@ -500,7 +560,7 @@ function PlaygroundForm({
                 {edited
                   ? "Edited from validation row "
                   : "Loaded validation row "}
-                {sample.row_index}
+                {sample.row_index + (model.studio ? 1 : 0)}
               </p>
             )}
           </div>
@@ -691,7 +751,12 @@ function PlaygroundForm({
             </Card>
           )
         )}
-        {sample && <RecordedSample sample={sample} />}
+        {sample &&
+          (edited && model.studio ? (
+            <Notice text="Inputs changed. Reset to the original sample to see its recorded result." />
+          ) : (
+            <RecordedSample sample={sample} studio={!!model.studio} />
+          ))}
       </div>
     </div>
   );
@@ -715,7 +780,13 @@ export function ModelPlayground({
           <>
             <p>
               {label(data.family.replaceAll("-", " "))} · Local numerical
-              inference
+              inference{" "}
+              {data.studio && (
+                <>
+                  {" "}
+                  · Target <strong>{data.studio.target}</strong>
+                </>
+              )}
             </p>
             <details className="prediction-disclosure playground-receipt">
               <summary>Model identity</summary>
@@ -742,6 +813,12 @@ export function ModelPlayground({
       {data?.state === "unavailable" && (
         <>
           <Notice text={unavailable[data.reason]} />
+          {data.reason === "export_not_recorded" && (
+            <p className="rv-sub">
+              To generate a new export, train a compatible Ridge or decision
+              tree model in Studio. This run stays unchanged.
+            </p>
+          )}
           <a
             className="rv-textlink"
             href={"#/runs/" + encodeURIComponent(id) + "?tab=predictions"}
@@ -751,7 +828,9 @@ export function ModelPlayground({
         </>
       )}
       {data?.state === "available" &&
-        (data.capabilities.output_kind !== "classification" ? (
+        (!["regression", "classification"].includes(
+          data.capabilities.output_kind,
+        ) ? (
           <Notice text="This output type is unavailable in the Playground." />
         ) : (
           <PlaygroundForm
@@ -768,4 +847,76 @@ export function ModelPlayground({
         ))}
     </section>
   );
+}
+
+async function studioSample(
+  model: Available,
+  index: number,
+  signal: AbortSignal,
+): Promise<Sample> {
+  const binding = model.studio;
+  if (!binding?.validation.includes(index))
+    throw new Error("Select a recorded validation row.");
+  const doc = await api<{
+    run_id: string;
+    model_digest: string;
+    numerical_export_digest: string;
+    dataset_digest: string;
+    inspection: { index: number; values: number[] };
+    features: string[];
+    predictions: {
+      index: number;
+      observed: ClassIdentity;
+      predicted: ClassIdentity;
+      probabilities?: number[];
+      residual?: number;
+    }[];
+  }>(
+    "/studio/jobs/" +
+      encodeURIComponent(model.run_id) +
+      "/evaluation?row_index=" +
+      index +
+      "&expected_digest=" +
+      binding.evaluation_digest,
+    signal,
+  );
+  const row = doc.predictions.find((r) => r.index === index);
+  if (
+    !row ||
+    doc.numerical_export_digest !== model.model_digest ||
+    doc.run_id !== model.run_id ||
+    doc.model_digest !== binding.model_digest ||
+    doc.dataset_digest !== binding.dataset_digest ||
+    doc.inspection?.index !== index ||
+    doc.inspection.values.length !== model.features.length ||
+    doc.features.length !== model.features.length ||
+    model.features.some(
+      (f, i) =>
+        doc.features[i] !== f.name ||
+        !Number.isFinite(doc.inspection.values[i]),
+    )
+  )
+    throw new Error("Validation row identity changed. Reload the Playground.");
+  return {
+    row_index: index,
+    labels: model.classes,
+    observed: row.observed,
+    predicted: row.predicted,
+    probabilities: row.probabilities ?? null,
+    residual: row.residual,
+    reference:
+      model.run_id +
+      "/studio-evaluation.v1.json@sha256:" +
+      binding.evaluation_digest +
+      "#index=" +
+      index,
+    features: Object.fromEntries(
+      model.features.map(({ name }, i) => [
+        name,
+        Object.is(doc.inspection.values[i], -0)
+          ? "-0"
+          : String(doc.inspection.values[i]),
+      ]),
+    ),
+  };
 }

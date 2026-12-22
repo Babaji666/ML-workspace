@@ -64,6 +64,8 @@ type Evaluation =
   | Regression
   | {
       task: "classification";
+      numerical_export_digest?: string;
+      run_id: string;
       recipe: string;
       metrics: Record<string, number>;
       split: Record<string, number[]>;
@@ -133,6 +135,11 @@ function EvaluationPanel({
         <RegressionResults doc={evaluation} open={showRows} />
       ) : (
         <ClassificationResults evaluation={evaluation} showRows={showRows} />
+      )}
+      {evaluation.numerical_export_digest && (
+        <a className="rv-button" href={runTab(run, "playground")}>
+          Open Playground
+        </a>
       )}
       <EvaluationLinks
         run={run}
@@ -206,9 +213,17 @@ function ClassificationResults({
             </button>
           </div>
           <p role="status">
-            Row {row.index} · Observed {row.observed} · Predicted{" "}
-            {row.predicted}
+            Row {evaluation.numerical_export_digest ? row.index + 1 : row.index}{" "}
+            · Observed {row.observed} · Predicted {row.predicted}
           </p>
+          {evaluation.numerical_export_digest && (
+            <a
+              className="rv-textlink"
+              href={runTab(evaluation.run_id, "playground", row.index)}
+            >
+              Try this row in Playground
+            </a>
+          )}
           <ExactProbabilities
             columns={["Recorded probability"]}
             rows={evaluation.classes.map((label, i) => ({

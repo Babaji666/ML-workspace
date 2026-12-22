@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useData, ErrorBox } from "./shared";
-import { Fields, Card, score } from "./runs/presentation";
+import { Fields, Card, score, runTab } from "./runs/presentation";
 
 type Row = {
   index: number;
@@ -11,6 +11,7 @@ type Row = {
 type Metrics = Record<string, number | null>;
 export type Regression = {
   task: "regression";
+  numerical_export_digest?: string;
   run_id: string;
   recipe: string;
   target: string;
@@ -226,6 +227,14 @@ function Rows({ doc, other }: { doc: Regression; other?: Regression }) {
           </tbody>
         </table>
       </div>
+      {index !== null && doc.numerical_export_digest && (
+        <a
+          className="rv-textlink"
+          href={runTab(doc.run_id, "playground", index)}
+        >
+          Try this row in Playground
+        </a>
+      )}
       {index !== null && <Inspect run={doc.run_id} index={index} />}
     </>
   );
