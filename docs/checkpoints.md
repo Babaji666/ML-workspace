@@ -2861,3 +2861,13 @@ Installed 75fa0b2 through launcher pin 154d119. Studio Ridge and decision
 tree Playground matched 169 validation rows across five disposable fits.
 [Protocol and limitations](decisions/studio-numerical-inference.md).
 Historical records remain unchanged. Stop before push or Objective 5.
+
+## 2026-12-22 - Objective 4 accepted at d30de1a
+
+The owner accepted the qualified scope. Owner-supplied independent browser
+findings for the Iris Ridge model confirmed exact prediction parity,
+successful inference after editing inputs and invalidation of stale results.
+The invalid classification configuration was correctly refused. Generalized
+decision-tree support rests on the earlier installed qualification, with
+no additional owner tree trial claimed. See the [inference record](decisions/studio-numerical-inference.md).
+Next step is review of the Objective 5 clustering plan.
