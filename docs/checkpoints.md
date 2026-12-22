@@ -2846,3 +2846,11 @@ Owner backup, disposable rehearsal and matching workspace identities
 verified. The existing shortcut reused the refreshed port 8010 listener
 and the Objective 2 Laboratory remained available. Previous wheel and
 frozen references retained. Local evidence under .cache/sidebar.
+
+## 2026-12-22 - Objective 3 accepted at 5b1e3e0
+
+Owner-reported Wine Ridge regression predicted alcohol from 13 features.
+The owner inspected all 35 validation predictions and recalculated MAE,
+RMSE and R-squared. All matched the dashboard. See
+[Objective 3](objective3-regression.md) for installed checks and limits.
+Next step is review of the Objective 4 Playground plan.

@@ -1,6 +1,6 @@
 # Objective 3 · Numerical regression checkpoint
 
-Development only, pending owner review. Application source 6d7cf75f62eb0c2a5e97b31077ad58b4ae6a6764,
+Development only, owner accepted at 5b1e3e0. Application source 6d7cf75f62eb0c2a5e97b31077ad58b4ae6a6764,
 launcher pin f11b898. Clean offline wheel SHA-256
 `c8c20131881eefc9f1af1cf520e6aee26170a46e252bc64a0188af9d7343c431`.
 
@@ -80,4 +80,11 @@ evidence in each. No independent assessment.
 |UX|7 → 8|Scrollable exact tables, keyboard inspection and narrow checks. Human accessibility review pending.|
 |Documentation|6 → 9|Protocol and evidence recorded here. Local harnesses are outside the package.|
 
-Stop for owner evaluation before synchronization or Objective 4.
+## Owner acceptance · 2026-12-22
+
+The owner trained Ridge on Wine to predict alcohol from 13 features,
+inspected all 35 recorded validation predictions independently and
+recalculated MAE, RMSE and R². All three matched the dashboard.
+This is owner-reported manual verification of the recorded validation
+results. It does not establish held-out test performance or Playground
+inference eligibility. Objective 4 remains subject to plan review.
