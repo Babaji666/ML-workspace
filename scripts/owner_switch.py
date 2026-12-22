@@ -317,14 +317,14 @@ def start(slot, review, port, settings=None):
 
 def development_identity(slot):
     inventory = slot / "verified-slot.json"
-    digest = "f227adabcc83e2eeec0e9d931e0f2cf7e9be9a3bdcc8dd371270806f515bcc41"
+    digest = "500a00b9b56d484fb375c34594a0a86e32b4babeed6c1a01fb94ecf3e733d4a4"
     if slot.resolve() != slot or hashlib.sha256(inventory.read_bytes()).hexdigest() != digest:
         raise ValueError("Unexpected development runtime inventory.")
     return slot_identity(slot)
 
 
 def open_development(review, port):
-    slot = review.parent / "lab-4916c7e" / "runtime"
+    slot = review.parent / "lab-045c71b" / "runtime"
     expected = development_identity(slot)
     settings = launch_settings(Path.home() / ".ollama" / "models")
     settings.update(MLW_OFFLINE_LAB=None, MLW_OLLAMA_QUALIFICATION=None)
