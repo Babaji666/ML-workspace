@@ -2854,3 +2854,10 @@ The owner inspected all 35 validation predictions and recalculated MAE,
 RMSE and R-squared. All matched the dashboard. See
 [Objective 3](objective3-regression.md) for installed checks and limits.
 Next step is review of the Objective 4 Playground plan.
+
+## 2026-12-22 - Objective 4 ready for owner review
+
+Installed 75fa0b2 through launcher pin 154d119. Studio Ridge and decision
+tree Playground matched 169 validation rows across five disposable fits.
+[Protocol and limitations](decisions/studio-numerical-inference.md).
+Historical records remain unchanged. Stop before push or Objective 5.
