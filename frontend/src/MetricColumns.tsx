@@ -23,6 +23,49 @@ export function metricValue(
   }
 }
 
+export function metricSummary(
+  run: Pick<Run, "metrics" | "metric_units">,
+  key: string,
+) {
+  const value = run.metrics[key];
+  const unit = run.metric_units?.[key];
+  if (value === undefined) return { number: "—", note: "" };
+  const scaled = unit === "fraction" ? value * 100 : value;
+  const number = scaled.toLocaleString(undefined, {
+    maximumSignificantDigits: 4,
+    useGrouping: false,
+    notation:
+      Math.abs(scaled) >= 100000 || (scaled !== 0 && Math.abs(scaled) < 0.0001)
+        ? "scientific"
+        : "standard",
+  });
+  return {
+    number: unit === "fraction" ? number + "%" : number,
+    note:
+      unit === "fraction"
+        ? ""
+        : unit === "unitless"
+          ? "Unitless"
+          : "Unit unrecorded",
+  };
+}
+
+export function MetricSummary({
+  run,
+  name,
+}: {
+  run: Pick<Run, "metrics" | "metric_units">;
+  name: string;
+}) {
+  const { number, note } = metricSummary(run, name);
+  return (
+    <>
+      <strong>{number}</strong>
+      {note && <small>{note}</small>}
+    </>
+  );
+}
+
 export function ExplorerMetric({
   run,
   name,

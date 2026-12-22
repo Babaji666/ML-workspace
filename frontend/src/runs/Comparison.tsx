@@ -1,9 +1,8 @@
 import { RegressionPair } from "../Regression";
-import { score } from "./presentation";
 import { Disagreements } from "./Disagreements";
 import { ChartPanel } from "../charts/ChartPanel";
 import { ScoreBars } from "../charts/RunCharts";
-import { metricValue } from "../MetricColumns";
+import { metricSummary } from "../MetricColumns";
 import { RunTime } from "../RunIdentity";
 import { useMemo, useState } from "react";
 import {
@@ -323,20 +322,20 @@ function ComparisonResult({
                   <tr key={key}>
                     <th scope="row">{label(key)}</th>
                     <td title={formatValue(report.left.metrics[key])}>
-                      {regression
-                        ? score(key, report.left.metrics[key])
-                        : metricValue(
-                            { ...report.left, metric_units: units[0] },
-                            key,
-                          )}
+                      {
+                        metricSummary(
+                          { ...report.left, metric_units: units[0] },
+                          key,
+                        ).number
+                      }
                     </td>
                     <td title={formatValue(report.right.metrics[key])}>
-                      {regression
-                        ? score(key, report.right.metrics[key])
-                        : metricValue(
-                            { ...report.right, metric_units: units[1] },
-                            key,
-                          )}
+                      {
+                        metricSummary(
+                          { ...report.right, metric_units: units[1] },
+                          key,
+                        ).number
+                      }
                     </td>
                     {report.comparable && (
                       <td>

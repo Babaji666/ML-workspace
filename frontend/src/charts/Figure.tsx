@@ -92,6 +92,7 @@ export function Figure<T extends ChartType>({
       // Chart.js resolves scales in place. Give each render fresh themed options.
       options: {
         ...source,
+        font: { family: getComputedStyle(el).fontFamily },
         color: ink,
         borderColor: grid,
         plugins: {

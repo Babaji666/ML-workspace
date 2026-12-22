@@ -987,3 +987,58 @@ test("artifact page starts while the compact shell is loading", async ({
     page.getByRole("heading", { name: "Saved artifacts" }),
   ).toBeVisible();
 });
+
+test("evaluation cards keep long metrics compact and expose the exact value", async ({
+  page,
+  request,
+}) => {
+  const { logistic } = await baselines(request);
+  const exact = 0.24522857012590457;
+  await page.route(
+    "**/api/v1/runs/" + logistic + "/detail?*",
+    async (route) => {
+      const response = await route.fetch();
+      const run = await response.json();
+      await route.fulfill({
+        response,
+        json: {
+          ...run,
+          metrics: { validation_mae: exact, validation_r2: -1.23456789 },
+          metric_units: {},
+        },
+      });
+    },
+  );
+  await page.goto("/#/runs/" + logistic);
+  const numbers = page.locator(".rv-scores strong");
+  await expect(numbers).toHaveText(["0.2452", "-1.235"]);
+  await page.getByText("Exact recorded metrics", { exact: true }).click();
+  await expect(page.getByText(String(exact), { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await expect(numbers.first()).toBeVisible();
+  expect(
+    await numbers
+      .first()
+      .evaluate((node) => node.scrollWidth <= node.clientWidth),
+  ).toBe(true);
+  const session = await page.context().newCDPSession(page);
+  await session.send("DOM.enable");
+  await session.send("CSS.enable");
+  const { root } = await session.send("DOM.getDocument");
+  const { nodeId } = await session.send("DOM.querySelector", {
+    nodeId: root.nodeId,
+    selector: ".rv-scores strong",
+  });
+  await expect
+    .poll(async () => {
+      const { fonts } = await session.send("CSS.getPlatformFontsForNode", {
+        nodeId,
+      });
+      return fonts.some(
+        (font) =>
+          font.familyName === "MLW Slashed Zero" && font.glyphCount === 1,
+      );
+    })
+    .toBe(true);
+  await session.detach();
+});

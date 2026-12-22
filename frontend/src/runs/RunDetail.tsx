@@ -1,4 +1,4 @@
-import { metricValue } from "../MetricColumns";
+import { MetricSummary } from "../MetricColumns";
 import { RunTime, Relationship } from "../RunIdentity";
 import { RunCharts } from "../charts/RunCharts";
 import { RunLogs } from "./RunLogs";
@@ -259,7 +259,7 @@ function Overview({
             {Object.keys(run.metrics).map((key) => (
               <div key={key}>
                 <span>{label(key)}</span>
-                <strong>{metricValue(run, key)}</strong>
+                <MetricSummary run={run} name={key} />
               </div>
             ))}
           </div>

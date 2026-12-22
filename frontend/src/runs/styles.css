@@ -32,7 +32,8 @@
 .rv-view code,
 .rv-view pre {
   font:
-    12px/1.6 ui-monospace,
+    12px/1.6 var(--number-font),
+    ui-monospace,
     Consolas,
     monospace;
   overflow-wrap: anywhere;
@@ -187,14 +188,13 @@
 }
 .rv-scores {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
   gap: 12px;
 }
 .rv-scores > div {
   background: var(--palette-f6f5fc);
   border-radius: var(--radius-lg);
-  padding: 16px;
-  overflow-wrap: anywhere;
+  padding: 12px 14px;
 }
 .rv-scores span {
   color: var(--neutral-5d);
@@ -202,11 +202,19 @@
 }
 .rv-scores strong {
   display: block;
-  margin-top: 7px;
-  font-size: clamp(22px, 2.1vw, 32px);
+  margin-top: 4px;
+  font-size: 20px;
+  line-height: 1.2;
+  white-space: nowrap;
   font-weight: 650;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+}
+.rv-scores small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
 }
 .rv-foot {
   font-size: 12px;
@@ -304,7 +312,8 @@
   display: grid;
   place-items: center;
   font:
-    700 11px/1 ui-monospace,
+    700 11px/1 var(--number-font),
+    ui-monospace,
     monospace;
   flex-shrink: 0;
 }
@@ -335,7 +344,8 @@
   border-radius: var(--radius-md);
   padding: 14px;
   font:
-    12px/1.6 ui-monospace,
+    12px/1.6 var(--number-font),
+    ui-monospace,
     monospace;
   max-height: 320px;
   overflow: auto;
@@ -363,7 +373,8 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font:
-    12px/1.5 ui-monospace,
+    12px/1.5 var(--number-font),
+    ui-monospace,
     Consolas,
     monospace;
 }

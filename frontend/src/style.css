@@ -1,8 +1,17 @@
 * {
   box-sizing: border-box;
 }
+@font-face {
+  font-family: "MLW Slashed Zero";
+  src: url("./slashed-zero.ttf?no-inline") format("truetype");
+  unicode-range: U+0030;
+  font-weight: 100 900;
+}
 :root {
-  font-family: "DM Sans Variable", Inter, "Segoe UI", sans-serif;
+  --number-font: "MLW Slashed Zero";
+  --text-font:
+    var(--number-font), "DM Sans Variable", Inter, "Segoe UI", sans-serif;
+  font-family: var(--text-font);
   color: var(--ink);
   background: var(--canvas);
   font-synthesis: none;
@@ -77,7 +86,7 @@ h3 {
 }
 code,
 pre {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--number-font), ui-monospace, Consolas, monospace;
 }
 code {
   font-size: 0.9em;
